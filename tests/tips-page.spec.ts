@@ -474,6 +474,36 @@ test.describe("con tips publicados", () => {
       }
     });
 
+    test("al volver con el teclado, el filtro de la izquierda se ve entero", async ({
+      page,
+    }) => {
+      await openTips(page, "/tips");
+      const skill = page.getByRole("navigation", { name: "Fundamento" });
+      await skill.getByRole("link", { name: "Todos los fundamentos" }).focus();
+      const forward = [
+        "Saque",
+        "Recepción",
+        "Colocación",
+        "Ataque",
+        "Bloqueo",
+        "Defensa",
+      ];
+      for (const name of forward) {
+        await page.keyboard.press("Tab");
+        await expect(
+          skill.getByRole("link", { name, exact: true }),
+        ).toBeFocused();
+      }
+
+      const back = [...forward.slice(0, -1).reverse(), "Todos los fundamentos"];
+      for (const name of back) {
+        await page.keyboard.press("Shift+Tab");
+        const option = skill.getByRole("link", { name, exact: true });
+        await expect(option).toBeFocused();
+        await expect(option).toBeInViewport({ ratio: 1 });
+      }
+    });
+
     // Con `mouse` y no con `locator.click()`, que desliza la opción antes de
     // pulsarla.
     test("pulsar el borde de un filtro cortado lo elige", async ({ page }) => {
