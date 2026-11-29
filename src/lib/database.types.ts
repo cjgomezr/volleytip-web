@@ -716,6 +716,7 @@ export type Database = {
         Returns: boolean;
       };
       create_faq: { Args: { p_translations: Json }; Returns: Json };
+      create_tip: { Args: { p_slug: string; p_title: string }; Returns: Json };
       enroll_waitlist: {
         Args: {
           p_city?: string;
@@ -764,6 +765,26 @@ export type Database = {
           p_whatsapp?: string;
         };
         Returns: undefined;
+      };
+      search_panel_tips: {
+        Args: {
+          p_fundamental?: Database["public"]["Enums"]["tip_fundamental"];
+          p_query?: string;
+          p_state?: string;
+          p_tip_id?: string;
+        };
+        Returns: {
+          fundamental: Database["public"]["Enums"]["tip_fundamental"];
+          has_english: boolean;
+          id: string;
+          level: Database["public"]["Enums"]["tip_level"];
+          listed_at: string;
+          published_at: string;
+          slug: string;
+          state: string;
+          thumbnail_url: string;
+          title_es: string;
+        }[];
       };
       search_public_tips: {
         Args: {

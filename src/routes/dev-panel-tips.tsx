@@ -1,0 +1,87 @@
+import type { ReactElement } from "react";
+import { data } from "react-router";
+
+import { PanelShell } from "~/components/panel/panel-shell";
+import { TipDraftScreen } from "~/components/panel/tips/tip-draft-screen";
+import { TipListScreen } from "~/components/panel/tips/tip-list-screen";
+import { TipNewScreen } from "~/components/panel/tips/tip-new-screen";
+import { ADMIN_MODULES, type AdminModule } from "~/lib/admin/modules";
+import {
+  buildSampleTips,
+  SAMPLE_TIPS_STATES,
+  type SampleTips,
+} from "~/lib/admin/sample-tips";
+import { serverEnv } from "~/lib/env.server";
+import { getRequestLanguage } from "~/lib/i18n/languages";
+import { getPanelPath } from "~/lib/i18n/panel-pages";
+import { useLanguage } from "~/lib/i18n/use-language";
+
+import type { Route } from "./+types/dev-panel-tips";
+
+// Pinta la lista, "Nuevo tip" y el borrador en cada estado, sin sesión ni
+// base, para capturarlos en Playwright:
+// `?estado=lista|vacia|sin-resultados|nuevo|errores|borrador`. Solo pinta:
+// sus formularios apuntan al panel de verdad. En producción responde 404.
+const NOT_FOUND_STATUS = 404;
+const STATE_PARAM = "estado";
+
+export function loader({ request }: Route.LoaderArgs): SampleTips {
+  if (serverEnv.appEnv === "production") {
+    throw data(null, { status: NOT_FOUND_STATUS });
+  }
+  const asked = new URL(request.url).searchParams.get(STATE_PARAM) ?? "lista";
+  const state = SAMPLE_TIPS_STATES.find((candidate) => candidate === asked);
+  if (state === undefined) throw data(null, { status: NOT_FOUND_STATUS });
+  return buildSampleTips(state, getRequestLanguage(request));
+}
+
+// El menú real, con "Tips" apuntando aquí para que salga marcado.
+const SAMPLE_MENU: readonly AdminModule[] = ADMIN_MODULES.map((module) =>
+  module.id === "tips"
+    ? {
+        ...module,
+        page: {
+          id: "sample-tips",
+          file: "routes/dev-panel-tips.tsx",
+          path: "dev/tips",
+        },
+      }
+    : module,
+);
+
+function SampleScreen({
+  sample,
+}: {
+  readonly sample: SampleTips;
+}): ReactElement {
+  switch (sample.screen) {
+    case "list":
+      return <TipListScreen {...sample.view} />;
+    case "new":
+      return <TipNewScreen initialOutcome={sample.outcome} />;
+    case "draft":
+      return <TipDraftScreen {...sample.view} />;
+  }
+}
+
+export default function DevPanelTips({
+  loaderData,
+}: Route.ComponentProps): ReactElement {
+  const language = useLanguage();
+  return (
+    <PanelShell
+      modules={SAMPLE_MENU}
+      member={{ displayName: "Andrés Gómez", role: "admin" }}
+      pendingCounts={{ messages: 3 }}
+      isMaintenanceOn={false}
+      morePath={getPanelPath("adminMore", language)}
+      languageAction={getPanelPath("adminLanguage", language)}
+    >
+      <SampleScreen sample={loaderData} />
+    </PanelShell>
+  );
+}
+
+export function meta(): Route.MetaDescriptors {
+  return [{ name: "robots", content: "noindex" }];
+}

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentType, ReactElement, ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Outlet,
@@ -14,12 +14,14 @@ import { PanelFailure } from "~/components/panel/panel-failure";
 import { PanelShell } from "~/components/panel/panel-shell";
 import { RootError } from "~/components/root-error";
 import { TeamNotFound } from "~/components/panel/team/team-not-found";
+import { TipNotFound } from "~/components/panel/tips/tip-not-found";
 import { ADMIN_MODULES } from "~/lib/admin/modules";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useLanguage } from "~/lib/i18n/use-language";
 import { isFaqPath } from "~/lib/panel/faq-path";
 import { findPanelNotFound } from "~/lib/panel/panel-not-found";
 import { isTeamPath } from "~/lib/panel/team-path";
+import { isTipPath } from "~/lib/panel/tip-path";
 
 import type { loader as memberLoader } from "./member-layout";
 
@@ -62,8 +64,8 @@ export default function PanelShellLayout(): ReactElement {
 
 const NOT_FOUND_STATUS = 404;
 
-// El 404 de un mensaje, de una pregunta o de un miembro que no existe. El del
-// panel (quien dejó de ser del equipo) trae sus propios datos.
+// El 404 de un mensaje, de una pregunta, de un tip o de un miembro que no
+// existe. El del panel (quien dejó de ser del equipo) trae sus propios datos.
 function isMissingRecord(error: unknown): boolean {
   return (
     isRouteErrorResponse(error) &&
@@ -72,23 +74,27 @@ function isMissingRecord(error: unknown): boolean {
   );
 }
 
+// La pantalla de "no existe" de cada sección, según la dirección.
+const MISSING_SCREENS = [
+  { isAt: isFaqPath, Screen: FaqNotFound },
+  { isAt: isTeamPath, Screen: TeamNotFound },
+  { isAt: isTipPath, Screen: TipNotFound },
+] as const;
+
 interface FailureScreenProps {
   readonly error: unknown;
   readonly isMessageRoute: boolean;
-  readonly isTeamScreen: boolean;
-  /** El 404 de un registro que no existe, y no el del panel. */
-  readonly isOwnMissing: boolean;
+  /** La de un registro que no existe, si el fallo es ese. */
+  readonly MissingScreen: ComponentType | undefined;
 }
 
 function FailureScreen({
   error,
   isMessageRoute,
-  isTeamScreen,
-  isOwnMissing,
+  MissingScreen,
 }: FailureScreenProps): ReactElement {
   if (isMessageRoute) return <MessageErrorBoundary />;
-  // Fuera de los mensajes, un 404 propio es de un miembro o de una pregunta.
-  if (isOwnMissing) return isTeamScreen ? <TeamNotFound /> : <FaqNotFound />;
+  if (MissingScreen) return <MissingScreen />;
   return <PanelFailure error={error} />;
 }
 
@@ -96,21 +102,20 @@ function FailureScreen({
  * Un fallo inesperado de una pantalla se pinta dentro del panel. Una
  * respuesta de ruta (el 404 del panel, la de la guardia) es una decisión de
  * la app y sale como siempre, sin la cáscara. Los errores de un mensaje y la
- * pregunta que no existe tienen su pantalla. Hay un solo límite para todo el
- * panel: un envío hecho con `fetcher` falla en el límite de quien lo envió,
- * y uno propio en la ruta del mensaje o de la pregunta atraparía también las
- * respuestas de la guardia. Por eso mismo las preguntas y el equipo se
- * reconocen por la dirección: sus botones envían desde la lista, que no trae
- * el id.
+ * pregunta o el tip que no existen tienen su pantalla. Hay un solo límite
+ * para todo el panel: un envío hecho con `fetcher` falla en el límite de
+ * quien lo envió, y uno propio en la ruta del mensaje o de la pregunta
+ * atraparía también las respuestas de la guardia. Por eso mismo las
+ * preguntas, el equipo y los tips se reconocen por la dirección: los botones
+ * de una lista envían desde ella, que no trae el id.
  */
 export function ErrorBoundary(): ReactNode {
   const error = useRouteError();
   const isMessageRoute = useParams().messageId !== undefined;
   const { pathname } = useLocation();
-  const isTeamScreen = isTeamPath(pathname);
+  const section = MISSING_SCREENS.find(({ isAt }) => isAt(pathname));
   const isOwnMissing =
-    (isMessageRoute || isFaqPath(pathname) || isTeamScreen) &&
-    isMissingRecord(error);
+    (isMessageRoute || section !== undefined) && isMissingRecord(error);
   if (isRouteErrorResponse(error) && !isOwnMissing) {
     return <RootError error={error} />;
   }
@@ -118,8 +123,7 @@ export function ErrorBoundary(): ReactNode {
     <FailureScreen
       error={error}
       isMessageRoute={isMessageRoute}
-      isTeamScreen={isTeamScreen}
-      isOwnMissing={isOwnMissing}
+      MissingScreen={isOwnMissing ? section?.Screen : undefined}
     />
   );
   return (

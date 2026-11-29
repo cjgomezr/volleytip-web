@@ -381,6 +381,7 @@ test.describe("panel real", () => {
     // Mensajes lleva además su número, que depende de lo que haya en la base.
     await expect(links).toHaveText([
       "Resumen",
+      "Tips",
       /^Mensajes/,
       "Textos del sitio",
       "Preguntas frecuentes",
