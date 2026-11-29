@@ -543,6 +543,7 @@ export type Database = {
           bunny_video_id: string | null;
           created_at: string;
           duration_seconds: number | null;
+          first_published_at: string | null;
           fundamental: Database["public"]["Enums"]["tip_fundamental"] | null;
           id: string;
           is_featured: boolean;
@@ -561,6 +562,7 @@ export type Database = {
           bunny_video_id?: string | null;
           created_at?: string;
           duration_seconds?: number | null;
+          first_published_at?: string | null;
           fundamental?: Database["public"]["Enums"]["tip_fundamental"] | null;
           id?: string;
           is_featured?: boolean;
@@ -578,6 +580,7 @@ export type Database = {
           bunny_video_id?: string | null;
           created_at?: string;
           duration_seconds?: number | null;
+          first_published_at?: string | null;
           fundamental?: Database["public"]["Enums"]["tip_fundamental"] | null;
           id?: string;
           is_featured?: boolean;
@@ -766,6 +769,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_tip: {
+        Args: {
+          p_fundamental: Database["public"]["Enums"]["tip_fundamental"];
+          p_level: Database["public"]["Enums"]["tip_level"];
+          p_promo: Json;
+          p_publish: boolean;
+          p_published_at: string;
+          p_removed_locales: string[];
+          p_slug: string;
+          p_tiktok_url: string;
+          p_tip_id: string;
+          p_translations: Json;
+          p_video: Json;
+        };
+        Returns: Json;
+      };
       search_panel_tips: {
         Args: {
           p_fundamental?: Database["public"]["Enums"]["tip_fundamental"];
@@ -822,7 +841,8 @@ export type Database = {
         };
         Returns: Database["public"]["Enums"]["publish_status"];
       };
-      set_featured_tip: { Args: { p_tip_id: string }; Returns: undefined };
+      set_featured_tip: { Args: { p_tip_id: string }; Returns: string };
+      tip_snapshot: { Args: { p_tip_id: string }; Returns: Json };
       write_faq_translations: {
         Args: { p_faq_id: string; p_translations: Json };
         Returns: undefined;
