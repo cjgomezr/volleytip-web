@@ -4,7 +4,6 @@ import {
   buildTipListSearch,
   PANEL_TIP_STATES,
   type TipDateKind,
-  type TipDraftView,
   type TipListQuery,
   type TipListView,
   type TipRowView,
@@ -13,7 +12,6 @@ import type { Database } from "../database.types";
 import { formatDate } from "../i18n/format";
 import type { Language } from "../i18n/languages";
 import { getPanelPath } from "../i18n/panel-pages";
-import { isUuid } from "../is-uuid";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import { TIP_FUNDAMENTALS, TIP_LEVELS } from "../tips";
 import { COUNT_ONLY, takeCount } from "./database-count.server";
@@ -139,20 +137,4 @@ export async function readTipList(
     previousHref: page > 1 ? hrefOf(page - 1) : null,
     nextHref: page < pageCount ? hrefOf(page + 1) : null,
   };
-}
-
-/** Un tip por su id, o `null` si no existe. */
-export async function readTipDraft(
-  client: TypedSupabaseClient,
-  tipId: string,
-): Promise<TipDraftView | null> {
-  if (!isUuid(tipId)) return null;
-  const { data, error } = await client.rpc("search_panel_tips", {
-    p_tip_id: tipId,
-  });
-  if (error !== null) failReading(error);
-  const [found] = data;
-  if (found === undefined) return null;
-  const { title_es: title, slug, state } = parseRow(found);
-  return { title, slug, state };
 }

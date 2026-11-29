@@ -102,6 +102,39 @@ export function formatDate(
   }).format(date);
 }
 
+// Colombia no cambia de hora en el año: siempre está cinco horas atrás.
+const SITE_UTC_OFFSET = "-05:00";
+// Lo que manda `<input type="datetime-local">`, con o sin segundos en cero.
+const DATE_TIME_INPUT = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::00)?$/;
+
+/** Un instante como valor de `<input type="datetime-local">`, en la hora de
+ * Colombia: `2026-12-05T10:00`. */
+export function toSiteDateTimeInput(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: SITE_TIME_ZONE,
+  }).formatToParts(date);
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${read("year")}-${read("month")}-${read("day")}T${read("hour")}:${read("minute")}`;
+}
+
+/** El instante que dice ese campo en la hora de Colombia, o `null` si no es
+ * una fecha que exista. */
+export function parseSiteDateTimeInput(value: string): Date | null {
+  const [, local] = DATE_TIME_INPUT.exec(value) ?? [];
+  if (local === undefined) return null;
+  const date = new Date(`${local}:00${SITE_UTC_OFFSET}`);
+  if (Number.isNaN(date.getTime())) return null;
+  // Un 30 de febrero se correría al mes siguiente.
+  return toSiteDateTimeInput(date) === local ? date : null;
+}
+
 /** El año en curso en la hora de Colombia, no la del servidor: el 31 de
  * diciembre a las 11 p. m. allá sigue siendo el año viejo. */
 export function getSiteYear(now: Date): number {

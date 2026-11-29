@@ -1,6 +1,6 @@
 import type { Database } from "../database.types";
 import type { MessageKey } from "../i18n/translate";
-import { isBlankText, normalizeText } from "./site-texts";
+import { normalizeMultilineText, normalizeText } from "./site-texts";
 
 // Lo que comparten el servidor y las pantallas de "Preguntas frecuentes"
 // (FR-065, FR-137).
@@ -18,19 +18,9 @@ export interface FaqText {
 
 export type FaqPart = keyof FaqText;
 
-// La respuesta es de varias líneas: el sitio respeta sus saltos. El navegador
-// los manda como CRLF; los demás caracteres de control no se ven.
-function normalizeAnswer(text: string): string {
-  const cleaned = text
-    .replace(/\r\n?/g, "\n")
-    .replace(/[^\P{Cc}\n\t]+/gu, " ")
-    .trim();
-  return isBlankText(cleaned) ? "" : cleaned;
-}
-
 const NORMALIZERS: Readonly<Record<FaqPart, (text: string) => string>> = {
   question: normalizeText,
-  answer: normalizeAnswer,
+  answer: normalizeMultilineText,
 };
 
 /** Media traducción como se guardaría. El servidor y el editor usan la misma

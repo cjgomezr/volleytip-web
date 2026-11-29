@@ -268,7 +268,18 @@ warning when it has no English title. The whole card is tappable and takes the f
 ring. Status badge:
 `brand-mist` draft, `brand-lime` published, `brand-indigo` with `brand-mist`
 text scheduled, `brand-night` with `brand-mist` text retired, always naming the
-state. "New tip" and the draft screen are up to 640px wide.
+state. "New tip" is up to 640px wide.
+
+**Tip editor** (ticket #154; sample at `/dev/tips-panel?estado=borrador`,
+`editor-errores`, `publicado` and `programado`). Up to 900px, one column of
+white cards: status (badge, what it means, featured mark, "Retire" and
+"Feature" as secondary buttons), video (thumbnail 90x160px, or 160x90px when
+horizontal, with status, duration and orientation), texts in language tabs, and
+classification and publishing (skill and level side by side from 640px). The
+address field turns `line-light` and read-only after the first publication. On a
+draft or retired tip "Publish" is the primary button and saving is secondary; on
+a published or scheduled one "Save changes" is primary. A publish rejection marks
+each field and gives the video card a 2px `brand-red-deep` border.
 
 **Language tabs** (the FAQ editor). Pills of at least 44px with the language
 name and, below it in 12px, whether it has a translation and whether it has

@@ -19,7 +19,13 @@ describe("muestra de los tips del panel", () => {
     ["?estado=sin-resultados", { screen: "list", view: { rows: [] } }],
     ["?estado=nuevo", { screen: "new" }],
     ["?estado=errores", { screen: "new", outcome: { status: "invalid" } }],
-    ["?estado=borrador", { screen: "draft", view: { state: "draft" } }],
+    ["?estado=borrador", { screen: "editor", view: { state: "draft" } }],
+    [
+      "?estado=editor-errores",
+      { screen: "editor", outcome: { status: "invalid" } },
+    ],
+    ["?estado=publicado", { screen: "editor", view: { state: "published" } }],
+    ["?estado=programado", { screen: "editor", view: { state: "scheduled" } }],
   ])("pinta el estado %j", async (query, expected) => {
     const { loader } = await import("./dev-panel-tips");
 

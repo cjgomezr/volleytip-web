@@ -132,6 +132,28 @@ export const PANEL_ADMIN_PAGES = [
     file: "routes/panel/tip-edit.tsx",
     path: "admin/tips/:tipId",
   },
+  // Cada botón del editor envía a la suya: una ruta, una acción.
+  {
+    id: "adminTipPublish",
+    file: "routes/panel/tip-publish.tsx",
+    path: {
+      es: "admin/tips/:tipId/publicar",
+      en: "admin/tips/:tipId/publish",
+    },
+  },
+  {
+    id: "adminTipRetire",
+    file: "routes/panel/tip-retire.tsx",
+    path: { es: "admin/tips/:tipId/retirar", en: "admin/tips/:tipId/retire" },
+  },
+  {
+    id: "adminTipFeature",
+    file: "routes/panel/tip-feature.tsx",
+    path: {
+      es: "admin/tips/:tipId/destacar",
+      en: "admin/tips/:tipId/feature",
+    },
+  },
   {
     id: "adminFaqs",
     file: "routes/panel/faqs.tsx",

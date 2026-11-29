@@ -1,29 +1,48 @@
 import type { ReactElement } from "react";
-import { data } from "react-router";
 
-import { TipDraftScreen } from "~/components/panel/tips/tip-draft-screen";
-import type { TipDraftView } from "~/lib/admin/tips";
-import { panelSessionContext } from "~/lib/panel/panel-middleware.server";
-import { readTipDraft } from "~/lib/panel/tips-reader.server";
+import { TipEditorScreen } from "~/components/panel/tips/tip-editor-screen";
+import type { TipEditorView } from "~/lib/admin/tip-editor";
+import { defineAdminAction } from "~/lib/panel/admin-action.server";
+import { loadTipEditor } from "~/lib/panel/tip-editor-reader.server";
+import { saveTip } from "~/lib/panel/tip-editor.server";
+import { AUDITED_TIP_FIELDS } from "~/lib/panel/tip-audit.server";
+import {
+  sendPanelForm,
+  withoutUnsent,
+  type PanelSubmission,
+} from "~/lib/panel/unsent-submission";
 
 import type { Route } from "./+types/tip-edit";
 
-const NOT_FOUND_STATUS = 404;
+export function loader(args: Route.LoaderArgs): Promise<TipEditorView> {
+  return loadTipEditor(args);
+}
 
-export async function loader({
-  context,
-  params,
-}: Route.LoaderArgs): Promise<TipDraftView> {
-  const tip = await readTipDraft(
-    context.get(panelSessionContext).client,
-    params.tipId ?? "",
-  );
-  if (tip === null) throw data(null, { status: NOT_FOUND_STATUS });
-  return tip;
+export const action = defineAdminAction({
+  name: "tip.update",
+  auditedFields: AUDITED_TIP_FIELDS,
+  run: (args: Route.ActionArgs) => saveTip(args, "save"),
+});
+
+// Sin red, el envío se responde en el navegador y la pantalla no cambia.
+export function clientAction({
+  serverAction,
+}: Route.ClientActionArgs): PanelSubmission<
+  Awaited<ReturnType<typeof serverAction>>
+> {
+  return sendPanelForm(() => serverAction());
 }
 
 export default function TipEdit({
   loaderData,
+  actionData,
 }: Route.ComponentProps): ReactElement {
-  return <TipDraftScreen {...loaderData} />;
+  // Cambiar de tip vuelve a montar el formulario con sus textos.
+  return (
+    <TipEditorScreen
+      key={loaderData.tipId}
+      {...loaderData}
+      initialOutcome={withoutUnsent(actionData)}
+    />
+  );
 }

@@ -1,0 +1,89 @@
+import type { ReactElement } from "react";
+
+import {
+  TIP_TEXT_LABEL_KEYS,
+  TIP_TEXT_LIMITS,
+  TIP_TEXT_PARTS,
+  tipTextField,
+  type TipEditorLanguage,
+  type TipEditorView,
+  type TipTextPart,
+} from "~/lib/admin/tip-editor";
+import { useTranslate } from "~/lib/i18n/translations-context";
+
+import { TextAreaField } from "../../text-area-field";
+import { TextField } from "../../text-field";
+import { LanguageTabs } from "../language-tabs";
+import { useFieldState, type TipRejection } from "./tip-field-values";
+
+const PARAGRAPH_ROWS = 4;
+
+const PARAGRAPHS: readonly TipTextPart[] = ["commonError", "practice"];
+
+type Texts = Pick<TipEditorView, "languages" | "texts"> & {
+  readonly rejected: TipRejection | undefined;
+};
+
+function LanguageFields({
+  language: { code, name },
+  texts,
+  rejected,
+}: Pick<Texts, "texts" | "rejected"> & {
+  readonly language: TipEditorLanguage;
+}): ReactElement {
+  const translate = useTranslate();
+  const fieldState = useFieldState(rejected);
+  return (
+    <div className="flex flex-col gap-4">
+      {TIP_TEXT_PARTS.map((part) => {
+        const field = tipTextField(part, code);
+        const maxLength = TIP_TEXT_LIMITS[part];
+        const Field = PARAGRAPHS.includes(part) ? TextAreaField : TextField;
+        return (
+          <Field
+            key={part}
+            zone="light"
+            rows={PARAGRAPH_ROWS}
+            name={field}
+            label={translate(TIP_TEXT_LABEL_KEYS[part], { language: name })}
+            hint={translate("panel.tips.editor.maxLength", { max: maxLength })}
+            {...fieldState(field, {
+              stored: texts[code]?.[part] ?? "",
+              maxLength,
+            })}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Los textos del tip en cada idioma activo, en pestañas. */
+export function TipLanguageFields({
+  languages,
+  texts,
+  rejected,
+}: Texts): ReactElement {
+  const translate = useTranslate();
+  return (
+    <LanguageTabs
+      idPrefix="tip"
+      languages={languages}
+      marks={{
+        translated: translate("panel.tips.editor.translated"),
+        notTranslated: translate("panel.tips.editor.notTranslated"),
+      }}
+      rejected={rejected}
+      hasErrors={(code) =>
+        TIP_TEXT_PARTS.some(
+          (part) =>
+            rejected?.fieldErrors[tipTextField(part, code)] !== undefined,
+        )
+      }
+    >
+      {(language) => (
+        <LanguageFields language={language} texts={texts} rejected={rejected} />
+      )}
+    </LanguageTabs>
+  );
+}

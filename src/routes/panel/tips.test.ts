@@ -23,13 +23,11 @@ import {
 } from "~/testing/fake-tips-api";
 
 import { TEST_ENV } from "../../../tests/support/test-env";
-import { loader as loadTip } from "./tip-edit";
 import { action as createTip } from "./tip-new";
 import { loader as loadList } from "./tips";
 
 const FIRST_ID = "11111111-1111-4111-8111-111111111111";
 const SECOND_ID = "22222222-2222-4222-8222-222222222222";
-const MISSING_ID = "99999999-9999-4999-8999-999999999999";
 const TITLE_LIMIT = 120;
 const PAGE_SIZE = 50;
 
@@ -375,33 +373,6 @@ describe("tips del panel: crear", () => {
     await expect(submitNew({ title: "Saque" })).rejects.toThrow(/tip/);
     expect(api.auditRows).toEqual([]);
   });
-});
-
-describe("tips del panel: editar", () => {
-  function edit(tipId: string): ReturnType<typeof loadTip> {
-    return loadTip(buildRequestArgs(`/admin/tips/${tipId}`, { tipId }));
-  }
-
-  it("entrega el borrador de la dirección", async () => {
-    stubTipsApi({ tips: [tipRow({ state: "draft" })] });
-
-    await expect(edit(FIRST_ID)).resolves.toEqual({
-      title: "Saque flotado",
-      slug: "saque-flotado",
-      state: "draft",
-    });
-  });
-
-  it.each([MISSING_ID, "no-es-un-id"])(
-    "un tip que no existe (%s) responde 404",
-    async (tipId) => {
-      stubTipsApi({ tips: [tipRow()] });
-
-      await expect(edit(tipId)).rejects.toMatchObject({
-        init: { status: 404 },
-      });
-    },
-  );
 });
 
 describe("tips del panel: permisos", () => {

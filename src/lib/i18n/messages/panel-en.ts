@@ -388,10 +388,8 @@ export const panelEn = {
     "It starts as a draft at the end of the list. Publish it from the list.",
   "panel.faqs.editor.editIntro":
     "Plain text. In a language without a translation, the site shows Spanish.",
-  "panel.faqs.editor.tabs": "Languages",
   "panel.faqs.editor.question": "Question ({language})",
   "panel.faqs.editor.answer": "Answer ({language})",
-  "panel.faqs.editor.hasErrors": "has errors",
   "panel.faqs.editor.create": "Create draft",
   "panel.faqs.editor.save": "Save question",
   "panel.faqs.editor.back": "Back to questions",
@@ -514,9 +512,107 @@ export const panelEn = {
   "panel.tips.new.submit": "Save draft",
   "panel.tips.new.error.required": "Write a title.",
   "panel.tips.new.error.tooLong": "The title can have up to {max} characters.",
-  "panel.tips.draft.slug": "Tip address:",
-  "panel.tips.draft.noEditor":
-    "The draft is saved. It cannot be edited from the panel yet.",
+  "panel.languageTabs.label": "Languages",
+  "panel.languageTabs.hasErrors": "has errors",
+  "panel.tips.editor.texts": "Texts by language",
+  "panel.tips.editor.translated": "has text",
+  "panel.tips.editor.notTranslated": "no text",
+  "panel.tips.editor.title": "Title ({language})",
+  "panel.tips.editor.achievement": "Achievement line ({language})",
+  "panel.tips.editor.key1": "Key 1 ({language})",
+  "panel.tips.editor.key2": "Key 2 ({language})",
+  "panel.tips.editor.key3": "Key 3 ({language})",
+  "panel.tips.editor.commonError": "Common mistake ({language})",
+  "panel.tips.editor.practice": "Practise it ({language})",
+  "panel.tips.editor.maxLength": "{max} characters at most.",
+  "panel.tips.editor.details": "Classification and publishing",
+  "panel.tips.editor.tiktok": "TikTok link",
+  "panel.tips.editor.tiktokHint":
+    "Optional. From tiktok.com, starting with https://",
+  "panel.tips.editor.promo": "Promotion",
+  "panel.tips.editor.promo.none": "Not chosen (shows social media)",
+  "panel.tips.editor.promo.app": "The app",
+  "panel.tips.editor.promo.social": "Social media",
+  "panel.tips.editor.slug": "Tip address",
+  "panel.tips.editor.slugHint":
+    "Lowercase letters, numbers and hyphens. Fixed after the first publication.",
+  "panel.tips.editor.slugLocked":
+    "Fixed since the first publication: it cannot change.",
+  "panel.tips.editor.publishAt": "Publication date",
+  "panel.tips.editor.publishAtHint":
+    "Colombia time. Empty: publishing releases it right away. A future date schedules it.",
+  "panel.tips.editor.publishAtLiveHint":
+    "Colombia time. A future date schedules it again. Empty: keeps the current one.",
+  "panel.tips.editor.saveDraft": "Save draft",
+  "panel.tips.editor.saveChanges": "Save changes",
+  "panel.tips.editor.publish": "Publish",
+  "panel.tips.editor.publishing": "Publishing…",
+  "panel.tips.editor.draftNotice": "Not on the site yet.",
+  "panel.tips.editor.publishedNotice": "Live on the site.",
+  "panel.tips.editor.scheduledNotice":
+    "Scheduled. It goes live on its own on this date, Colombia time:",
+  "panel.tips.editor.retiredNotice": "Not on the site.",
+  "panel.tips.editor.isFeatured": "This is the featured tip.",
+  "panel.tips.editor.retire": "Retire",
+  "panel.tips.editor.feature": "Feature this tip",
+  "panel.tips.editor.unfeature": "Remove from featured",
+  "panel.tips.editor.notice.published": "Tip published.",
+  "panel.tips.editor.notice.scheduled": "Tip scheduled.",
+  "panel.tips.editor.notice.retired": "Tip retired.",
+  "panel.tips.editor.notice.featured":
+    "It is now the featured tip. The previous one no longer is.",
+  "panel.tips.editor.notice.unfeatured": "It is no longer the featured tip.",
+  "panel.tips.editor.notice.refused":
+    "The request was not understood. Reload the page and try again.",
+  "panel.tips.editor.video": "Video",
+  "panel.tips.editor.video.thumbnail": "Video thumbnail",
+  "panel.tips.editor.video.noThumbnail": "No thumbnail",
+  "panel.tips.editor.video.status": "Status in Bunny",
+  "panel.tips.editor.video.ready": "Ready",
+  "panel.tips.editor.video.processing": "Processing",
+  "panel.tips.editor.video.failed": "Failed",
+  "panel.tips.editor.video.none": "No video",
+  "panel.tips.editor.video.gone": "No longer exists",
+  "panel.tips.editor.video.goneNotice":
+    "Bunny says this video no longer exists. The tip is not retired automatically: retire it if it is on the site.",
+  "panel.tips.editor.video.unavailable": "Not confirmed",
+  "panel.tips.editor.video.unavailableNotice":
+    "Bunny did not respond. You can save; publishing needs to confirm the video is ready.",
+  "panel.tips.editor.video.duration": "Duration",
+  "panel.tips.editor.video.orientation": "Orientation",
+  "panel.tips.editor.video.vertical": "Vertical",
+  "panel.tips.editor.video.horizontal": "Horizontal",
+  "panel.tips.editor.video.unknown": "Unknown",
+  "panel.tips.editor.error.required": "Enter an address.",
+  "panel.tips.editor.error.tooLong": "{max} characters at most.",
+  "panel.tips.editor.error.titleRequired":
+    "A language has a title or nothing: write the title or clear its texts.",
+  "panel.tips.editor.error.publishNeedsTitle":
+    "Publishing needs the Spanish title.",
+  "panel.tips.editor.error.publishNeedsFundamental":
+    "Choose a skill to publish.",
+  "panel.tips.editor.error.publishNeedsLevel": "Choose a level to publish.",
+  "panel.tips.editor.error.invalidTiktok":
+    "Paste a tiktok.com link starting with https://",
+  "panel.tips.editor.error.invalidDate": "Enter a date and time that exist.",
+  "panel.tips.editor.error.invalidSlug":
+    "Only lowercase letters without accents, numbers and hyphens between words.",
+  "panel.tips.editor.error.slugTaken": "Another tip already uses this address.",
+  "panel.tips.editor.error.slugLocked":
+    "The tip was already published: its address cannot change.",
+  "panel.tips.editor.error.videoMissing": "Publishing needs a video.",
+  "panel.tips.editor.error.videoProcessing":
+    "Bunny is still processing the video. Publish once it is ready.",
+  "panel.tips.editor.error.videoFailed":
+    "Bunny could not process the video: it cannot be published.",
+  "panel.tips.editor.error.videoGone":
+    "The video no longer exists in Bunny: it cannot be published.",
+  "panel.tips.editor.error.videoUnavailable":
+    "Bunny did not respond, so the video could not be confirmed. Try publishing again.",
+  "panel.tips.editor.error.malformed":
+    "The request arrived incomplete. Reload the page and try again.",
+  "panel.tips.editor.error.changed":
+    "The tip changed while saving. Reload the page and try again.",
   "panel.tips.notFound.title": "That tip does not exist",
   "panel.tips.notFound.details": "The address may be mistyped.",
 };
