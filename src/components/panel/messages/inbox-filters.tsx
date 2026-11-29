@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { Form, Link } from "react-router";
 
 import {
@@ -17,32 +17,8 @@ import { Button } from "../../button";
 import { SelectField } from "../../select-field";
 import { TextField } from "../../text-field";
 import { UnsentNotice } from "../unsent-notice";
+import { useFieldsFromAddress } from "../use-fields-from-address";
 import { TEXT_LINK_STYLES } from "./message-styles";
-
-// Los campos no son controlados. Cuando la dirección cambia sin que la
-// persona los toque ("Quitar filtros", atrás), se ponen al día sin volver a
-// montarlos: así el foco no se pierde al filtrar.
-function useFieldsFromAddress({
-  search,
-  reason,
-  status,
-}: InboxQuery): React.RefObject<HTMLDivElement | null> {
-  const fields = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const values = {
-      [SEARCH_PARAM]: search,
-      [REASON_PARAM]: reason ?? "",
-      [STATUS_PARAM]: status ?? "",
-    };
-    for (const [name, value] of Object.entries(values)) {
-      const field = fields.current?.querySelector<
-        HTMLInputElement | HTMLSelectElement
-      >(`[name="${name}"]`);
-      if (field) field.value = value;
-    }
-  }, [search, reason, status]);
-  return fields;
-}
 
 interface InboxFiltersProps {
   readonly query: InboxQuery;
@@ -61,7 +37,11 @@ export function InboxFilters({
 }: InboxFiltersProps): ReactElement {
   const offline = useOfflineGuard();
   const translate = useTranslate();
-  const fields = useFieldsFromAddress(query);
+  const fields = useFieldsFromAddress<HTMLDivElement>({
+    [SEARCH_PARAM]: query.search,
+    [REASON_PARAM]: query.reason ?? "",
+    [STATUS_PARAM]: query.status ?? "",
+  });
 
   function buildOptions(
     allKey: MessageKey,

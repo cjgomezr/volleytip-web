@@ -42,6 +42,7 @@ describe("módulos del panel", () => {
 
     expect(ids(sidebar)).toEqual([
       "overview",
+      "tips",
       "messages",
       "site-texts",
       "faqs",
@@ -50,9 +51,10 @@ describe("módulos del panel", () => {
       "team",
       "audit-log",
     ]);
-    expect(sidebar[3]?.href).toBe("/admin/preguntas");
-    expect(sidebar[4]?.href).toBe("/admin/mercados");
-    expect(sidebar[5]?.href).toBe("/admin/ajustes");
+    expect(sidebar[1]?.href).toBe("/admin/tips");
+    expect(sidebar[4]?.href).toBe("/admin/preguntas");
+    expect(sidebar[5]?.href).toBe("/admin/mercados");
+    expect(sidebar[6]?.href).toBe("/admin/ajustes");
     expect(sidebar[0]?.href).toBe("/admin");
     expect(navigate(ADMIN_MODULES, { language: "en" }).sidebar[0]?.href).toBe(
       "/en/admin",
@@ -64,6 +66,7 @@ describe("módulos del panel", () => {
 
     expect(ids(bar)).toEqual(["overview", "messages"]);
     expect(ids(more)).toEqual([
+      "tips",
       "site-texts",
       "faqs",
       "markets",
@@ -114,6 +117,29 @@ describe("módulos del panel", () => {
           expect.objectContaining({
             href,
             labelKey: "panel.module.faqs",
+            isCurrent: true,
+          }),
+        );
+      }
+    },
+  );
+
+  it.each([
+    ["es", "/admin/tips"],
+    ["en", "/en/admin/tips"],
+  ] as const)(
+    "tips del panel: módulo: en %s sale en el menú lateral y en Más, y sigue actual en un tip",
+    (language, href) => {
+      const { sidebar, more } = navigate(ADMIN_MODULES, {
+        language,
+        pathname: `${href}/0b7c1f9e`,
+      });
+
+      for (const list of [sidebar, more]) {
+        expect(list).toContainEqual(
+          expect.objectContaining({
+            href,
+            labelKey: "panel.module.tips",
             isCurrent: true,
           }),
         );

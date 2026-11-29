@@ -524,6 +524,63 @@ describe("fallos del equipo", () => {
   });
 });
 
+describe("tips del panel: módulo", () => {
+  const tip = {
+    path: "/admin/tips/11111111-1111-4111-8111-111111111111",
+    pattern: "/admin/tips/:tipId",
+  } as const;
+
+  it("un tip que no existe lo dice dentro de la cáscara", async () => {
+    stubSupabase({});
+
+    const { status, html } = await visit({
+      ...tip,
+      loader: () => {
+        throw data(null, { status: 404 });
+      },
+    });
+
+    expect(status).toBe(404);
+    expectShell(html);
+    expect(html).toContain("Ese tip no existe");
+    expect(html).toMatch(
+      new RegExp('href="/admin/tips"[^>]*>Volver a los tips'),
+    );
+  });
+
+  it("crear que falla se queda dentro de la cáscara", async () => {
+    stubSupabase({});
+
+    const { status, html } = await visit({
+      path: "/admin/tips/nuevo",
+      method: "POST",
+      action: fail,
+    });
+
+    expect(status).toBe(500);
+    expectShell(html);
+    expect(html).toContain("El cambio no se pudo guardar");
+    expect(html).toMatch(
+      new RegExp('href="/admin/tips/nuevo"[^>]*>Volver a la pantalla</a>'),
+    );
+    expect(html).not.toContain(SECRET);
+  });
+
+  it.each(["/admin/tips", "/admin/tips/nuevo"])(
+    "un comprador no llega a %s: la guardia corta antes",
+    async (path) => {
+      stubSupabase({ profile: { ...ADMIN_PROFILE, role: "buyer" } });
+      const loader = vi.fn(fail);
+
+      const { status, html } = await visit({ path, isGuarded: true, loader });
+
+      expect(status).toBe(404);
+      expect(loader).not.toHaveBeenCalled();
+      expectNoPanel(html);
+    },
+  );
+});
+
 describe("quien no es del equipo", () => {
   it("recibe el 404 de la guardia aunque la pantalla fuera a fallar", async () => {
     stubSupabase({ profile: { ...ADMIN_PROFILE, role: "buyer" } });

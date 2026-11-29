@@ -1,15 +1,12 @@
 import type { ReactElement } from "react";
-import { Link } from "react-router";
 
 import type { AuditListView, AuditPaginationView } from "~/lib/admin/audit-log";
 import { useTranslate } from "~/lib/i18n/translations-context";
 
-import { getButtonLinkClassName } from "../button";
 import { ActivityRow } from "./activity-row";
 import { AuditLogFilters, ClearFiltersLink } from "./audit-log-filters";
+import { PanelPagination } from "./pagination";
 import { PanelHeading } from "./panel-heading";
-
-const PAGE_LINK_STYLES = getButtonLinkClassName("secondary", "light");
 
 function Pagination({
   page,
@@ -20,30 +17,18 @@ function Pagination({
 }: AuditPaginationView): ReactElement {
   const translate = useTranslate();
   return (
-    <nav
-      aria-label={translate("panel.auditLog.pagination.label")}
-      className="mt-4 flex flex-wrap items-center justify-between gap-3"
-    >
-      <p className="m-0 text-[14px] leading-[1.5] text-ink-subtle">
-        {translate("panel.auditLog.pagination.status", {
-          page,
-          pageCount,
-          total,
-        })}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        {previousHref === undefined ? null : (
-          <Link to={previousHref} className={PAGE_LINK_STYLES}>
-            {translate("panel.auditLog.pagination.previous")}
-          </Link>
-        )}
-        {nextHref === undefined ? null : (
-          <Link to={nextHref} className={PAGE_LINK_STYLES}>
-            {translate("panel.auditLog.pagination.next")}
-          </Link>
-        )}
-      </div>
-    </nav>
+    <PanelPagination
+      label={translate("panel.auditLog.pagination.label")}
+      status={translate("panel.auditLog.pagination.status", {
+        page,
+        pageCount,
+        total,
+      })}
+      previousLabel={translate("panel.auditLog.pagination.previous")}
+      nextLabel={translate("panel.auditLog.pagination.next")}
+      previousHref={previousHref}
+      nextHref={nextHref}
+    />
   );
 }
 

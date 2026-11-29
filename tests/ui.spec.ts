@@ -2049,6 +2049,34 @@ const TEAM_VARIANTS: readonly PanelVariant[] = TEAM_STATES.flatMap((state) =>
   })),
 );
 
+// Los tips del panel (#153): la lista con datos, vacía y sin resultados,
+// "Nuevo tip" sin y con error, y el borrador recién creado, en los dos
+// idiomas. La muestra no usa la base.
+const PANEL_TIP_STATES = [
+  "lista",
+  "vacia",
+  "sin-resultados",
+  "nuevo",
+  "errores",
+  "borrador",
+] as const;
+
+const PANEL_TIP_VARIANTS: readonly PanelVariant[] = PANEL_TIP_STATES.flatMap(
+  (state) =>
+    [
+      { suffix: "", path: "/dev/tips-panel" },
+      { suffix: "-en", path: "/en/dev/tips-panel" },
+    ].map(({ suffix, path }) => ({
+      name: `tips-${state}${suffix}`,
+      path: `${path}?estado=${state}`,
+      role: undefined,
+      sizes: viewports,
+      // Con error, el foco vuelve al campo.
+      readySelector:
+        state === "errores" ? '[aria-invalid="true"]:focus' : undefined,
+    })),
+);
+
 const PANEL_VARIANTS: readonly PanelVariant[] = [
   ...SIGN_IN_VARIANTS,
   ...SETTINGS_VARIANTS,
@@ -2057,6 +2085,7 @@ const PANEL_VARIANTS: readonly PanelVariant[] = [
   ...MARKETS_VARIANTS,
   ...PANEL_FAQ_VARIANTS,
   ...TEAM_VARIANTS,
+  ...PANEL_TIP_VARIANTS,
   {
     name: "staff",
     path: "/admin",

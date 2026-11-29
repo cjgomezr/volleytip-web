@@ -41,3 +41,14 @@ describe("rutas sin cáscara", () => {
     },
   );
 });
+
+describe("direcciones de las rutas", () => {
+  // Dos rutas con la misma dirección no fallan al arrancar: gana la primera y
+  // la otra responde lo que no es (pasó con /dev/tips entre #153 y #158).
+  it("no repite ninguna dirección", () => {
+    const paths = flatten(routes).flatMap(({ path }) => path ?? []);
+    const repeated = paths.filter((path, index) => paths.indexOf(path) < index);
+
+    expect(repeated).toEqual([]);
+  });
+});

@@ -6,7 +6,7 @@ import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
 
-import { getButtonLinkClassName } from "../../button";
+import { PanelPagination } from "../pagination";
 import { PanelHeading } from "../panel-heading";
 import { InboxFilters } from "./inbox-filters";
 import { MessageList } from "./message-list";
@@ -38,49 +38,15 @@ function EmptyInbox({
   );
 }
 
-type PaginationProps = Pick<
-  InboxView,
-  "page" | "pageCount" | "previousHref" | "nextHref"
->;
-
-function Pagination({
-  page,
-  pageCount,
-  previousHref,
-  nextHref,
-}: PaginationProps): ReactElement {
-  const translate = useTranslate();
-  const linkStyles = getButtonLinkClassName("secondary", "light");
-  return (
-    <nav
-      aria-label={translate("panel.messages.pages.label")}
-      className="mt-4 flex flex-wrap items-center justify-between gap-3"
-    >
-      <p className="m-0 text-[14px] text-ink-subtle">
-        {translate("panel.messages.pages.current", { page, pageCount })}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        {previousHref === null ? null : (
-          <Link to={previousHref} rel="prev" className={linkStyles}>
-            {translate("panel.messages.pages.previous")}
-          </Link>
-        )}
-        {nextHref === null ? null : (
-          <Link to={nextHref} rel="next" className={linkStyles}>
-            {translate("panel.messages.pages.next")}
-          </Link>
-        )}
-      </div>
-    </nav>
-  );
-}
-
 /** La bandeja de mensajes (FR-064). Va dentro de `PanelShell`. */
 export function InboxScreen({
   query,
   rows,
   total,
-  ...pagination
+  page,
+  pageCount,
+  previousHref,
+  nextHref,
 }: InboxView): ReactElement {
   const translate = useTranslate();
   const inboxPath = getPanelPath("adminMessages", useLanguage());
@@ -104,7 +70,19 @@ export function InboxScreen({
       ) : (
         <MessageList rows={rows} />
       )}
-      {pagination.pageCount > 1 ? <Pagination {...pagination} /> : null}
+      {pageCount > 1 ? (
+        <PanelPagination
+          label={translate("panel.messages.pages.label")}
+          status={translate("panel.messages.pages.current", {
+            page,
+            pageCount,
+          })}
+          previousLabel={translate("panel.messages.pages.previous")}
+          nextLabel={translate("panel.messages.pages.next")}
+          previousHref={previousHref}
+          nextHref={nextHref}
+        />
+      ) : null}
     </div>
   );
 }

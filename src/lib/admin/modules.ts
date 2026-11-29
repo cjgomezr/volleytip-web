@@ -55,6 +55,12 @@ export const ADMIN_MODULES = defineModules([
     bottomBar: { glyph: "⌂" },
   },
   {
+    id: "tips",
+    page: findPanelPage("adminTips"),
+    labelKey: "panel.module.tips",
+    requiredRole: "admin",
+  },
+  {
     id: "messages",
     page: findPanelPage("adminMessages"),
     labelKey: "panel.module.messages",

@@ -34,6 +34,8 @@ describe("direcciones del panel", () => {
     ["adminSettings", "/admin/ajustes", "/en/admin/settings"],
     ["adminMessages", "/admin/mensajes", "/en/admin/messages"],
     ["adminAuditLog", "/admin/bitacora", "/en/admin/audit-log"],
+    ["adminTips", "/admin/tips", "/en/admin/tips"],
+    ["adminTipNew", "/admin/tips/nuevo", "/en/admin/tips/new"],
     ["adminFaqs", "/admin/preguntas", "/en/admin/faqs"],
     ["adminFaqNew", "/admin/preguntas/nueva", "/en/admin/faqs/new"],
     ["adminTeam", "/admin/equipo", "/en/admin/team"],
@@ -110,6 +112,9 @@ describe("rutas del panel", () => {
       "admin/textos",
       "admin/textos/barra",
       "admin/textos/cifras",
+      "admin/tips",
+      "admin/tips/:tipId",
+      "admin/tips/nuevo",
       "en/admin",
       "en/admin/*",
       "en/admin/audit-log",
@@ -146,6 +151,9 @@ describe("rutas del panel", () => {
       "en/admin/team/:memberId/deactivate",
       "en/admin/team/:memberId/role",
       "en/admin/team/invite",
+      "en/admin/tips",
+      "en/admin/tips/:tipId",
+      "en/admin/tips/new",
     ]);
   });
 
@@ -183,6 +191,9 @@ describe("rutas del panel", () => {
       "admin/textos",
       "admin/textos/barra",
       "admin/textos/cifras",
+      "admin/tips",
+      "admin/tips/:tipId",
+      "admin/tips/nuevo",
       "en/admin",
       "en/admin/*",
       "en/admin/audit-log",
@@ -215,6 +226,9 @@ describe("rutas del panel", () => {
       "en/admin/team/:memberId/deactivate",
       "en/admin/team/:memberId/role",
       "en/admin/team/invite",
+      "en/admin/tips",
+      "en/admin/tips/:tipId",
+      "en/admin/tips/new",
     ]);
   });
 
@@ -250,6 +264,9 @@ describe("rutas del panel", () => {
       "admin/textos",
       "admin/textos/barra",
       "admin/textos/cifras",
+      "admin/tips",
+      "admin/tips/:tipId",
+      "admin/tips/nuevo",
       "en/admin/*",
       "en/admin/audit-log",
       "en/admin/audit-log/:id",
@@ -280,6 +297,9 @@ describe("rutas del panel", () => {
       "en/admin/team/:memberId/deactivate",
       "en/admin/team/:memberId/role",
       "en/admin/team/invite",
+      "en/admin/tips",
+      "en/admin/tips/:tipId",
+      "en/admin/tips/new",
     ]);
   });
 

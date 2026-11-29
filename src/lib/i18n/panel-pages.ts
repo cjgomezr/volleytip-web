@@ -119,6 +119,19 @@ export const PANEL_ADMIN_PAGES = [
     file: "routes/panel/site-texts-stats.tsx",
     path: { es: "admin/textos/cifras", en: "admin/site-texts/figures" },
   },
+  { id: "adminTips", file: "routes/panel/tips.tsx", path: "admin/tips" },
+  {
+    id: "adminTipNew",
+    file: "routes/panel/tip-new.tsx",
+    path: { es: "admin/tips/nuevo", en: "admin/tips/new" },
+  },
+  // La edición va por id: el `slug` puede cambiar hasta la primera
+  // publicación.
+  {
+    id: "adminTip",
+    file: "routes/panel/tip-edit.tsx",
+    path: "admin/tips/:tipId",
+  },
   {
     id: "adminFaqs",
     file: "routes/panel/faqs.tsx",
