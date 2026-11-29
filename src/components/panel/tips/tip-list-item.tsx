@@ -13,8 +13,10 @@ import { TipStateBadge } from "./tip-state-badge";
 const THUMBNAIL_WIDTH = 72;
 const THUMBNAIL_HEIGHT = 96;
 const THUMBNAIL_STYLES = "h-24 w-[72px] shrink-0 rounded-control";
-// El enlace cubre toda la tarjeta: esa es la zona que se toca.
-const TITLE_LINK_STYLES = `inline-flex min-h-11 items-center text-brand-night no-underline hovered:underline pressed:text-brand-indigo focused:outline-brand-night after:absolute after:inset-0 after:rounded-card ${TRANSITION_STYLES}`;
+// El enlace cubre toda la tarjeta: esa es la zona que se toca. El relleno le
+// da 44 px de alto y el margen lo descuenta, para que un título de una línea
+// quede a la misma distancia que uno de varias.
+const TITLE_LINK_STYLES = `-my-2.5 inline-block py-2.5 text-brand-night no-underline hovered:underline pressed:text-brand-indigo focused:outline-brand-night after:absolute after:inset-0 after:rounded-card ${TRANSITION_STYLES}`;
 
 // El título va al lado: la miniatura es decorativa y su `alt` queda vacío.
 function Thumbnail({ url }: { readonly url: string | null }): ReactElement {

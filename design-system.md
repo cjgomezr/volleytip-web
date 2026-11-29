@@ -256,6 +256,18 @@ Status badge: `brand-mist` draft, `brand-lime` published, `brand-night` with
 2px border, solid `brand-night` when translated and dashed `ink-subtle` when
 not; the text says which.
 
+**Admin tips** (ticket #153; `src/components/panel/tips/`; sample at
+`/dev/tips`). Content up to 900px. "New tip" is the primary button of the list;
+the empty list offers "Create the first tip" instead and shows no filters. The
+filters sit in a white card (search, status and skill), stacked under 1024px
+and in one row from there. Each tip is a white card with a 72x96px thumbnail
+(radius 12px; a `line-light` box that says so when there is none), its status
+badge, the title, skill and level ("Unclassified" when missing), the date and a
+warning when it has no English title. The whole card is tappable. Status badge:
+`brand-mist` draft, `brand-lime` published, `brand-indigo` with `brand-mist`
+text scheduled, `brand-night` with `brand-mist` text retired, always naming the
+state. "New tip" and the draft screen are up to 640px wide.
+
 **Language tabs** (the FAQ editor). Pills of at least 44px with the language
 name and, below it in 12px, whether it has a translation and whether it has
 errors. Selected: `brand-night` background, `brand-mist` text. Idle: 2px

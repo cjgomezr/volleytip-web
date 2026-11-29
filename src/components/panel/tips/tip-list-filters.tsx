@@ -92,7 +92,7 @@ export function TipListFilters({
       ) : null}
       <div
         ref={fields}
-        className="grid gap-4 lg:grid-cols-[2fr_1.3fr_1.3fr_auto] lg:items-end"
+        className="grid gap-4 lg:grid-cols-[1.5fr_1.3fr_1.6fr_auto] lg:items-end"
       >
         <TextField
           zone="light"
