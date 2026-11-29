@@ -10,6 +10,7 @@ const SETTINGS_WRITES = "**/admin-settings-writes.spec.ts";
 const TEXTS_WRITES = "**/admin-site-texts-writes.spec.ts";
 const MARKETS_WRITES = "**/admin-markets-writes.spec.ts";
 const FAQS_WRITES = "**/admin-faqs-writes.spec.ts";
+const TIPS_WRITES = "**/admin-tips-writes.spec.ts";
 
 export default defineConfig({
   testDir: "./tests",
@@ -17,7 +18,13 @@ export default defineConfig({
   projects: [
     {
       name: "sitio",
-      testIgnore: [SETTINGS_WRITES, TEXTS_WRITES, MARKETS_WRITES, FAQS_WRITES],
+      testIgnore: [
+        SETTINGS_WRITES,
+        TEXTS_WRITES,
+        MARKETS_WRITES,
+        FAQS_WRITES,
+        TIPS_WRITES,
+      ],
     },
     // Depende de "sitio": empieza cuando las demás ya terminaron, así que
     // ninguna se cruza con el sitio en mantenimiento. Para correr solo estas:
@@ -50,6 +57,14 @@ export default defineConfig({
       name: "preguntas-que-escriben",
       testMatch: FAQS_WRITES,
       dependencies: ["mercados-que-escriben"],
+    },
+    // Publica tips en el listado que tips-page.spec.ts cuenta: corre sola, al
+    // final. Para correr solo esta:
+    // `--project=tips-que-escriben --no-deps`.
+    {
+      name: "tips-que-escriben",
+      testMatch: TIPS_WRITES,
+      dependencies: ["preguntas-que-escriben"],
     },
   ],
   // El de Playwright sin el nombre del proyecto: las líneas base ya

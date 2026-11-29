@@ -1,15 +1,18 @@
 /**
- * "Tips" del panel (#153): accesibilidad, desborde y zonas de toque de la
- * lista, sus dos estados vacíos, "Nuevo tip" y el borrador, en los cuatro
- * anchos y los dos idiomas. También el recorrido contra la base: llegar desde
- * el menú, crear un borrador y filtrar. Las capturas están en ui.spec.ts.
+ * "Tips" del panel (#153 y #154): accesibilidad, desborde y zonas de toque de
+ * la lista, sus dos estados vacíos, "Nuevo tip" y el editor (borrador, con
+ * errores, publicado y programado), en los cuatro anchos y los dos idiomas.
+ * También el recorrido contra la base: llegar desde el menú, crear un
+ * borrador, filtrar, y guardar sin conexión. Publicar, que cambia el sitio, va
+ * en admin-tips-writes.spec.ts. Las capturas están en ui.spec.ts.
  */
 import { randomUUID } from "node:crypto";
 
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { connectToLocalDatabase } from "../src/testing/database";
+import { connectToLocalDatabase, type Database } from "../src/testing/database";
+import { createTipRows, type TipRows } from "../src/testing/tip-rows";
 import { waitForSettledPage } from "./support/page-ready";
 import { expect, test } from "./support/panel-session";
 
@@ -32,6 +35,9 @@ const STATES = [
   "nuevo",
   "errores",
   "borrador",
+  "editor-errores",
+  "publicado",
+  "programado",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
@@ -62,7 +68,7 @@ async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
 async function expectTouchTargets(page: Page): Promise<void> {
   const boxes = await page
     .getByRole("main")
-    .locator("button, a[href], input:not([type=hidden]), select")
+    .locator("button, a[href], input:not([type=hidden]), select, textarea")
     .evaluateAll((elements) =>
       elements
         .filter((element) => element.checkVisibility())
@@ -212,9 +218,9 @@ test.describe("tips del panel: crear contra la base", () => {
         await expect(
           page.getByRole("heading", { level: 1, name: title }),
         ).toBeVisible();
-        await expect(
-          page.getByText(`recepcion-${how}-${mark}`, { exact: true }),
-        ).toBeVisible();
+        await expect(page.getByLabel("Dirección del tip")).toHaveValue(
+          `recepcion-${how}-${mark}`,
+        );
 
         await page.goto("/admin/tips");
         if (javaScriptEnabled) await page.waitForLoadState("networkidle");
@@ -230,6 +236,77 @@ test.describe("tips del panel: crear contra la base", () => {
         );
         await expect(page.getByRole("link", { name: title })).toBeVisible();
       });
+    });
+  }
+});
+
+test.describe("editor de tips: pestañas con teclado", () => {
+  test("las flechas, Inicio y Fin cambian de idioma sin perder lo escrito", async ({
+    page,
+  }) => {
+    await page.goto("/dev/tips-panel?estado=borrador");
+    await waitForSettledPage(page);
+    const spanish = page.getByRole("tab", { name: /Español/ });
+    const english = page.getByRole("tab", { name: /English/ });
+    await expect(spanish).toHaveAccessibleName(/con texto/);
+    await expect(english).toHaveAccessibleName(/sin texto/);
+    await expect(spanish).toHaveAttribute("aria-selected", "true");
+
+    await spanish.focus();
+    await page.keyboard.press("ArrowRight");
+
+    await expect(english).toBeFocused();
+    await expect(english).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel("Título (English)").fill("Float serve");
+    await english.focus();
+    await page.keyboard.press("Home");
+    await expect(spanish).toBeFocused();
+    await expect(page.getByLabel("Título (English)")).toBeHidden();
+    await page.keyboard.press("End");
+    await expect(page.getByLabel("Título (English)")).toHaveValue(
+      "Float serve",
+    );
+    await page.keyboard.press("ArrowLeft");
+    await expect(spanish).toBeFocused();
+  });
+});
+
+test.describe("editor de tips: sin conexión", () => {
+  const PREFIX = "prueba-editor-sin-red";
+  let database: Database;
+  let tips: TipRows;
+
+  test.beforeAll(() => {
+    database = connectToLocalDatabase();
+    tips = createTipRows(database, PREFIX);
+  });
+
+  test.afterAll(async () => {
+    await tips.removeAll();
+    await database.end();
+  });
+
+  for (const button of ["Guardar borrador", "Publicar", "Destacar este tip"]) {
+    test(`"${button}" sin conexión conserva lo escrito`, async ({
+      page,
+      context,
+      signInToPanel,
+    }) => {
+      const tip = await tips.insert({ status: "draft", publishedAt: null });
+      await signInToPanel({ role: "admin" });
+      await page.goto(`/admin/tips/${tip.id}`);
+      await waitForSettledPage(page);
+      // El código de las rutas de los botones se trae por adelantado.
+      await page.waitForLoadState("networkidle");
+      const field = page.getByLabel("Frase de logro (Español)");
+      await field.fill("Lo escrito sin red");
+      await context.setOffline(true);
+
+      await page.getByRole("button", { name: button }).click();
+
+      await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
+      await expect(field).toHaveValue("Lo escrito sin red");
+      await expect(page).toHaveURL(`/admin/tips/${tip.id}`);
     });
   }
 });

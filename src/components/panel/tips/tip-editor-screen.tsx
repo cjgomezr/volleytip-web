@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type RefObject,
 } from "react";
-import { Link } from "react-router";
+import { Form, Link } from "react-router";
 
 import {
   TIP_VIDEO_FIELD,
@@ -121,6 +121,7 @@ function TipForm({
   const { fetcher, rejected } = form;
   const container = useFocusFirstError(rejected);
   const { tipId } = view;
+  const publishPath = getPanelPath("adminTipPublish", language, { tipId });
   return (
     <div ref={container}>
       <fetcher.Form
@@ -146,13 +147,17 @@ function TipForm({
         </div>
         <TipSaveActions
           state={view.state}
-          publishPath={getPanelPath("adminTipPublish", language, { tipId })}
+          publishPath={publishPath}
           sending={form.sending}
           outcome={fetcher.outcome}
           isEdited={form.isEdited}
           isUnsent={fetcher.isUnsent}
         />
       </fetcher.Form>
+      {/* React Router solo descubre las rutas de los enlaces y de los
+          formularios, no la de un botón con `formAction`. Sin esta, publicar
+          sin conexión reemplazaría la pantalla. Nunca se envía. */}
+      <Form method="post" action={publishPath} hidden />
     </div>
   );
 }
