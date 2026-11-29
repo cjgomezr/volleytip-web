@@ -384,6 +384,20 @@ describeIntegration("tips del panel contra la base local", () => {
     });
   });
 
+  it("un borrador con fecha puesta se fecha por su creación", async () => {
+    await seed("Con fecha", {
+      status: "draft",
+      publishedAt: daysFromNow(3),
+    });
+
+    const { rows } = await list();
+
+    expect(rows).toMatchObject([{ state: "draft", dateKind: "created" }]);
+    expect(Date.parse(rows[0]?.dateTime ?? "")).toBeLessThan(
+      daysFromNow(1).getTime(),
+    );
+  });
+
   it("sin sesión no se pueden llamar las funciones del panel", async () => {
     const { createClient } = await import("@supabase/supabase-js");
     const anon = createClient(status.API_URL, status.PUBLISHABLE_KEY);

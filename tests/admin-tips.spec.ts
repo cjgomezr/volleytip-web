@@ -149,6 +149,34 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+test.describe("tips del panel: filtros antes de responder", () => {
+  test("lo escrito antes de que cargue JavaScript se conserva", async ({
+    page,
+  }) => {
+    // Los módulos esperan a que la prueba los suelte.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => /\.(tsx?|jsx?)$/.test(url.pathname),
+      async (route) => {
+        await held;
+        await route.continue();
+      },
+    );
+    await page.goto("/dev/tips?estado=lista", { waitUntil: "commit" });
+    const search = page.getByLabel("Buscar por título");
+    await search.fill("saque");
+
+    release();
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+
+    await expect(search).toHaveValue("saque");
+  });
+});
+
 test.describe("tips del panel: crear contra la base", () => {
   const mark = randomUUID().slice(0, 8);
 
