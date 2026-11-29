@@ -8,7 +8,7 @@ afterEach(() => {
 
 function buildArgs<Args>(query: string): Args {
   return {
-    request: new Request(`http://localhost/dev/tips${query}`),
+    request: new Request(`http://localhost/dev/tips-panel${query}`),
   } as unknown as Args;
 }
 

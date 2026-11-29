@@ -97,7 +97,7 @@ for (const viewport of VIEWPORTS) {
     test.use({ viewport });
 
     for (const state of STATES) {
-      for (const path of ["/dev/tips", "/en/dev/tips"]) {
+      for (const path of ["/dev/tips-panel", "/en/dev/tips-panel"]) {
         test(`${path} en estado ${state} es accesible`, async ({ page }) => {
           await page.goto(`${path}?estado=${state}`);
           await page.waitForLoadState("networkidle");
@@ -165,7 +165,7 @@ test.describe("tips del panel: filtros antes de responder", () => {
         await route.continue();
       },
     );
-    await page.goto("/dev/tips?estado=lista", { waitUntil: "commit" });
+    await page.goto("/dev/tips-panel?estado=lista", { waitUntil: "commit" });
     const search = page.getByLabel("Buscar por título");
     await search.fill("saque");
 

@@ -43,7 +43,7 @@ const SAMPLE_MENU: readonly AdminModule[] = ADMIN_MODULES.map((module) =>
         page: {
           id: "sample-tips",
           file: "routes/dev-panel-tips.tsx",
-          path: "dev/tips",
+          path: "dev/tips-panel",
         },
       }
     : module,

@@ -84,8 +84,8 @@ export default [
   }),
   // Pinta los tips del panel (lista, "Nuevo tip" y borrador) en cada estado,
   // sin sesión ni base. En producción responde 404.
-  route("dev/tips", "routes/dev-panel-tips.tsx"),
-  route("en/dev/tips", "routes/dev-panel-tips.tsx", {
+  route("dev/tips-panel", "routes/dev-panel-tips.tsx"),
+  route("en/dev/tips-panel", "routes/dev-panel-tips.tsx", {
     id: "dev-panel-tips-en",
   }),
   // Pinta el equipo del panel (lista, invitación y confirmación) en cada

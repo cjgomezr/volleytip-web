@@ -8,7 +8,7 @@ import type {
   TipRowView,
 } from "./tips";
 
-// Los datos de muestra de los tips del panel (/dev/tips), para capturar cada
+// Los datos de muestra de los tips del panel (/dev/tips-panel), para capturar cada
 // estado en Playwright sin sesión ni base. Son fijos.
 
 export const SAMPLE_TIPS_STATES = [

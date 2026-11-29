@@ -2064,8 +2064,8 @@ const PANEL_TIP_STATES = [
 const PANEL_TIP_VARIANTS: readonly PanelVariant[] = PANEL_TIP_STATES.flatMap(
   (state) =>
     [
-      { suffix: "", path: "/dev/tips" },
-      { suffix: "-en", path: "/en/dev/tips" },
+      { suffix: "", path: "/dev/tips-panel" },
+      { suffix: "-en", path: "/en/dev/tips-panel" },
     ].map(({ suffix, path }) => ({
       name: `tips-${state}${suffix}`,
       path: `${path}?estado=${state}`,

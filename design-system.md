@@ -258,7 +258,7 @@ Status badge: `brand-mist` draft, `brand-lime` published, `brand-night` with
 not; the text says which.
 
 **Admin tips** (ticket #153; `src/components/panel/tips/`; sample at
-`/dev/tips`). Content up to 900px. "New tip" is the primary button of the list;
+`/dev/tips-panel`). Content up to 900px. "New tip" is the primary button of the list;
 the empty list offers "Create the first tip" instead and shows no filters. The
 filters sit in a white card (search, status and skill), stacked under 1024px
 and in one row from there. Each tip is a white card with a 72x96px thumbnail
