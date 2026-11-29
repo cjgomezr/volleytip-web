@@ -24,6 +24,8 @@ export function TipDraftScreen({
       <PanelHeading
         title={title ?? translate("panel.tips.untitled")}
         isLongTitle
+        // El título es el español.
+        titleLanguage={title === null || language === "es" ? undefined : "es"}
       />
       <Link
         to={getPanelPath("adminTips", language)}

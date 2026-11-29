@@ -9,8 +9,9 @@
 -- ---------------------------------------------------------------------------
 
 -- `state` es el estado como lo ve el panel: un publicado con fecha futura está
--- programado. `listed_at` ordena y fecha la lista: un borrador cuenta desde
--- que se creó y los demás, desde su publicación. Lo buscado se compara con el
+-- programado. `published_at` solo llega si el tip salió o va a salir: no en un
+-- borrador ni en un retirado antes de su fecha. `listed_at` ordena y fecha la
+-- lista: la publicación o, sin ella, la creación. Lo buscado se compara con el
 -- título en español, sin distinguir mayúsculas ni tildes, y es texto: no hay
 -- comodines. El orden y la página los pide quien llama.
 create function public.search_panel_tips(
@@ -48,20 +49,23 @@ as $$
     tip.fundamental,
     tip.level,
     shown.state,
-    tip.published_at,
-    case
-      when tip.status = 'draft' then tip.created_at
-      else coalesce(tip.published_at, tip.created_at)
-    end
+    shown.published_at,
+    coalesce(shown.published_at, tip.created_at)
   from public.tips as tip
   left join public.tip_translations as spanish
     on spanish.tip_id = tip.id and spanish.locale = 'es'
   cross join lateral (
-    select case
-      when tip.status = 'published' and tip.published_at > now()
-        then 'scheduled'
-      else tip.status::text
-    end as state
+    select
+      case
+        when tip.status = 'published' and tip.published_at > now()
+          then 'scheduled'
+        else tip.status::text
+      end as state,
+      case
+        when tip.status = 'published'
+          or (tip.status = 'retired' and tip.published_at <= now())
+          then tip.published_at
+      end as published_at
   ) as shown
   where (p_tip_id is null or tip.id = p_tip_id)
     and (p_state is null or shown.state = p_state)
@@ -133,6 +137,7 @@ $$;
 comment on function public.create_tip(text, text) is
   'Crea un tip en borrador, sin video, con su título en español y una dirección libre. Solo un admin.';
 
-revoke all on function public.create_tip(text, text) from public, anon;
-grant execute on function public.create_tip(text, text)
-  to authenticated, service_role;
+-- Sin `service_role`: crear exige un admin con sesión.
+revoke all on function public.create_tip(text, text)
+  from public, anon, service_role;
+grant execute on function public.create_tip(text, text) to authenticated;

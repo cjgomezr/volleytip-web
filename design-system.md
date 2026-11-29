@@ -263,7 +263,8 @@ filters sit in a white card (search, status and skill), stacked under 1024px
 and in one row from there. Each tip is a white card with a 72x96px thumbnail
 (radius 12px; a `line-light` box that says so when there is none), its status
 badge, the title, skill and level ("Unclassified" when missing), the date and a
-warning when it has no English title. The whole card is tappable. Status badge:
+warning when it has no English title. The whole card is tappable and takes the focus
+ring. Status badge:
 `brand-mist` draft, `brand-lime` published, `brand-indigo` with `brand-mist`
 text scheduled, `brand-night` with `brand-mist` text retired, always naming the
 state. "New tip" and the draft screen are up to 640px wide.

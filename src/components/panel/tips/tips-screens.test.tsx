@@ -195,4 +195,11 @@ describe("tips del panel: el borrador recién creado", () => {
     expect(html).toContain('data-tip-state="draft"');
     expect(html).toContain('href="/admin/tips"');
   });
+
+  it("en inglés marca el idioma del título", () => {
+    const [heading] = tags(render("borrador", "en"), "h1");
+
+    expect(heading).toContain('lang="es"');
+    expect(tags(render("borrador"), "h1")[0]).not.toContain("lang=");
+  });
 });

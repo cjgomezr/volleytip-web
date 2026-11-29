@@ -131,7 +131,7 @@ Vista `public_tips`: solo publicados cuya fecha ya pasó y con textos en españo
 
 La función `search_public_tips(p_locale, p_query, p_fundamental, p_level)` devuelve filas de esa vista para el listado (FR-013). Busca en el título, la frase de logro y las claves del idioma pedido, con español en los campos que falten, sin distinguir mayúsculas ni tildes (extensión `unaccent`).
 
-El panel lista con `search_panel_tips(p_query, p_state, p_fundamental, p_tip_id)`: todos los tips que RLS deja ver, con su título en español, si tienen inglés, `state` (`draft`, `published`, `scheduled` para un publicado con fecha futura, `retired`) y `listed_at`, que ordena la lista (creación en un borrador, publicación en los demás). `create_tip(p_title, p_slug)` crea en una sola operación un borrador y su título en español, y agrega `-2`, `-3` a la dirección si ya está tomada. Solo un admin crea; las dos funciones exigen sesión.
+El panel lista con `search_panel_tips(p_query, p_state, p_fundamental, p_tip_id)`: todos los tips que RLS deja ver, con su título en español, si tienen inglés, `state` (`draft`, `published`, `scheduled` para un publicado con fecha futura, `retired`) y `listed_at`, que ordena la lista (la publicación si el tip salió o va a salir; si no, la creación). `create_tip(p_title, p_slug)` crea en una sola operación un borrador y su título en español, y agrega `-2`, `-3` a la dirección si ya está tomada. Solo un admin crea; las dos funciones exigen sesión.
 
 Las vistas se cuentan por tip y por día en una tabla propia, con una función atómica que suma una; reemplaza a la columna `views_week` que este documento traía. No guarda IP ni identificadores. La define el PRD de W4 (`docs/prd/w4-tips.md`, RF-6).
 

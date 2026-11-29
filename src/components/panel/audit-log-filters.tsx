@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactElement, type RefObject } from "react";
-import { Form, Link, useLocation } from "react-router";
+import type { ReactElement } from "react";
+import { Form, Link } from "react-router";
 
 import { AUDIT_PARAMS } from "~/lib/admin/audit-filters";
 import type { AuditListView } from "~/lib/admin/audit-log";
@@ -10,6 +10,7 @@ import { Button, getButtonLinkClassName } from "../button";
 import { SelectField } from "../select-field";
 import { TextField } from "../text-field";
 import { UnsentNotice } from "./unsent-notice";
+import { useFieldsFromAddress } from "./use-fields-from-address";
 
 type AuditLogFiltersProps = Pick<
   AuditListView,
@@ -34,27 +35,6 @@ export function ClearFiltersLink({
   );
 }
 
-// Al navegar sin recargar, los campos conservan lo que tenían: se ponen al día
-// con la dirección sin volver a montarlos, para no perder el foco.
-function useFieldsFromAddress(
-  filters: AuditListView["filters"],
-): RefObject<HTMLFormElement | null> {
-  const form = useRef<HTMLFormElement>(null);
-  const { search } = useLocation();
-  useEffect(() => {
-    for (const key of ["actorId", "action", "fromDay", "toDay"] as const) {
-      const field = form.current?.elements.namedItem(AUDIT_PARAMS[key]);
-      if (
-        field instanceof HTMLInputElement ||
-        field instanceof HTMLSelectElement
-      ) {
-        field.value = filters[key] ?? "";
-      }
-    }
-  }, [filters, search]);
-  return form;
-}
-
 /** Los filtros de la bitácora: un formulario GET, así que quedan en la
  * dirección y sirven sin JavaScript. */
 export function AuditLogFilters({
@@ -65,7 +45,12 @@ export function AuditLogFilters({
 }: AuditLogFiltersProps): ReactElement {
   const offline = useOfflineGuard();
   const translate = useTranslate();
-  const form = useFieldsFromAddress(filters);
+  const form = useFieldsFromAddress<HTMLFormElement>({
+    [AUDIT_PARAMS.actorId]: filters.actorId ?? "",
+    [AUDIT_PARAMS.action]: filters.action ?? "",
+    [AUDIT_PARAMS.fromDay]: filters.fromDay ?? "",
+    [AUDIT_PARAMS.toDay]: filters.toDay ?? "",
+  });
   return (
     <Form
       onSubmit={offline.onSubmit}

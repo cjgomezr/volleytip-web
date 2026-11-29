@@ -61,6 +61,7 @@ describeIntegration("tips del panel contra la base local", () => {
   let tips: TipRows;
   let admin: TestSession;
   let buyer: TestSession;
+  let staff: TestSession;
   /** Va en los títulos de la prueba en curso: la búsqueda la aísla. */
   let mark: string;
 
@@ -87,6 +88,15 @@ describeIntegration("tips del panel contra la base local", () => {
       modules.session.createSessionSupabaseClient(request),
     );
     return { request, context, params: { tipId } } as unknown as Args;
+  }
+
+  function clientOf(
+    session: TestSession,
+  ): ReturnType<Modules["session"]["createSessionSupabaseClient"]>["client"] {
+    const request = new Request("http://localhost/admin", {
+      headers: { Cookie: toCookieHeader(session.cookies) },
+    });
+    return modules.session.createSessionSupabaseClient(request).client;
   }
 
   function list(search: Record<string, string> = {}): Promise<ListView> {
@@ -146,6 +156,7 @@ describeIntegration("tips del panel contra la base local", () => {
     tips = createTipRows(database, SLUG_PREFIX);
     admin = await createTestSession(status, { role: "admin" });
     buyer = await createTestSession(status, { role: "buyer" });
+    staff = await createTestSession(status, { role: "staff" });
   });
 
   beforeEach(() => {
@@ -165,6 +176,7 @@ describeIntegration("tips del panel contra la base local", () => {
   afterAll(async () => {
     await deleteTestSessionUser(status, admin.userId);
     await deleteTestSessionUser(status, buyer.userId);
+    await deleteTestSessionUser(status, staff.userId);
     await database.end();
     vi.unstubAllEnvs();
   });
@@ -325,18 +337,51 @@ describeIntegration("tips del panel contra la base local", () => {
   });
 
   it("la base no deja crear a un comprador", async () => {
-    const request = new Request("http://localhost/admin", {
-      headers: { Cookie: toCookieHeader(buyer.cookies) },
-    });
-    const { client } = modules.session.createSessionSupabaseClient(request);
-
-    const { error } = await client.rpc("create_tip", {
+    const { error } = await clientOf(buyer).rpc("create_tip", {
       p_title: `Intruso ${mark}`,
       p_slug: `intruso-${mark}`,
     });
 
     expect(error?.code).toBe("42501");
     expect((await list()).total).toBe(0);
+  });
+
+  it.each(["un comprador", "el staff"])(
+    "%s con sesión solo ve por la lista del panel lo que ya es público",
+    async (who) => {
+      await seedEveryState();
+      const draft = await seed("Oculto", {
+        status: "draft",
+        publishedAt: null,
+      });
+      const client = clientOf(who === "el staff" ? staff : buyer);
+
+      const listed = await client.rpc("search_panel_tips", { p_query: mark });
+      const byId = await client.rpc("search_panel_tips", {
+        p_tip_id: draft.id,
+      });
+
+      expect(listed.data?.map(({ title_es }) => title_es)).toEqual([
+        `Publicado ${mark}`,
+      ]);
+      expect(byId.data).toEqual([]);
+    },
+  );
+
+  it("un retirado antes de salir se fecha por su creación", async () => {
+    await seed("Nunca salió", {
+      status: "retired",
+      publishedAt: daysFromNow(3),
+    });
+    await seed("Programado", { publishedAt: daysFromNow(1) });
+
+    const view = await list();
+
+    expect(titlesOf(view)).toEqual(["Programado", "Nunca salió"]);
+    expect(view.rows[1]).toMatchObject({
+      state: "retired",
+      dateKind: "created",
+    });
   });
 
   it("sin sesión no se pueden llamar las funciones del panel", async () => {

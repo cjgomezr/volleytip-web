@@ -32,7 +32,8 @@ function NoTips({ newPath }: { readonly newPath: string }): ReactElement {
 function NoResults({ listPath }: { readonly listPath: string }): ReactElement {
   const translate = useTranslate();
   return (
-    <div className={`gap-2 ${EMPTY_CARD_STYLES}`}>
+    // El enlace ya trae aire debajo del texto: la tarjeta pone menos.
+    <div className={`gap-2 pb-2 md:pb-3 ${EMPTY_CARD_STYLES}`}>
       <p className={EMPTY_TEXT_STYLES}>{translate("panel.tips.noResults")}</p>
       <Link to={listPath} className={TEXT_LINK_STYLES}>
         {translate("panel.tips.filters.clear")}

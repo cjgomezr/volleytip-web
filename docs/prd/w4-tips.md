@@ -278,7 +278,7 @@ Los 12 tickets cuelgan de la épica #4 y se crearon el 28 de noviembre de 2026 c
 | 11  | #161  | Contar las vistas y mostrar lo más visto de la semana      | RF-6        | M      | 8, 9       | No: migración con RLS y escritura sin sesión |
 | 12  | #162  | Mostrar los tips en la home y buscarlos desde la 404       | RF-11       | S      | 8          | No: cambia la home                           |
 
-Carril de migraciones: llevan migración el 1 y el 11. Van en la misma fila que las de W11a, y cada ticket lleva un `blocked-by` al anterior de la fila: el 1 espera a #130, y el 11 espera al ticket 9 de W11a (#171).
+Carril de migraciones: llevan migración el 1 y el 11, y además el 3 (las funciones de la lista y de crear un borrador, que no estaban previstas). Van en la misma fila que las de W11a, y cada ticket lleva un `blocked-by` al anterior de la fila: el 1 espera a #130, y el 11 espera al ticket 9 de W11a (#171).
 
 Orden sugerido: el 1 y el 2 primero; no se pisan. Después dos carriles: panel (3, 4, 5, 6, 7) y sitio (8, 9, 10, 11, 12). El carril del sitio se prueba con tips sembrados y no espera al panel. El 7 lleva prioridad baja: Andrés publica primero en redes, así que subir desde la cancha puede ir de último. Todos llevan la etiqueta `carril:tips`.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement, type RefObject } from "react";
+import type { ReactElement } from "react";
 import { Form, Link } from "react-router";
 
 import {
@@ -17,31 +17,7 @@ import { SelectField } from "../../select-field";
 import { TextField } from "../../text-field";
 import { TEXT_LINK_STYLES } from "../messages/message-styles";
 import { UnsentNotice } from "../unsent-notice";
-
-// Los campos no son controlados. Cuando la dirección cambia sin que la
-// persona los toque ("Quitar los filtros", atrás), se ponen al día sin volver
-// a montarlos: así el foco no se pierde al filtrar.
-function useFieldsFromAddress({
-  search,
-  state,
-  fundamental,
-}: TipListQuery): RefObject<HTMLDivElement | null> {
-  const fields = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const values = {
-      [TIP_PARAMS.search]: search,
-      [TIP_PARAMS.state]: state ?? "",
-      [TIP_PARAMS.fundamental]: fundamental ?? "",
-    };
-    for (const [name, value] of Object.entries(values)) {
-      const field = fields.current?.querySelector<
-        HTMLInputElement | HTMLSelectElement
-      >(`[name="${name}"]`);
-      if (field) field.value = value;
-    }
-  }, [search, state, fundamental]);
-  return fields;
-}
+import { useFieldsFromAddress } from "../use-fields-from-address";
 
 interface TipListFiltersProps {
   readonly query: TipListQuery;
@@ -60,7 +36,11 @@ export function TipListFilters({
 }: TipListFiltersProps): ReactElement {
   const offline = useOfflineGuard();
   const translate = useTranslate();
-  const fields = useFieldsFromAddress(query);
+  const fields = useFieldsFromAddress<HTMLDivElement>({
+    [TIP_PARAMS.search]: query.search,
+    [TIP_PARAMS.state]: query.state ?? "",
+    [TIP_PARAMS.fundamental]: query.fundamental ?? "",
+  });
 
   function buildOptions<Value extends string>(
     allKey: MessageKey,

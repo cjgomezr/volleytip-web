@@ -70,7 +70,7 @@ function searchArguments({
 }
 
 function pickDateKind({ state, published_at }: PanelTipRow): TipDateKind {
-  if (state === "draft" || published_at === null) return "created";
+  if (published_at === null) return "created";
   return state === "scheduled" ? "scheduled" : "published";
 }
 

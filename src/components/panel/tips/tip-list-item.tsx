@@ -16,7 +16,11 @@ const THUMBNAIL_STYLES = "h-24 w-[72px] shrink-0 rounded-control";
 // El enlace cubre toda la tarjeta: esa es la zona que se toca. El relleno le
 // da 44 px de alto y el margen lo descuenta, para que un título de una línea
 // quede a la misma distancia que uno de varias.
-const TITLE_LINK_STYLES = `-my-2.5 inline-block py-2.5 text-brand-night no-underline hovered:underline pressed:text-brand-indigo focused:outline-brand-night after:absolute after:inset-0 after:rounded-card ${TRANSITION_STYLES}`;
+const TITLE_LINK_STYLES = `-my-2.5 inline-block py-2.5 text-brand-night no-underline hovered:underline pressed:text-brand-indigo focus-visible:outline-none after:absolute after:inset-0 after:rounded-card ${TRANSITION_STYLES}`;
+
+// El anillo de foco del enlace se pinta en la tarjeta, que es lo que se abre.
+const CARD_ROW_STYLES =
+  "relative flex min-w-0 gap-3 rounded-card bg-surface-light p-4 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-brand-night md:gap-4 md:p-5";
 
 // El título va al lado: la miniatura es decorativa y su `alt` queda vacío.
 function Thumbnail({ url }: { readonly url: string | null }): ReactElement {
@@ -86,14 +90,11 @@ export function TipListItem({
   const titleLanguage =
     row.title === null || language === "es" ? undefined : "es";
   return (
-    <li
-      data-tip-row={row.id}
-      className="relative flex min-w-0 gap-3 rounded-card bg-surface-light p-4 md:gap-4 md:p-5"
-    >
+    <li data-tip-row={row.id} className={CARD_ROW_STYLES}>
       <Thumbnail url={row.thumbnailUrl} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <TipStateBadge state={row.state} />
-        <h2 className="m-0 max-w-full text-[17px] leading-[1.4] font-bold [overflow-wrap:anywhere]">
+        <h2 className="m-0 max-w-full text-[17px] leading-[24px] font-bold [overflow-wrap:anywhere]">
           <Link
             to={getPanelPath("adminTip", language, { tipId: row.id })}
             lang={titleLanguage}
