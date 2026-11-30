@@ -39,11 +39,12 @@ interface TipPlayerProps {
 }
 
 const FAILURE_BOX_STYLES =
-  "rounded-control bg-brand-indigo p-3 text-center text-[14px] font-semibold";
+  "rounded-control bg-brand-indigo p-3 text-center text-[14px] font-semibold text-balance";
 
 // Un marco horizontal es bajo: el aviso lo taparía, así que va debajo. Uno
 // vertical llena la pantalla de un celular y debajo no se vería: va dentro,
-// bajo el círculo, sin recibir el toque para que todo el marco reintente.
+// bajo el círculo, sin recibir el toque para que todo el marco reintente. Los
+// 52px son el radio del círculo de `PlayIcon` (36) más 16 de aire.
 const FAILURE_STYLES: Readonly<Record<TipOrientation, string>> = {
   vertical: `pointer-events-none absolute inset-x-3 top-[calc(50%+52px)] ${FAILURE_BOX_STYLES}`,
   horizontal: `mt-3 block ${FAILURE_BOX_STYLES}`,

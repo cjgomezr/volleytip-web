@@ -313,6 +313,8 @@ function describePlayer(): void {
       await expect(message).toBeInViewport({ ratio: 1 });
       const circle = await playButton(page).locator("span").boundingBox();
       const notice = await message.boundingBox();
+      expect(circle).not.toBeNull();
+      expect(notice).not.toBeNull();
       expect(notice?.y).toBeGreaterThanOrEqual(
         (circle?.y ?? 0) + (circle?.height ?? 0),
       );
