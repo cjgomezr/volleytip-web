@@ -5,8 +5,10 @@
  * capturas están en `ui.spec.ts`, sobre `/dev/tips`. Al final declara las
  * pruebas de la página de un tip (`support/tip-page-suite.ts`).
  *
- * Es el único archivo que escribe tips. Sus pruebas van una detrás de otra:
- * primero la página sin ninguno y después con datos.
+ * Siembra sus tips y los cuenta. Sus pruebas van una detrás de otra: primero
+ * la página sin ninguno y después con datos. El editor del panel también
+ * publica tips (`admin-tips-writes.spec.ts`), en un proyecto aparte que corre
+ * al final.
  */
 import AxeBuilder from "@axe-core/playwright";
 

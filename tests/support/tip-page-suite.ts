@@ -4,8 +4,10 @@
  * idiomas, el reproductor (con Bunny interceptado), el recorrido y el 404.
  * Las capturas están en `ui.spec.ts`, sobre `/dev/tip`.
  *
- * La declara `tips-page.spec.ts`, el único archivo que escribe tips: así sus
- * pruebas no se cruzan con las que esperan la base sin ninguno.
+ * La declara `tips-page.spec.ts`, que siembra sus tips y los cuenta: así sus
+ * pruebas no se cruzan con las que esperan la base sin ninguno. El editor del
+ * panel también publica tips (`admin-tips-writes.spec.ts`), en un proyecto
+ * aparte que corre al final.
  */
 import AxeBuilder from "@axe-core/playwright";
 
@@ -33,6 +35,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ] as const;
 const PHONE = VIEWPORTS[0];
+// Un celular donde el marco 9:16 no cabe entero.
+const SHORT_PHONE = { width: 390, height: 664 };
 const LANGUAGES = [
   { language: "es", prefix: "" },
   { language: "en", prefix: "/en" },
@@ -236,7 +240,7 @@ function describePlayer(): void {
 
     await expect(playerFrame(page)).toHaveCSS("opacity", "0");
     await expect(page.locator("main article img")).toBeVisible();
-    await expect(page.getByText("Cargando el video")).toBeAttached();
+    await expect(page.getByRole("status")).toHaveText("Cargando el video");
   });
 
   for (const reason of ["blockedbyclient", "connectionrefused"] as const) {
@@ -287,6 +291,64 @@ function describePlayer(): void {
         (button?.y ?? 0) + (button?.height ?? 0),
       );
       await expectAccessibleWithoutOverflow(page);
+    });
+  });
+
+  test.describe("en un celular bajo", () => {
+    test.use({ viewport: SHORT_PHONE });
+
+    test("el aviso de fallo de un video vertical queda a la vista, bajo el círculo", async ({
+      page,
+    }) => {
+      await page.route(`https://${PLAYER_HOST}/**`, (route) =>
+        route.abort("blockedbyclient"),
+      );
+      await openTip(page, "vertical");
+
+      await playButton(page).click();
+
+      const message = page.getByText(
+        "No pudimos cargar el video. Intenta de nuevo.",
+      );
+      await expect(message).toBeInViewport({ ratio: 1 });
+      const circle = await playButton(page).locator("span").boundingBox();
+      const notice = await message.boundingBox();
+      expect(notice?.y).toBeGreaterThanOrEqual(
+        (circle?.y ?? 0) + (circle?.height ?? 0),
+      );
+      await expectAccessibleWithoutOverflow(page);
+      // El aviso no recibe el toque: reintentar sigue siendo todo el marco.
+      await page.unroute(`https://${PLAYER_HOST}/**`);
+      await page.mouse.click(
+        (notice?.x ?? 0) + (notice?.width ?? 0) / 2,
+        (notice?.y ?? 0) + (notice?.height ?? 0) / 2,
+      );
+      await expect(playerFrame(page)).toHaveCSS("opacity", "1");
+    });
+
+    test("al fallar con la página bajada, el foco vuelve sin moverla", async ({
+      page,
+    }) => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(`https://${PLAYER_HOST}/**`, async (route) => {
+        await held;
+        await route.abort("connectionrefused");
+      });
+      await openTip(page, "vertical");
+      await playButton(page).click();
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      const scrolledTo = await page.evaluate(() => window.scrollY);
+
+      release();
+
+      await expect(playButton(page)).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
     });
   });
 

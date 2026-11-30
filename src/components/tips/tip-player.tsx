@@ -38,13 +38,25 @@ interface TipPlayerProps {
   readonly playerUrl: string;
 }
 
-// Lo que se anuncia, y lo que se ve cuando no se pudo cargar. Va debajo del
-// marco para no tapar el botón de un video bajo, y existe desde antes para que
-// el lector de pantalla note el cambio.
+const FAILURE_BOX_STYLES =
+  "rounded-control bg-brand-indigo p-3 text-center text-[14px] font-semibold";
+
+// Un marco horizontal es bajo: el aviso lo taparía, así que va debajo. Uno
+// vertical llena la pantalla de un celular y debajo no se vería: va dentro,
+// bajo el círculo, sin recibir el toque para que todo el marco reintente.
+const FAILURE_STYLES: Readonly<Record<TipOrientation, string>> = {
+  vertical: `pointer-events-none absolute inset-x-3 top-[calc(50%+52px)] ${FAILURE_BOX_STYLES}`,
+  horizontal: `mt-3 block ${FAILURE_BOX_STYLES}`,
+};
+
+// Lo que se anuncia, y lo que se ve cuando no se pudo cargar. Existe desde
+// antes para que el lector de pantalla note el cambio.
 function PlaybackNotice({
   status,
+  orientation,
 }: {
   readonly status: PlaybackStatus;
+  readonly orientation: TipOrientation;
 }): ReactElement {
   const translate = useTranslate();
   const messageKey = NOTICE_KEYS[status];
@@ -52,9 +64,7 @@ function PlaybackNotice({
     <span
       role="status"
       className={
-        status === "unreachable"
-          ? "mt-3 block rounded-control bg-brand-indigo p-3 text-center text-[14px] font-semibold"
-          : "sr-only"
+        status === "unreachable" ? FAILURE_STYLES[orientation] : "sr-only"
       }
     >
       {messageKey === undefined ? "" : translate(messageKey)}
@@ -120,10 +130,13 @@ function PlayControl({
   const isHydrated = useIsHydrated();
   const buttonRef = useRef<HTMLButtonElement>(null);
   // Tras un fallo, el foco que estaba en el reproductor quedó en el documento.
-  // Si la persona ya lo llevó a otra parte, allá se queda.
+  // Si la persona ya lo llevó a otra parte, allá se queda. Y si bajó a leer,
+  // la página no se le mueve.
   useEffect(() => {
     const isFocusLost = document.activeElement === document.body;
-    if (hasFailed && isFocusLost) buttonRef.current?.focus();
+    if (hasFailed && isFocusLost) {
+      buttonRef.current?.focus({ preventScroll: true });
+    }
   }, [hasFailed]);
   const label = translate("tips.player.play");
   if (!isHydrated) {
@@ -202,6 +215,7 @@ export function TipPlayer({
   const translate = useTranslate();
   const { status, play } = usePlayback(playerUrl);
   const isStarted = status === "checking" || status === "reachable";
+  const notice = <PlaybackNotice status={status} orientation={orientation} />;
   return (
     <>
       <div
@@ -222,8 +236,9 @@ export function TipPlayer({
             onPlay={play}
           />
         )}
+        {orientation === "vertical" ? notice : null}
       </div>
-      <PlaybackNotice status={status} />
+      {orientation === "horizontal" ? notice : null}
     </>
   );
 }
