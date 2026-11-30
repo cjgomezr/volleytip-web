@@ -1,13 +1,9 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactElement,
-  type RefObject,
-} from "react";
+import type { ReactElement } from "react";
 
 import { formatDuration } from "~/lib/i18n/format";
 import { useTranslate } from "~/lib/i18n/translations-context";
+
+import { useBrokenImage } from "./use-broken-image";
 
 // La miniatura vertical de Bunny Stream. No pasa por `OptimizedImage`
 // (decisión 4 del PRD de W4). Si no carga, queda el recuadro con su fondo.
@@ -23,26 +19,6 @@ interface TipThumbnailProps {
   readonly durationSeconds: number;
   /** La del último video se ve al abrir la página; las demás esperan. */
   readonly isPriority?: boolean;
-}
-
-// Una imagen que no carga pinta su icono roto aun con `alt` vacío: se oculta.
-// La que falló antes de hidratar ya no avisa, así que se le pregunta.
-function useBrokenImage(url: string): {
-  readonly imageRef: RefObject<HTMLImageElement | null>;
-  readonly isBroken: boolean;
-  readonly markBroken: () => void;
-} {
-  const imageRef = useRef<HTMLImageElement>(null);
-  const [brokenUrl, setBrokenUrl] = useState<string>();
-  useEffect(() => {
-    const image = imageRef.current;
-    if (image?.complete && image.naturalWidth === 0) setBrokenUrl(url);
-  }, [url]);
-  return {
-    imageRef,
-    isBroken: brokenUrl === url,
-    markBroken: () => setBrokenUrl(url),
-  };
 }
 
 /**

@@ -2,10 +2,13 @@
  * Listado de tips (#158) con tips sembrados en la base local: axe y desborde de
  * cada estado en los cuatro anchos y los dos idiomas, los filtros, la
  * búsqueda, el cambio de idioma y "Cargar más tips" con y sin JavaScript. Las
- * capturas están en `ui.spec.ts`, sobre `/dev/tips`.
+ * capturas están en `ui.spec.ts`, sobre `/dev/tips`. Al final declara las
+ * pruebas de la página de un tip (`support/tip-page-suite.ts`).
  *
- * Es el único archivo que escribe tips. Sus pruebas van una detrás de otra:
- * primero la página sin ninguno y después con datos.
+ * Siembra sus tips y los cuenta. Sus pruebas van una detrás de otra: primero
+ * la página sin ninguno y después con datos. El editor del panel también
+ * publica tips (`admin-tips-writes.spec.ts`), en un proyecto aparte que corre
+ * al final.
  */
 import AxeBuilder from "@axe-core/playwright";
 
@@ -17,6 +20,7 @@ import {
 } from "../src/testing/tip-rows";
 import { waitForSettledPage } from "./support/page-ready";
 import { expect, test, type Page } from "./support/test";
+import { describeTipPage } from "./support/tip-page-suite";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3740";
 const VIEWPORTS = [
@@ -553,3 +557,6 @@ test.describe("con tips publicados", () => {
     });
   });
 });
+
+// Al final: las de arriba esperan la base sin tips ajenos.
+describeTipPage();

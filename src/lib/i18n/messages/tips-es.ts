@@ -1,5 +1,5 @@
-// Los textos del listado de tips y los nombres de sus listas fijas. Los de
-// cada tip viven en la base.
+// Los textos del listado de tips y de la página de un tip, y los nombres de
+// sus listas fijas. Los de cada tip viven en la base.
 export const tipsEs = {
   "tips.fundamental.serve": "Saque",
   "tips.fundamental.reception": "Recepción",
@@ -47,4 +47,31 @@ export const tipsEs = {
   "tips.noResults.clear": "Quitar filtros",
   "tips.empty.text": "Todavía no hay tips publicados.",
   "tips.empty.follow": "Síguenos en las redes para ver los videos nuevos.",
+  "tips.detail.pageTitle": "{title} · VolleyTip",
+  "tips.detail.description":
+    "{title}: video de voleibol de {fundamental}, nivel {level}.",
+  "tips.detail.breadcrumb": "Ruta",
+  "tips.player.play": "Reproducir video",
+  "tips.player.title": "Video: {title}",
+  "tips.player.loading": "Cargando el video",
+  "tips.player.failed": "No pudimos cargar el video. Intenta de nuevo.",
+  "tips.siblings.label": "Recorrido de {fundamental}",
+  "tips.siblings.previous": "Anterior",
+  "tips.siblings.next": "Siguiente",
+  "tips.siblings.position": "Tip {position} de {total}",
+  "tips.keys.heading": { one: "{count} clave", other: "{count} claves" },
+  "tips.commonError": "Error común",
+  "tips.practice": "Practícalo",
+  "tips.related.heading": "Sigue con {fundamental}",
+  "tips.related.all": {
+    one: "Ver {count} tip de {fundamental}",
+    other: "Ver los {count} tips de {fundamental}",
+  },
+  "tips.promo.app.eyebrow": "App VolleyTip",
+  "tips.promo.app.title": "Entrena también desde el celular",
+  "tips.promo.app.text": "Mira lo que trae la app de VolleyTip.",
+  "tips.promo.app.action": "Conoce la app",
+  "tips.promo.social.eyebrow": "Redes",
+  "tips.promo.social.title": "Más videos en las redes",
+  "tips.promo.social.text": "Síguenos para ver los videos nuevos.",
 } as const;

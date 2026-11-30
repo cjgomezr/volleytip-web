@@ -307,6 +307,24 @@ title 700 16px and level 14px `ink-muted`; 2 columns, 4 from 768px, 6 from
 button; if loading fails, the cards stay and a `brand-red` message with an icon
 appears under the button.
 
+**Tip page** (ticket #159; `src/components/tips/tip-*.tsx`; sample at
+`/dev/tip`). Drawn in `Tip.png` and `TipMovil.png`; dark zone. Breadcrumb in
+14px `ink-muted`. The player is a radius 24px frame, 9:16 or 16:9, with the
+thumbnail and a 72px `brand-lime` circle; the whole frame is the play button
+and its focus ring goes inside. While
+the video loads, a spinning ring takes the circle's place; if it cannot load,
+the play button comes back with a message in a `brand-indigo` box: under the
+frame when the video is horizontal, inside the frame and below the circle when
+it is vertical (a 9:16 frame fills a phone screen). Vertical: a 300px player column from 768px with
+the texts beside it. Horizontal: video and texts 3:2 from 1024px. Under the
+player, "Previous", "Tip 3 of N" and "Next". Chips: skill `brand-lime`, level
+outlined in `ink-muted`. Title Anton 44px, 56px from 768px, and from 1024px
+80px (vertical) or 56px (horizontal). Keys: Anton `brand-red` numbers; under
+768px each one is a `brand-indigo` card. "Common mistake" and "Practice it":
+`brand-indigo` cards. Related tips: a `brand-indigo` band, 2 columns, 5 from
+768px and 6 from 1024px, each with its number as a tag. Promo: a box with a 2px
+`brand-red` border.
+
 ## Mandatory component states
 
 Every interactive component ships with ALL of: default, hover, focus-visible

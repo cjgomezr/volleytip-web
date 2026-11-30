@@ -12,7 +12,7 @@ import { findPageAtPath, type PageDeclaration } from "~/lib/i18n/page-path";
 import { PAGES } from "~/lib/i18n/pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
-import { getMenuEntries } from "~/lib/site-menu";
+import { getEntryCurrent, getMenuEntries } from "~/lib/site-menu";
 import { SOCIAL_NETWORKS } from "~/lib/social-links";
 import { useIsHydrated } from "~/lib/use-is-hydrated";
 
@@ -170,14 +170,14 @@ export function MobileMenu({ pages = PAGES }: MobileMenuProps): ReactElement {
           >
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {entries.map((entry) => {
-                const isCurrent = entry.id === currentId;
+                const current = getEntryCurrent(entry.id, currentId);
                 return (
                   <li key={entry.id}>
                     <Link
                       to={entry.href}
-                      aria-current={isCurrent ? "page" : undefined}
+                      aria-current={current}
                       onClick={closeMenu}
-                      className={`${ENTRY_STYLES} ${isCurrent ? CURRENT_ENTRY_STYLES : ""}`}
+                      className={`${ENTRY_STYLES} ${current === undefined ? "" : CURRENT_ENTRY_STYLES}`}
                     >
                       {translate(entry.labelKey)}
                     </Link>

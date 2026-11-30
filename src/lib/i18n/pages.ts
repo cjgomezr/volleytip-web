@@ -13,6 +13,7 @@ export const PAGES = [
   { id: "home", file: "routes/home.tsx", path: "" },
   // `/tips` en los dos idiomas.
   { id: "tips", file: "routes/tips.tsx", path: "tips" },
+  { id: "tip", file: "routes/tip.tsx", path: "tips/:slug" },
   // Decisión 9 del PRD de W3: `/app` en los dos idiomas.
   { id: "app", file: "routes/app.tsx", path: "app" },
   // Enlace compartido de una rutina. Sin la app, es una página "Próximamente"

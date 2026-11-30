@@ -6,6 +6,7 @@ import {
   Scripts,
   ScrollRestoration,
   useLocation,
+  useMatches,
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
@@ -33,6 +34,7 @@ import { getMessages } from "~/lib/i18n/messages.server";
 import { getPageAtPath } from "~/lib/i18n/pages";
 import type { Messages } from "~/lib/i18n/translate";
 import { TranslationsProvider } from "~/lib/i18n/translations-context";
+import { useCurrentPage } from "~/lib/i18n/use-current-page";
 import { enforceSiteAvailability } from "~/lib/language-middleware.server";
 import { markAsNotIndexable } from "~/lib/indexing.server";
 
@@ -161,15 +163,28 @@ export function Layout({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
+// Una página cuya dirección nombra un registro (un tip) puede coincidir con la
+// ruta y no tener ninguno. Su loader lanza, el error lo pinta la cáscara del
+// sitio y la raíz se sigue pintando: lo que falta son los datos de la página.
+function useIsMissingRecord(): boolean {
+  const current = useCurrentPage();
+  const page = useMatches().at(-1);
+  const namesRecord = Object.keys(current?.params ?? {}).length > 0;
+  return namesRecord && page?.loaderData === undefined;
+}
+
 // Las direcciones para buscadores se pintan aquí y no en `Layout`: este
-// componente no se pinta cuando la página es un error (lo hace
-// `ErrorBoundary`), así que un 404 sale sin canónica ni `hreflang`.
+// componente no se pinta cuando el error llega a la raíz (lo hace su
+// `ErrorBoundary`). Un 404 sale sin canónica ni `hreflang`.
 export default function App({
   loaderData,
 }: Route.ComponentProps): ReactElement {
+  const isMissingRecord = useIsMissingRecord();
   return (
     <>
-      <LanguageAlternates siteOrigin={loaderData.siteOrigin} />
+      {isMissingRecord ? null : (
+        <LanguageAlternates siteOrigin={loaderData.siteOrigin} />
+      )}
       <Outlet />
     </>
   );

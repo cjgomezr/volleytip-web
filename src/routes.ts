@@ -28,6 +28,10 @@ export default [
     // base. En producción responde 404.
     route("dev/tips", "routes/dev-tips.tsx"),
     route("en/dev/tips", "routes/dev-tips.tsx", { id: "dev-tips-en" }),
+    // Pinta la página de un tip en cada estado, sin la base. En producción
+    // responde 404.
+    route("dev/tip", "routes/dev-tip.tsx"),
+    route("en/dev/tip", "routes/dev-tip.tsx", { id: "dev-tip-en" }),
     // Pinta Contacto en cada uno de sus estados, sin la base. En producción
     // responde 404.
     route("dev/contact", "routes/dev-contact.tsx"),

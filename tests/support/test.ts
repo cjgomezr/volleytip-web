@@ -53,12 +53,17 @@ const TURNSTILE_REQUESTS = "https://challenges.cloudflare.com/**";
 // (`src/testing/tip-rows.ts`).
 const THUMBNAIL_REQUESTS = "https://miniaturas.prueba.volleytip.test/**";
 
+// El reproductor de Bunny Stream. Su doble solo dice que cargó.
+const PLAYER_REQUESTS = "https://player.mediadelivery.net/**";
+const PLAYER_STAND_IN = `<!doctype html>
+<html lang="es"><head><title>Reproductor de prueba</title></head>
+<body style="margin:0;background:#000;color:#fff">Reproductor de prueba</body></html>`;
+
 /**
  * Responde desde aquí lo que un contexto pide fuera del sitio: las imágenes
- * del CDN, las miniaturas de los tips y el script de Turnstile. El `test` de
- * abajo lo hace solo con el
- * contexto de cada prueba; una prueba que abre el suyo con
- * `browser.newContext()` tiene que llamarlo.
+ * del CDN, las miniaturas de los tips, el reproductor de Bunny y el script de
+ * Turnstile. El `test` de abajo lo hace solo con el contexto de cada prueba;
+ * una prueba que abre el suyo con `browser.newContext()` tiene que llamarlo.
  */
 export async function routeExternalRequests(
   context: BrowserContext,
@@ -71,6 +76,9 @@ export async function routeExternalRequests(
       route.fulfill({ path: STAND_IN_IMAGE, contentType: "image/jpeg" }),
     );
   }
+  await context.route(PLAYER_REQUESTS, (route) =>
+    route.fulfill({ contentType: "text/html", body: PLAYER_STAND_IN }),
+  );
   await context.route(TURNSTILE_REQUESTS, (route) =>
     route.fulfill({
       contentType: "text/javascript",

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Link } from "react-router";
 
+import { langFor } from "~/lib/i18n/lang-for";
 import type { Language } from "~/lib/i18n/languages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { TIP_FUNDAMENTAL_NAME_KEYS, TIP_LEVEL_NAME_KEYS } from "~/lib/tips";
@@ -12,15 +13,6 @@ import { TRANSITION_STYLES } from "../pressable-styles";
 import { TipThumbnail } from "./tip-thumbnail";
 
 const CHIP_STYLES = "rounded-pill border border-ink-muted px-3 py-1.5";
-
-// Un texto que cayó al español dentro de una página en inglés se marca para
-// que el lector de pantalla lo pronuncie bien.
-function langFor(
-  fieldLanguage: Language,
-  pageLanguage: Language,
-): Language | undefined {
-  return fieldLanguage === pageLanguage ? undefined : fieldLanguage;
-}
 
 /** El destacado, o el más reciente, encima del listado. */
 export function LatestTip({

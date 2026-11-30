@@ -317,3 +317,105 @@ export async function readTipBySlug(
   }
   return data === null ? null : toTip(parseTipRow(data), language);
 }
+
+/** Dónde queda un tip dentro del recorrido de su fundamento, que va del más
+ * antiguo al más reciente: el orden del listado, al revés. */
+export interface TipNeighbours {
+  /** Desde 1. */
+  readonly position: number;
+  /** Los publicados del fundamento, contando el tip. */
+  readonly total: number;
+  readonly previous: Tip | null;
+  /** Los primeros que van después, en orden. */
+  readonly following: readonly Tip[];
+  /** Los primeros del recorrido. Solo se leen en el último, que no tiene
+   * ninguno después. */
+  readonly leading: readonly Tip[];
+}
+
+export interface TipNeighbourOptions extends TipReadingOptions {
+  /** Cuántos tips traer como máximo, después o desde el comienzo. */
+  readonly limit: number;
+}
+
+interface NeighbourQuery {
+  readonly language: Language;
+  readonly client: TypedSupabaseClient;
+  readonly tip: Tip;
+  readonly side: "before" | "after";
+  readonly order: "oldestFirst" | "newestFirst";
+  readonly limit: number;
+}
+
+// Con la misma fecha manda el `id`, al revés que en el listado. La fecha va
+// entre comillas: sus puntos y sus dos puntos no son del filtro.
+function sideFilter(
+  { publishedAt, id }: Tip,
+  side: "before" | "after",
+): string {
+  const [dateOperator, idOperator] =
+    side === "before" ? ["lt", "gt"] : ["gt", "lt"];
+  const date = `"${publishedAt}"`;
+  return `published_at.${dateOperator}.${date},and(published_at.eq.${date},id.${idOperator}.${id})`;
+}
+
+/** Los publicados del fundamento que van antes o después de un tip, y cuántos
+ * son en total. */
+async function readSide({
+  language,
+  client,
+  tip,
+  side,
+  order,
+  limit,
+}: NeighbourQuery): Promise<TipPage> {
+  const isOldestFirst = order === "oldestFirst";
+  const { data, count, error } = await client
+    .from("public_tips")
+    .select("*", { count: "exact" })
+    .eq("fundamental", tip.fundamental)
+    .or(sideFilter(tip, side))
+    .order("published_at", { ascending: isOldestFirst })
+    .order("id", { ascending: !isOldestFirst })
+    .limit(limit);
+
+  if (error !== null || count === null) {
+    throw listingError(error);
+  }
+  const tips = data
+    .map((row) => toTip(parseTipRow(row), language))
+    .filter((found) => found !== null);
+  return { tips, total: count };
+}
+
+/**
+ * La posición de un tip publicado entre los de su fundamento, con el anterior
+ * y los que siguen. Si la base falla, lanza.
+ */
+export async function readTipNeighbours(
+  language: Language,
+  tip: Tip,
+  { limit, client = createAnonSupabaseClient() }: TipNeighbourOptions,
+): Promise<TipNeighbours> {
+  const shared = { language, client, tip };
+  const [before, after] = await Promise.all([
+    readSide({ ...shared, side: "before", order: "newestFirst", limit: 1 }),
+    readSide({ ...shared, side: "after", order: "oldestFirst", limit }),
+  ]);
+  const isLast = after.total === 0 && before.total > 0;
+  const leading = isLast
+    ? await readSide({
+        ...shared,
+        side: "before",
+        order: "oldestFirst",
+        limit,
+      })
+    : null;
+  return {
+    position: before.total + 1,
+    total: before.total + 1 + after.total,
+    previous: before.tips[0] ?? null,
+    following: after.tips,
+    leading: leading?.tips ?? [],
+  };
+}

@@ -6,7 +6,11 @@ import { findPageAtPath, type PageDeclaration } from "~/lib/i18n/page-path";
 import { getPagePath, PAGES } from "~/lib/i18n/pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
-import { getMenuEntries, type MenuEntry } from "~/lib/site-menu";
+import {
+  getEntryCurrent,
+  getMenuEntries,
+  type MenuEntry,
+} from "~/lib/site-menu";
 
 import { LanguageSwitcher } from "./language-switcher";
 import { MobileMenu } from "./mobile-menu";
@@ -34,13 +38,13 @@ export function SiteHeader({ pages = PAGES }: SiteHeaderProps): ReactElement {
   const entries = getMenuEntries(pages, language);
 
   function renderEntry(entry: MenuEntry): ReactElement {
-    const isCurrent = entry.id === currentId;
+    const current = getEntryCurrent(entry.id, currentId);
     return (
       <li key={entry.id}>
         <Link
           to={entry.href}
-          aria-current={isCurrent ? "page" : undefined}
-          className={`${MENU_LINK_STYLES} ${isCurrent ? CURRENT_MENU_LINK_STYLES : ""}`}
+          aria-current={current}
+          className={`${MENU_LINK_STYLES} ${current === undefined ? "" : CURRENT_MENU_LINK_STYLES}`}
         >
           {translate(entry.labelKey)}
         </Link>
