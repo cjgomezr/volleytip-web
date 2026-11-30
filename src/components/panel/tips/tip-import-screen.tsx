@@ -12,7 +12,6 @@ import { TIP_PARAMS } from "~/lib/admin/tips";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
-import { useIsHydrated } from "~/lib/use-is-hydrated";
 import { useOfflineGuard } from "~/lib/panel/use-offline-guard";
 import { usePanelFetcher } from "~/lib/panel/use-panel-fetcher";
 
@@ -48,8 +47,9 @@ function BunnyUnavailable(): ReactElement {
   const offline = useOfflineGuard();
   const { pathname, search } = useLocation();
   // Bunny puede tardar en responder, y si vuelve a fallar la pantalla queda
-  // igual: el botón dice que se está intentando.
-  const isRetrying = useNavigation().state !== "idle";
+  // igual: el botón dice que se está intentando. Solo cuando se navega a esta
+  // misma pantalla: irse a otra no es reintentar.
+  const isRetrying = useNavigation().location?.pathname === pathname;
   const page = new URLSearchParams(search).get(TIP_PARAMS.page);
   return (
     <Form
@@ -81,6 +81,7 @@ function BunnyUnavailable(): ReactElement {
 interface PickerProps {
   readonly list: TipImportList;
   readonly fetcher: ReturnType<typeof usePanelFetcher<TipImportOutcome>>;
+  readonly initialOutcome: TipImportOutcome | undefined;
 }
 
 /** El rechazo del último envío, si lo hubo. */
@@ -95,14 +96,16 @@ function readError({
 function Picker({
   list: { videos, page },
   fetcher,
+  initialOutcome,
 }: PickerProps): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
   const path = getPanelPath("adminTipImport", language);
   const error = readError(fetcher);
-  // Sin JavaScript la respuesta abre la página arriba y el aviso va antes de
-  // la lista. Con él, va junto al botón que se acaba de tocar.
-  const isHydrated = useIsHydrated();
+  // Un envío que recargó la página (sin JavaScript, o antes de que cargara)
+  // la abre arriba y el aviso va antes de la lista. Si no, va junto al botón
+  // que se acaba de tocar.
+  const isFromPageLoad = fetcher.outcome === initialOutcome;
   const notice = error === undefined ? null : <ImportError error={error} />;
   return (
     <fetcher.Form
@@ -113,7 +116,7 @@ function Picker({
         if (fetcher.isSending) event.preventDefault();
       }}
     >
-      {isHydrated || notice === null ? null : (
+      {!isFromPageLoad || notice === null ? null : (
         <div className="mt-3">{notice}</div>
       )}
       <ul
@@ -126,7 +129,7 @@ function Picker({
       </ul>
       <div className="mt-5 flex flex-col items-start gap-3">
         {fetcher.isUnsent ? <UnsentNotice /> : null}
-        {isHydrated ? notice : null}
+        {isFromPageLoad ? null : notice}
         <Button
           type="submit"
           zone="light"
@@ -143,7 +146,8 @@ function Picker({
   );
 }
 
-function PendingVideos({ list, fetcher }: PickerProps): ReactElement {
+function PendingVideos(props: PickerProps): ReactElement {
+  const { list } = props;
   const translate = useTranslate();
   const { total, page, pageCount, previousHref, nextHref } = list;
   if (total === 0) {
@@ -159,7 +163,7 @@ function PendingVideos({ list, fetcher }: PickerProps): ReactElement {
         {translate("panel.tips.import.pending", { count: total })}
       </p>
       {/* Cambiar de página empieza sin nada elegido. */}
-      <Picker key={page} list={list} fetcher={fetcher} />
+      <Picker key={page} {...props} />
       {pageCount > 1 ? (
         <PanelPagination
           label={translate("panel.tips.import.pages.label")}
@@ -212,7 +216,11 @@ export function TipImportScreen({
       {view.status === "unavailable" ? (
         <BunnyUnavailable />
       ) : (
-        <PendingVideos list={view} fetcher={fetcher} />
+        <PendingVideos
+          list={view}
+          fetcher={fetcher}
+          initialOutcome={initialOutcome}
+        />
       )}
     </div>
   );

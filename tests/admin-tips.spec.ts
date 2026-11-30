@@ -283,6 +283,48 @@ test.describe("importar de Bunny: el borde de las tarjetas", () => {
   });
 });
 
+test.describe("importar de Bunny: reintentar", () => {
+  /** Abre la pantalla con Bunny caído y retiene la navegación siguiente. */
+  async function openAndHoldNavigation(page: Page): Promise<void> {
+    await page.goto("/dev/tips-panel?estado=importar-error");
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await page.route(
+      (url) => url.pathname.endsWith(".data"),
+      () => new Promise<void>(() => undefined),
+    );
+  }
+
+  test("el botón dice que está reintentando", async ({ page }) => {
+    await openAndHoldNavigation(page);
+
+    await page.getByRole("button", { name: "Reintentar" }).click();
+
+    await expect(page.getByRole("main").locator("button")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
+
+  test("irse a otra pantalla no lo anuncia como un reintento", async ({
+    page,
+  }) => {
+    await openAndHoldNavigation(page);
+    const pending = page.waitForRequest((request) =>
+      new URL(request.url()).pathname.endsWith(".data"),
+    );
+
+    await page.getByRole("link", { name: "Volver a los tips" }).click();
+    await pending;
+
+    await expect(page.getByText("Reintentando…")).toHaveCount(0);
+    await expect(page.getByRole("main").locator("button")).not.toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
+});
+
 test.describe("editor de tips: pestañas con teclado", () => {
   test("las flechas, Inicio y Fin cambian de idioma sin perder lo escrito", async ({
     page,
