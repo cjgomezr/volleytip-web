@@ -1,8 +1,8 @@
 import type { Messages } from "../translate";
 import type { tipsEs } from "./tips-es";
 
-// Texts of the tips listing and the names of its fixed lists. The texts of
-// each tip live in the database.
+// Texts of the tips listing and of the page of a tip, and the names of their
+// fixed lists. The texts of each tip live in the database.
 export const tipsEn = {
   "tips.fundamental.serve": "Serve",
   "tips.fundamental.reception": "Reception",
@@ -49,4 +49,32 @@ export const tipsEn = {
   "tips.noResults.clear": "Clear filters",
   "tips.empty.text": "There are no published tips yet.",
   "tips.empty.follow": "Follow us on social media to see new videos.",
+  "tips.detail.pageTitle": "{title} · VolleyTip",
+  "tips.detail.description":
+    "{title}: a volleyball video about {fundamental}, {level} level.",
+  "tips.detail.breadcrumb": "Breadcrumb",
+  "tips.player.play": "Play video",
+  "tips.player.title": "Video: {title}",
+  "tips.siblings.label": "More on {fundamental}",
+  "tips.siblings.previous": "Previous",
+  "tips.siblings.next": "Next",
+  "tips.siblings.position": "Tip {position} of {total}",
+  "tips.keys.heading": {
+    one: "{count} key point",
+    other: "{count} key points",
+  },
+  "tips.commonError": "Common mistake",
+  "tips.practice": "Practice it",
+  "tips.related.heading": "Keep going with {fundamental}",
+  "tips.related.all": {
+    one: "See {count} {fundamental} tip",
+    other: "See all {count} {fundamental} tips",
+  },
+  "tips.promo.app.eyebrow": "VolleyTip app",
+  "tips.promo.app.title": "Train from your phone too",
+  "tips.promo.app.text": "See what the VolleyTip app brings.",
+  "tips.promo.app.action": "Discover the app",
+  "tips.promo.social.eyebrow": "Social media",
+  "tips.promo.social.title": "More videos on social media",
+  "tips.promo.social.text": "Follow us to see new videos.",
 } as const satisfies Pick<Messages, keyof typeof tipsEs>;

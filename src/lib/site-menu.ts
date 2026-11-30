@@ -25,6 +25,22 @@ export interface MenuEntry extends MenuEntryDefinition {
   readonly href: string;
 }
 
+// Las páginas que cuelgan de una entrada del menú sin ser la suya.
+const SECTION_BY_PAGE: Readonly<Partial<Record<string, string>>> = {
+  tip: "tips",
+};
+
+/** El `aria-current` de una entrada: `page` en su propia página, `true` en
+ * una página de su sección y nada fuera de ella. */
+export function getEntryCurrent(
+  entryId: string,
+  pageId: string | undefined,
+): "page" | "true" | undefined {
+  if (pageId === undefined) return undefined;
+  if (pageId === entryId) return "page";
+  return SECTION_BY_PAGE[pageId] === entryId ? "true" : undefined;
+}
+
 /** Las entradas del menú cuya página existe, en el orden de FR-002. */
 export function getMenuEntries(
   pages: readonly PageDeclaration[],

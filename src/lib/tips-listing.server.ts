@@ -41,7 +41,7 @@ export interface TipsListing {
   readonly hasNextPage: boolean;
 }
 
-function toCard(tip: Tip): TipCardData {
+export function toTipCard(tip: Tip): TipCardData {
   return {
     id: tip.id,
     slug: tip.slug,
@@ -56,7 +56,7 @@ function toCard(tip: Tip): TipCardData {
 
 function toLatest(tip: Tip): LatestTipData {
   return {
-    ...toCard(tip),
+    ...toTipCard(tip),
     achievement: tip.text.achievement,
     achievementLanguage: tip.textLanguages.achievement,
   };
@@ -87,7 +87,7 @@ export async function loadTipsListing(
     query,
     publishedTotal: countedTotal ?? found.total,
     total: found.total,
-    tips: found.tips.map(toCard),
+    tips: found.tips.map(toTipCard),
     latestTip: latest === null ? null : toLatest(latest),
     hasNextPage: page * TIPS_PAGE_SIZE < found.total,
   };

@@ -1,6 +1,7 @@
 import type { ReactElement, Ref } from "react";
 import { Link } from "react-router";
 
+import { langFor } from "~/lib/i18n/lang-for";
 import type { Language } from "~/lib/i18n/languages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { TIP_FUNDAMENTAL_NAME_KEYS, TIP_LEVEL_NAME_KEYS } from "~/lib/tips";
@@ -42,7 +43,7 @@ export function TipCard({
         </span>
       </div>
       <h3
-        lang={tip.titleLanguage === language ? undefined : tip.titleLanguage}
+        lang={langFor(tip.titleLanguage, language)}
         className={`mt-2.5 mb-0 text-[16px] leading-[1.3] font-bold break-words group-hover:text-brand-lime group-active:text-brand-lime ${TRANSITION_STYLES}`}
       >
         {tip.title}
