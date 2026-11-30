@@ -7,8 +7,10 @@ import { TipPlayer } from "~/components/tips/tip-player";
 import { TipPromo } from "~/components/tips/tip-promo";
 import { TipRelated } from "~/components/tips/tip-related";
 import { TipSiblingNav } from "~/components/tips/tip-sibling-nav";
+import { langFor } from "~/lib/i18n/lang-for";
 import type { Language } from "~/lib/i18n/languages";
 import type { TipDetail } from "~/lib/tip-detail.server";
+import { buildPlayerUrl } from "~/lib/tip-player";
 import type { TipOrientation } from "~/lib/tips";
 
 interface LayoutStyles {
@@ -58,10 +60,13 @@ export function TipPage({
             <TipPlayer
               key={tip.id}
               title={tip.text.title}
+              titleLang={langFor(tip.textLanguages.title, language)}
               orientation={tip.orientation}
               thumbnailUrl={tip.thumbnailUrl}
-              libraryId={libraryId}
-              videoId={tip.bunnyVideoId}
+              playerUrl={buildPlayerUrl({
+                libraryId,
+                videoId: tip.bunnyVideoId,
+              })}
             />
             <TipSiblingNav tip={tip} language={language} />
           </div>

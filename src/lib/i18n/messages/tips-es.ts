@@ -53,6 +53,8 @@ export const tipsEs = {
   "tips.detail.breadcrumb": "Ruta",
   "tips.player.play": "Reproducir video",
   "tips.player.title": "Video: {title}",
+  "tips.player.loading": "Cargando el video",
+  "tips.player.failed": "No pudimos cargar el video. Intenta de nuevo.",
   "tips.siblings.label": "Recorrido de {fundamental}",
   "tips.siblings.previous": "Anterior",
   "tips.siblings.next": "Siguiente",

@@ -61,7 +61,7 @@ function TipKeys({ tip, language }: TipPartProps): ReactElement {
           // Las claves no tienen id y pueden repetirse: manda su lugar.
           <li
             key={`${position}-${key}`}
-            className="flex items-baseline gap-4 rounded-card bg-brand-indigo p-4 md:bg-transparent md:p-0"
+            className="flex items-center gap-4 rounded-card bg-brand-indigo p-4 md:items-baseline md:bg-transparent md:p-0"
           >
             <span
               aria-hidden="true"

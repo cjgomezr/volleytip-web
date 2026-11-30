@@ -55,6 +55,8 @@ export const tipsEn = {
   "tips.detail.breadcrumb": "Breadcrumb",
   "tips.player.play": "Play video",
   "tips.player.title": "Video: {title}",
+  "tips.player.loading": "Loading the video",
+  "tips.player.failed": "We could not load the video. Try again.",
   "tips.siblings.label": "More on {fundamental}",
   "tips.siblings.previous": "Previous",
   "tips.siblings.next": "Next",

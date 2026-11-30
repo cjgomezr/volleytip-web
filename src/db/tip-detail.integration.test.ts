@@ -13,9 +13,9 @@ import {
 
 const PREFIX = "prueba-tips-detalle";
 
-// Otros archivos siembran tips en la misma base y casi todos son de saque.
-// Estas pruebas usan fundamentos que nadie más siembra: así el orden y el
-// conteo dependen solo de sus tips.
+// Otros archivos siembran tips en la misma base. Ninguno siembra publicados de
+// colocación: así el orden y el conteo dependen solo de los de este archivo. El
+// de bloqueo solo hace de "otro fundamento".
 const FUNDAMENTAL = "setting";
 const OTHER_FUNDAMENTAL = "block";
 
@@ -103,6 +103,19 @@ describeIntegration("tip: lectura", () => {
     await expect(loadTipDetail("es", tip.slug)).resolves.toBeNull();
   });
 
+  it.each([
+    ["app", "app"],
+    ["social", "social"],
+    [null, "social"],
+  ] as const)(
+    "con la promoción %s configurada el tip ofrece %s",
+    async (promo, offered) => {
+      const tip = await seed(1, { promo });
+
+      await expect(load(tip)).resolves.toMatchObject({ promo: offered });
+    },
+  );
+
   it("una dirección sin tip no se lee", async () => {
     await expect(loadTipDetail("es", `${PREFIX}-nada`)).resolves.toBeNull();
   });
@@ -169,6 +182,7 @@ describeIntegration("tip: anterior y siguiente", () => {
     let slug: string | null = any?.slug ?? null;
     while (slug !== null && visited.length < 4) {
       const detail: TipDetail | null = await loadTipDetail("es", slug);
+      expect(detail?.previousSlug).toBe(visited.at(-1) ?? null);
       visited.push(slug);
       expect(detail?.position).toBe(visited.length);
       slug = detail?.nextSlug ?? null;

@@ -139,16 +139,20 @@ describe("tip: reproductor", () => {
     },
   );
 
-  it("el primer pintado trae la miniatura con prioridad y el botón, sin el iframe de Bunny", () => {
+  it("el primer pintado trae la miniatura con prioridad, sin el iframe de Bunny", () => {
     const html = render();
 
     expect(html).not.toContain("<iframe");
-    expect(html).not.toContain("player.mediadelivery.net");
     expect(html).toMatch(
       /<img(?=[^>]*src="https:\/\/miniaturas\.prueba\.volleytip\.test\/uno\.jpg")(?=[^>]*fetchPriority="high")(?=[^>]*loading="eager")[^>]*>/i,
     );
+  });
+
+  it("antes de hidratar, reproducir es un enlace a la página del video", () => {
+    const html = render();
+
     expect(html).toMatch(
-      /<button(?=[^>]*type="button")(?=[^>]*aria-label="Reproducir video")/,
+      /<a(?=[^>]*href="https:[^"]*mediadelivery[^"]*embed[^"]*100000[^"]*video-1")(?=[^>]*aria-label="Reproducir video")/,
     );
   });
 });
@@ -266,16 +270,13 @@ describe("tip: promoción", () => {
     expect(html).not.toContain("https://www.tiktok.com/@volleytip");
   });
 
-  it.each(["social"] as const)(
-    "con la promoción %s muestra las redes",
-    (promo) => {
-      const html = render({ promo });
+  it("con las redes configuradas muestra las redes", () => {
+    const html = render({ promo: "social" });
 
-      expect(html).toContain('href="https://www.tiktok.com/@volleytip"');
-      expect(html).toContain('href="https://www.instagram.com/volleytip/"');
-      expect(textOf(html)).not.toContain("Conoce la app");
-    },
-  );
+    expect(html).toContain('href="https://www.tiktok.com/@volleytip"');
+    expect(html).toContain('href="https://www.instagram.com/volleytip/"');
+    expect(textOf(html)).not.toContain("Conoce la app");
+  });
 });
 
 describe("tip: idioma", () => {
@@ -346,10 +347,11 @@ describe("tip: meta y menú", () => {
   ])("en %s el menú marca la sección Tips", (at, listing) => {
     const html = renderInSite(<SiteHeader />, at);
 
-    expect(html).toMatch(
-      new RegExp(
-        `<a[^>]*aria-current="true"[^>]*href="${listing}"[^>]*>Tips</a>`,
-      ),
+    const current = new RegExp(
+      `<a[^>]*aria-current="true"[^>]*href="${listing}"[^>]*>Tips</a>`,
+      "g",
     );
+    // El menú en línea y el de celular.
+    expect(html.match(current)).toHaveLength(2);
   });
 });

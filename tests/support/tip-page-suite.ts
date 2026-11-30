@@ -209,7 +209,10 @@ function describePlayer(): void {
     await expect(
       page.frameLocator("main iframe").getByText("Reproductor de prueba"),
     ).toBeVisible();
-    expect(requested).toHaveLength(1);
+    // El marco y la comprobación de que Bunny responde.
+    expect(new Set(requested)).toEqual(
+      new Set([await frame.getAttribute("src")]),
+    );
     await expectAccessibleWithoutOverflow(page);
   });
 
@@ -221,7 +224,9 @@ function describePlayer(): void {
     await expect(playerFrame(page)).toBeFocused();
   });
 
-  test("si el reproductor no carga, queda la miniatura", async ({ page }) => {
+  test("mientras el reproductor no responde, queda la miniatura", async ({
+    page,
+  }) => {
     // Nunca responde, como una red que corta la petición sin avisar.
     await page.route(`https://${PLAYER_HOST}/**`, () => undefined);
     await openTip(page, "vertical");
@@ -230,6 +235,44 @@ function describePlayer(): void {
 
     await expect(playerFrame(page)).toHaveCSS("opacity", "0");
     await expect(page.locator("main article img")).toBeVisible();
+    await expect(page.getByText("Cargando el video")).toBeAttached();
+  });
+
+  for (const reason of ["blockedbyclient", "connectionrefused"] as const) {
+    test(`si la petición falla (${reason}), queda la miniatura y se puede reintentar`, async ({
+      page,
+    }) => {
+      const player = `https://${PLAYER_HOST}/**`;
+      await page.route(player, (route) => route.abort(reason));
+      await openTip(page, "vertical");
+
+      await playButton(page).click();
+
+      await expect(
+        page.getByText("No pudimos cargar el video. Intenta de nuevo."),
+      ).toBeVisible();
+      await expect(playerFrame(page)).toHaveCount(0);
+      await expect(page.locator("main article img")).toBeVisible();
+      await expect(playButton(page)).toBeFocused();
+      await expectAccessibleWithoutOverflow(page);
+
+      await page.unroute(player);
+      await playButton(page).click();
+
+      await expect(playerFrame(page)).toHaveCSS("opacity", "1");
+    });
+  }
+
+  test.describe("sin JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("reproducir lleva a la página del video", async ({ page }) => {
+      await page.goto(`${APP_URL}/tips/${find("vertical").slug}`);
+
+      await page.getByRole("link", { name: "Reproducir video" }).click();
+
+      await expect(page.getByText("Reproductor de prueba")).toBeVisible();
+    });
   });
 
   test("al pasar al siguiente, el otro empieza sin reproducir", async ({
@@ -362,11 +405,30 @@ function describeJourney(): void {
 
       expect(response?.status(), slug).toBe(404);
       await expect(page.getByRole("banner")).toBeVisible();
+      await expect(
+        page.locator('link[rel="canonical"], link[rel="alternate"]'),
+        slug,
+      ).toHaveCount(0);
     }
   });
 
   test.describe("en celular", () => {
     test.use({ viewport: PHONE });
+
+    test("un fundamento de nombre corto también mide 44 px en las migajas", async ({
+      page,
+    }) => {
+      const tip = await tips.insert({ fundamental: "block" });
+      await page.goto(`${APP_URL}/en/tips/${tip.slug}`);
+      await waitForSettledPage(page);
+
+      const box = await page
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("link", { name: "Block" })
+        .boundingBox();
+
+      expect(box?.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    });
 
     test("los enlaces de la página miden 44 px o más", async ({ page }) => {
       await openTip(page, "vertical");
