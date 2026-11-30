@@ -67,8 +67,7 @@ for (const javaScriptEnabled of [true, false]) {
         name: "Publicar",
         exact: true,
       });
-      const notice = (text: string) =>
-        page.getByRole("status").getByText(text);
+      const notice = (text: string) => page.getByRole("status").getByText(text);
       async function open(path: string): Promise<void> {
         await page.goto(path);
         if (javaScriptEnabled) await waitForSettledPage(page);
@@ -174,3 +173,136 @@ for (const javaScriptEnabled of [true, false]) {
     });
   });
 }
+
+// El importador crea tips con los videos del Bunny simulado: van aquí, en
+// serie, porque un video solo puede ser de un tip.
+async function removeImportedTips(): Promise<void> {
+  const videoIds = FAKE_BUNNY_VIDEOS.map(({ id }) => id);
+  await database`
+    delete from public.tips where bunny_video_id in ${database(videoIds)}
+  `;
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const how = javaScriptEnabled ? "con" : "sin";
+
+  test.describe(`importar de Bunny ${how} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test.beforeEach(removeImportedTips);
+    test.afterEach(removeImportedTips);
+
+    test("rechaza el envío vacío, importa lo elegido y no lo vuelve a mostrar", async ({
+      page,
+      signInToPanel,
+    }) => {
+      const [first, second] = FAKE_BUNNY_VIDEOS;
+      if (first === undefined || second === undefined) {
+        throw new Error("Faltan videos de muestra");
+      }
+      const submit = page.getByRole("button", {
+        name: "Importar los elegidos",
+      });
+      const card = (title: string) =>
+        page.getByRole("checkbox", { name: title });
+      await signInToPanel({ role: "admin" });
+      await page.goto("/admin/tips");
+      if (javaScriptEnabled) await waitForSettledPage(page);
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: "Importar de Bunny" })
+        .click();
+      await expect(page).toHaveURL("/admin/tips/importar");
+      if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+      await expect(card("Colocación en suspensión")).toBeDisabled();
+      await expect(card("Defensa en plancha")).toBeDisabled();
+
+      await submit.click();
+
+      await expect(page.getByText("Elige al menos un video.")).toBeVisible();
+
+      await card(first.title).check();
+      await card(second.title).check();
+      await submit.click();
+
+      await expect(
+        page.getByText("Se crearon 2 tips en borrador."),
+      ).toBeVisible();
+      await expect(card(first.title)).toHaveCount(0);
+      await expect(card(second.title)).toHaveCount(0);
+      const imported = await database<
+        { status: string; duration_seconds: number; title: string }[]
+      >`
+        select tip.status, tip.duration_seconds, spanish.title
+        from public.tips as tip
+        join public.tip_translations as spanish
+          on spanish.tip_id = tip.id and spanish.locale = 'es'
+        where tip.bunny_video_id in ${database([first.id, second.id])}
+        order by spanish.title
+      `;
+      expect(imported).toEqual(
+        [first, second].map(({ title, durationSeconds }) => ({
+          status: "draft",
+          duration_seconds: durationSeconds,
+          title,
+        })),
+      );
+
+      await page.getByRole("link", { name: "Ver los borradores" }).click();
+
+      await expect(page).toHaveURL("/admin/tips?estado=draft");
+      await expect(page.getByRole("link", { name: first.title })).toBeVisible();
+    });
+
+    test("un video que otro admin importó mientras tanto no se duplica", async ({
+      page,
+      signInToPanel,
+    }) => {
+      const [first] = FAKE_BUNNY_VIDEOS;
+      if (first === undefined) throw new Error("Faltan videos de muestra");
+      await signInToPanel({ role: "admin" });
+      await page.goto("/admin/tips/importar");
+      if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+      await page.getByRole("checkbox", { name: first.title }).check();
+      await tips.insert({ bunnyVideoId: first.id, status: "draft" });
+
+      await page.getByRole("button", { name: "Importar los elegidos" }).click();
+
+      await expect(page.getByText("No se creó ningún tip.")).toBeVisible();
+      await expect(page.getByText("Ya estaban importados:")).toBeVisible();
+      await expect(page.getByRole("status").getByRole("listitem")).toHaveText(
+        first.title,
+      );
+      const [{ count }] = await database<[{ count: string }]>`
+        select count(*) from public.tips where bunny_video_id = ${first.id}
+      `;
+      expect(Number(count)).toBe(1);
+    });
+  });
+}
+
+test.describe("importar de Bunny: sin conexión", () => {
+  test.afterEach(removeImportedTips);
+
+  test("el envío avisa y conserva lo elegido", async ({
+    page,
+    context,
+    signInToPanel,
+  }) => {
+    const [first] = FAKE_BUNNY_VIDEOS;
+    if (first === undefined) throw new Error("Faltan videos de muestra");
+    await removeImportedTips();
+    await signInToPanel({ role: "admin" });
+    await page.goto("/admin/tips/importar");
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    const checkbox = page.getByRole("checkbox", { name: first.title });
+    await checkbox.check();
+    await context.setOffline(true);
+
+    await page.getByRole("button", { name: "Importar los elegidos" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
+    await expect(checkbox).toBeChecked();
+  });
+});

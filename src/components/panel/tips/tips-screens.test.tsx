@@ -9,6 +9,7 @@ import { getMessages } from "~/lib/i18n/messages.server";
 import { TranslationsProvider } from "~/lib/i18n/translations-context";
 
 import { TipEditorScreen } from "./tip-editor-screen";
+import { TipImportScreen } from "./tip-import-screen";
 import { TipListScreen } from "./tip-list-screen";
 import { TipNewScreen } from "./tip-new-screen";
 
@@ -24,6 +25,10 @@ function buildScreen(state: SampleTipsState, language: Language): ReactElement {
     case "editor":
       return (
         <TipEditorScreen {...sample.view} initialOutcome={sample.outcome} />
+      );
+    case "import":
+      return (
+        <TipImportScreen view={sample.view} initialOutcome={sample.outcome} />
       );
   }
 }

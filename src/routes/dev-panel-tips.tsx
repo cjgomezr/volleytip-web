@@ -3,6 +3,7 @@ import { data } from "react-router";
 
 import { PanelShell } from "~/components/panel/panel-shell";
 import { TipEditorScreen } from "~/components/panel/tips/tip-editor-screen";
+import { TipImportScreen } from "~/components/panel/tips/tip-import-screen";
 import { TipListScreen } from "~/components/panel/tips/tip-list-screen";
 import { TipNewScreen } from "~/components/panel/tips/tip-new-screen";
 import { ADMIN_MODULES, type AdminModule } from "~/lib/admin/modules";
@@ -18,10 +19,12 @@ import { useLanguage } from "~/lib/i18n/use-language";
 
 import type { Route } from "./+types/dev-panel-tips";
 
-// Pinta la lista, "Nuevo tip" y el editor en cada estado, sin sesión ni
-// base, para capturarlos en Playwright:
-// `?estado=lista|vacia|sin-resultados|nuevo|errores|borrador|editor-errores|
-// publicado|programado`. Solo pinta: sus formularios apuntan al panel de verdad. En producción responde 404.
+// Pinta la lista, "Nuevo tip", el editor y el importador en cada estado, sin
+// sesión ni base, para capturarlos en Playwright con `?estado=` y uno de:
+// lista, vacia, sin-resultados, nuevo, errores, borrador, editor-errores,
+// publicado, programado, importar, importar-vacio, importar-error,
+// importar-hecho o importar-sin-elegir. Solo pinta: sus formularios apuntan
+// al panel de verdad. En producción responde 404.
 const NOT_FOUND_STATUS = 404;
 const STATE_PARAM = "estado";
 
@@ -59,6 +62,10 @@ function SampleScreen({
       return <TipListScreen {...sample.view} />;
     case "new":
       return <TipNewScreen initialOutcome={sample.outcome} />;
+    case "import":
+      return (
+        <TipImportScreen view={sample.view} initialOutcome={sample.outcome} />
+      );
     case "editor":
       return (
         // Cambiar de estado vuelve a montar el formulario con sus textos.

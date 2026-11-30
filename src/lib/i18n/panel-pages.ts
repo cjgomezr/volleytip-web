@@ -125,6 +125,12 @@ export const PANEL_ADMIN_PAGES = [
     file: "routes/panel/tip-new.tsx",
     path: { es: "admin/tips/nuevo", en: "admin/tips/new" },
   },
+  // Los videos de Bunny que todavía no son un tip; su envío los importa.
+  {
+    id: "adminTipImport",
+    file: "routes/panel/tip-import.tsx",
+    path: { es: "admin/tips/importar", en: "admin/tips/import" },
+  },
   // La edición va por id: el `slug` puede cambiar hasta la primera
   // publicación.
   {

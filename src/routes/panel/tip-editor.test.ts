@@ -855,6 +855,7 @@ describe("editor de tips: retirar", () => {
     expect(tipPages).toEqual([
       "adminTips",
       "adminTipNew",
+      "adminTipImport",
       "adminTip",
       "adminTipPublish",
       "adminTipRetire",

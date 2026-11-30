@@ -36,6 +36,7 @@ describe("direcciones del panel", () => {
     ["adminAuditLog", "/admin/bitacora", "/en/admin/audit-log"],
     ["adminTips", "/admin/tips", "/en/admin/tips"],
     ["adminTipNew", "/admin/tips/nuevo", "/en/admin/tips/new"],
+    ["adminTipImport", "/admin/tips/importar", "/en/admin/tips/import"],
     ["adminFaqs", "/admin/preguntas", "/en/admin/faqs"],
     ["adminFaqNew", "/admin/preguntas/nueva", "/en/admin/faqs/new"],
     ["adminTeam", "/admin/equipo", "/en/admin/team"],
@@ -117,6 +118,7 @@ describe("rutas del panel", () => {
       "admin/tips/:tipId/destacar",
       "admin/tips/:tipId/publicar",
       "admin/tips/:tipId/retirar",
+      "admin/tips/importar",
       "admin/tips/nuevo",
       "en/admin",
       "en/admin/*",
@@ -159,6 +161,7 @@ describe("rutas del panel", () => {
       "en/admin/tips/:tipId/feature",
       "en/admin/tips/:tipId/publish",
       "en/admin/tips/:tipId/retire",
+      "en/admin/tips/import",
       "en/admin/tips/new",
     ]);
   });
@@ -202,6 +205,7 @@ describe("rutas del panel", () => {
       "admin/tips/:tipId/destacar",
       "admin/tips/:tipId/publicar",
       "admin/tips/:tipId/retirar",
+      "admin/tips/importar",
       "admin/tips/nuevo",
       "en/admin",
       "en/admin/*",
@@ -240,6 +244,7 @@ describe("rutas del panel", () => {
       "en/admin/tips/:tipId/feature",
       "en/admin/tips/:tipId/publish",
       "en/admin/tips/:tipId/retire",
+      "en/admin/tips/import",
       "en/admin/tips/new",
     ]);
   });
@@ -281,6 +286,7 @@ describe("rutas del panel", () => {
       "admin/tips/:tipId/destacar",
       "admin/tips/:tipId/publicar",
       "admin/tips/:tipId/retirar",
+      "admin/tips/importar",
       "admin/tips/nuevo",
       "en/admin/*",
       "en/admin/audit-log",
@@ -317,6 +323,7 @@ describe("rutas del panel", () => {
       "en/admin/tips/:tipId/feature",
       "en/admin/tips/:tipId/publish",
       "en/admin/tips/:tipId/retire",
+      "en/admin/tips/import",
       "en/admin/tips/new",
     ]);
   });

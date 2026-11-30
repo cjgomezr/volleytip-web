@@ -4,6 +4,7 @@ import { buildSectionMatcher } from "./section-path";
 const TIP_PAGES: readonly PanelPageId[] = [
   "adminTips",
   "adminTipNew",
+  "adminTipImport",
   "adminTip",
   "adminTipPublish",
   "adminTipRetire",

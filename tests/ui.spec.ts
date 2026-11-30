@@ -2051,8 +2051,9 @@ const TEAM_VARIANTS: readonly PanelVariant[] = TEAM_STATES.flatMap((state) =>
 
 // Los tips del panel (#153 y #154): la lista con datos, vacía y sin
 // resultados, "Nuevo tip" sin y con error, y el editor de un borrador, con
-// errores, publicado y programado, en los dos idiomas. La muestra no usa la
-// base.
+// errores, publicado y programado, y el importador de Bunny (#155) con
+// videos, vacío, con Bunny caído, con el resultado y sin elegir nada, en los
+// dos idiomas. La muestra no usa la base ni Bunny.
 const PANEL_TIP_STATES = [
   "lista",
   "vacia",
@@ -2063,6 +2064,11 @@ const PANEL_TIP_STATES = [
   "editor-errores",
   "publicado",
   "programado",
+  "importar",
+  "importar-vacio",
+  "importar-error",
+  "importar-hecho",
+  "importar-sin-elegir",
 ] as const;
 
 // El editor se captura ya con sus pestañas, que aparecen al hidratar. Con
@@ -2075,6 +2081,8 @@ const PANEL_TIP_READY_SELECTORS: Partial<
   "editor-errores": '[data-invalid="true"]:focus',
   publicado: '[role="tablist"]',
   programado: '[role="tablist"]',
+  // El foco va al resultado de la importación.
+  "importar-hecho": '[role="status"]:focus',
 };
 
 const PANEL_TIP_VARIANTS: readonly PanelVariant[] = PANEL_TIP_STATES.flatMap(

@@ -1,7 +1,9 @@
 /**
- * "Tips" del panel (#153 y #154): accesibilidad, desborde y zonas de toque de
- * la lista, sus dos estados vacíos, "Nuevo tip" y el editor (borrador, con
- * errores, publicado y programado), en los cuatro anchos y los dos idiomas.
+ * "Tips" del panel (#153, #154 y #155): accesibilidad, desborde y zonas de
+ * toque de la lista, sus dos estados vacíos, "Nuevo tip", el editor (borrador,
+ * con errores, publicado y programado) y el importador de Bunny (con videos,
+ * vacío, con Bunny caído, con el resultado y sin elegir nada), en los cuatro
+ * anchos y los dos idiomas.
  * También el recorrido contra la base: llegar desde el menú, crear un
  * borrador, filtrar, y guardar sin conexión. Publicar, que cambia el sitio, va
  * en admin-tips-writes.spec.ts. Las capturas están en ui.spec.ts.
@@ -43,6 +45,11 @@ const STATES = [
   "editor-errores",
   "publicado",
   "programado",
+  "importar",
+  "importar-vacio",
+  "importar-error",
+  "importar-hecho",
+  "importar-sin-elegir",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
@@ -77,6 +84,12 @@ async function expectTouchTargets(page: Page): Promise<void> {
     .evaluateAll((elements) =>
       elements
         .filter((element) => element.checkVisibility())
+        // Una casilla se toca por su etiqueta entera.
+        .map((element) =>
+          element.matches("input[type=checkbox]")
+            ? (element.closest("label") ?? element)
+            : element,
+        )
         .map((element) => ({
           text: element.textContent,
           height: element.getBoundingClientRect().height,
@@ -243,6 +256,73 @@ test.describe("tips del panel: crear contra la base", () => {
       });
     });
   }
+});
+
+test.describe("importar de Bunny: el borde de las tarjetas", () => {
+  // El puntero queda encima de lo que se acaba de tocar: el paso por encima no
+  // puede tapar el borde de lo elegido ni el de lo presionado.
+  test("elegida y presionada se ven también con el puntero encima", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/dev/tips-panel?estado=importar");
+    await waitForSettledPage(page);
+    const card = page.locator('[data-import-video="ready"] label').first();
+    const night = "rgb(20, 10, 53)";
+    const indigo = "rgb(34, 23, 97)";
+    const lineLight = "rgb(238, 244, 245)";
+
+    await card.hover();
+    await expect(card).toHaveCSS("border-top-color", lineLight);
+    await page.mouse.down();
+    await expect(card).toHaveCSS("border-top-color", indigo);
+    await page.mouse.up();
+
+    await expect(card.getByRole("checkbox")).toBeChecked();
+    await expect(card).toHaveCSS("border-top-color", night);
+  });
+});
+
+test.describe("importar de Bunny: reintentar", () => {
+  /** Abre la pantalla con Bunny caído y retiene la navegación siguiente. */
+  async function openAndHoldNavigation(page: Page): Promise<void> {
+    await page.goto("/dev/tips-panel?estado=importar-error");
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await page.route(
+      (url) => url.pathname.endsWith(".data"),
+      () => new Promise<void>(() => undefined),
+    );
+  }
+
+  test("el botón dice que está reintentando", async ({ page }) => {
+    await openAndHoldNavigation(page);
+
+    await page.getByRole("button", { name: "Reintentar" }).click();
+
+    await expect(page.getByRole("main").locator("button")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
+
+  test("irse a otra pantalla no lo anuncia como un reintento", async ({
+    page,
+  }) => {
+    await openAndHoldNavigation(page);
+    const pending = page.waitForRequest((request) =>
+      new URL(request.url()).pathname.endsWith(".data"),
+    );
+
+    await page.getByRole("link", { name: "Volver a los tips" }).click();
+    await pending;
+
+    await expect(page.getByText("Reintentando…")).toHaveCount(0);
+    await expect(page.getByRole("main").locator("button")).not.toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
 });
 
 test.describe("editor de tips: pestañas con teclado", () => {

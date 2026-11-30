@@ -270,6 +270,21 @@ ring. Status badge:
 text scheduled, `brand-night` with `brand-mist` text retired, always naming the
 state. "New tip" is up to 640px wide.
 
+**Bunny import** (ticket #155; sample at `/dev/tips-panel?estado=importar`,
+`importar-vacio`, `importar-error`, `importar-hecho` and
+`importar-sin-elegir`). Up to 900px. The tip list offers "Import from Bunny"
+as a secondary button next to "New tip" (and next to "Create the first tip").
+Each video is a white card that is one big checkbox label: native 20px
+checkbox, 72x96px thumbnail, title, duration and orientation. A card has a 2px
+border: transparent, `line-light` on hover, `brand-indigo` while pressed,
+`brand-night` when checked, and it takes the focus ring. A video Bunny has not
+finished (or failed) keeps its checkbox disabled, with a `brand-mist` status
+badge and a line that says why. "Import selected" is the only primary button,
+under the list, with its errors above it. After a submit that reloads the page
+(no JavaScript) the error goes over the list instead. The result goes over the list in a
+white card (lime confirmation, the titles already imported, a link to the
+drafts) and takes the focus.
+
 **Tip editor** (ticket #154; sample at `/dev/tips-panel?estado=borrador`,
 `editor-errores`, `publicado` and `programado`). Up to 900px, one column of
 white cards: status (badge, what it means, featured mark, "Retire" and
