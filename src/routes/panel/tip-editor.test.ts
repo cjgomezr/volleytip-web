@@ -757,6 +757,29 @@ describe("editor de tips: reprogramar", () => {
     },
   );
 
+  it("si Bunny no confirma el video no lo reprograma", async () => {
+    bunny.isDown = true;
+    const api = setUp(PUBLISHED);
+
+    const answer = await save({ publishAt: "2099-03-01T10:00" });
+
+    expect(answer.body.fieldErrors).toEqual({ video: "videoUnavailable" });
+    expect(writes(api)).toBe(0);
+  });
+
+  it("mover un programado a otra fecha futura también lo exige", async () => {
+    setUp({
+      status: "published",
+      published_at: FUTURE,
+      first_published_at: FUTURE,
+      bunny_video_id: videoWithStatus("failed"),
+    });
+
+    const answer = await save({ publishAt: "2099-04-01T10:00" });
+
+    expect(answer.body.fieldErrors).toEqual({ video: "videoFailed" });
+  });
+
   it("con el video listo lo reprograma", async () => {
     const api = setUp(PUBLISHED);
 

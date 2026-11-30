@@ -425,6 +425,49 @@ test.describe("editor de tips: envíos seguidos sin recargar", () => {
     await expectKeys(page, tipId, ["Dos", "Tres", ""]);
   });
 
+  test("lo escrito en otra clave mientras guarda se conserva", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page);
+    // El envío espera a que la prueba lo suelte.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname.startsWith(`/admin/tips/${tipId}`),
+      async (route) => {
+        if (route.request().method() === "POST") await held;
+        await route.continue();
+      },
+    );
+    await page.getByLabel("Clave 1 (Español)").fill("Uno");
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await page.getByLabel("Clave 3 (Español)").fill("Escrita después");
+
+    release();
+
+    await expect
+      .poll(async () => {
+        const [row] = await database<{ keys: string[] }[]>`
+          select keys from public.tip_translations
+          where tip_id = ${tipId} and locale = 'es'
+        `;
+        return row?.keys;
+      })
+      .toEqual(["Uno"]);
+    // Terminado el envío, los datos nuevos ya están en la pantalla.
+    await expect(
+      page.getByRole("button", { name: "Guardar borrador" }),
+    ).not.toHaveAttribute("aria-busy", "true");
+    await expect(page.getByLabel("Clave 3 (Español)")).toHaveValue(
+      "Escrita después",
+    );
+    await expect(page.getByLabel("Clave 1 (Español)")).toHaveValue("Uno");
+  });
+
   test("el aviso de un envío se quita cuando se hace otro", async ({
     page,
     signInToPanel,
@@ -451,11 +494,12 @@ test.describe("editor de tips: envíos seguidos sin recargar", () => {
   }) => {
     await signInToPanel({ role: "admin" });
     // Con video listo: el primer error está en los textos.
-    const video = FAKE_BUNNY_VIDEOS[0]?.id ?? "";
+    const video = FAKE_BUNNY_VIDEOS.find(({ status }) => status === "ready");
+    if (video === undefined) throw new Error("No hay un video listo");
     const tip = await tips.insert({
       status: "draft",
       publishedAt: null,
-      bunnyVideoId: video,
+      bunnyVideoId: video.id,
     });
     await page.goto(`/admin/tips/${tip.id}`);
     await waitForSettledPage(page);

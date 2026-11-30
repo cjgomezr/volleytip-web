@@ -77,6 +77,8 @@ interface TipFormState {
   /** El envío en curso, si hay uno. */
   readonly sending: TipSaveIntent | null;
   readonly isEdited: boolean;
+  /** Lo que llevaba el último envío, si hubo uno. */
+  readonly submitted: FormData | null;
   readonly onInput: () => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
@@ -90,6 +92,7 @@ function useTipForm(
   );
   const [intent, setIntent] = useState<TipSaveIntent>("save");
   const [isEdited, setIsEdited] = useState(false);
+  const [submitted, setSubmitted] = useState<FormData | null>(null);
   usePreloadSubmission("adminTipPublish");
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     // Un envío nuevo cancelaría el que está en curso.
@@ -100,6 +103,7 @@ function useTipForm(
     const { submitter } = event.nativeEvent as SubmitEvent;
     setIntent(submitter?.hasAttribute("formaction") ? "publish" : "save");
     setIsEdited(false);
+    setSubmitted(new FormData(event.currentTarget));
     onSend();
   }
   return {
@@ -107,6 +111,7 @@ function useTipForm(
     onSubmit,
     onInput: () => setIsEdited(true),
     isEdited,
+    submitted,
     sending: fetcher.isSending ? intent : null,
     rejected:
       fetcher.outcome?.status === "invalid" ? fetcher.outcome : undefined,
@@ -151,7 +156,11 @@ function TipForm({
           <h2 className={CARD_TITLE_STYLES}>
             {translate("panel.tips.editor.texts")}
           </h2>
-          <TipLanguageFields {...view} rejected={rejected} />
+          <TipLanguageFields
+            {...view}
+            rejected={rejected}
+            submitted={form.submitted}
+          />
         </div>
         <div className={CARD_STYLES}>
           <TipDetailFields {...view} rejected={rejected} />

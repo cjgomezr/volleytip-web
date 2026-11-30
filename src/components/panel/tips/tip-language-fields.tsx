@@ -23,18 +23,21 @@ const PARAGRAPHS: readonly TipTextPart[] = ["commonError", "practice"];
 
 type Texts = Pick<TipEditorView, "languages" | "texts"> & {
   readonly rejected: TipRejection | undefined;
+  /** Lo que llevaba el último envío, si hubo uno. */
+  readonly submitted: FormData | null;
 };
 
 function LanguageFields({
   language: { code, name },
   texts,
   rejected,
-}: Pick<Texts, "texts" | "rejected"> & {
+  submitted,
+}: Pick<Texts, "texts" | "rejected" | "submitted"> & {
   readonly language: TipEditorLanguage;
 }): ReactElement {
   const translate = useTranslate();
   const fieldState = useFieldState(rejected);
-  const keys = useStoredKeys(code, texts[code]);
+  const keys = useStoredKeys({ code, stored: texts[code], submitted });
   return (
     <div ref={keys} className="flex flex-col gap-4">
       {TIP_TEXT_PARTS.map((part) => {
@@ -65,6 +68,7 @@ export function TipLanguageFields({
   languages,
   texts,
   rejected,
+  submitted,
 }: Texts): ReactElement {
   const translate = useTranslate();
   return (
@@ -84,7 +88,12 @@ export function TipLanguageFields({
       }
     >
       {(language) => (
-        <LanguageFields language={language} texts={texts} rejected={rejected} />
+        <LanguageFields
+          language={language}
+          texts={texts}
+          rejected={rejected}
+          submitted={submitted}
+        />
       )}
     </LanguageTabs>
   );

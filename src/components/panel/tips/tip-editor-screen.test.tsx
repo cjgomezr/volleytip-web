@@ -200,6 +200,29 @@ describe("editor de tips: estados", () => {
   });
 });
 
+describe("editor de tips: respuestas sin JavaScript", () => {
+  function withStatus(status: "untouched" | "retired"): string {
+    return renderProps({
+      ...sample("publicado"),
+      initialOutcome: { status },
+    });
+  }
+
+  it("un botón que no cambió nada lo dice en la tarjeta de estado", () => {
+    const html = withStatus("untouched");
+
+    // Una sola vez y antes del formulario, que empieza con el video.
+    expect(html.split("No había cambios").length).toBe(2);
+    expect(html.indexOf("No había cambios")).toBeLessThan(
+      html.indexOf("data-tip-video"),
+    );
+  });
+
+  it("dice que el tip se retiró", () => {
+    expect(withStatus("retired")).toContain("Tip retirado.");
+  });
+});
+
 describe("editor de tips: dirección", () => {
   it("antes de publicar se puede editar", () => {
     const field = findField(render("borrador"), "slug");

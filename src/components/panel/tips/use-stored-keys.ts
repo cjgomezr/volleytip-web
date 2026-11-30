@@ -4,22 +4,31 @@ import { tipTextField, type TipTexts } from "~/lib/admin/tip-editor";
 
 const KEY_PARTS = ["key1", "key2", "key3"] as const;
 
+interface StoredKeysInput {
+  readonly code: string;
+  /** Lo guardado en ese idioma. */
+  readonly stored: TipTexts | undefined;
+  /** Lo que llevaba el último envío del formulario, si hubo uno. */
+  readonly submitted: FormData | null;
+}
+
 /**
  * La base guarda las claves seguidas: al quitar o saltarse una, las demás
  * cambian de campo. Un campo que la persona tocó conservaría lo suyo y el
  * siguiente guardado duplicaría o borraría claves. Cuando lo guardado cambia,
- * los tres vuelven a mostrarlo, sin perder el foco. Devuelve la referencia
- * del elemento que los contiene.
+ * cada campo que sigue como se envió vuelve a mostrarlo, sin perder el foco.
+ * Lo escrito después de enviar se queda. Devuelve la referencia del elemento
+ * que contiene los campos.
  */
-export function useStoredKeys(
-  code: string,
-  stored: TipTexts | undefined,
-): RefObject<HTMLDivElement | null> {
+export function useStoredKeys({
+  code,
+  stored,
+  submitted,
+}: StoredKeysInput): RefObject<HTMLDivElement | null> {
   const container = useRef<HTMLDivElement>(null);
-  const [key1 = "", key2 = "", key3 = ""] = KEY_PARTS.map(
-    (part) => stored?.[part],
+  const signature = JSON.stringify(
+    KEY_PARTS.map((part) => stored?.[part] ?? ""),
   );
-  const signature = JSON.stringify([key1, key2, key3]);
   // Al montar no se toca nada: se perdería lo escrito antes de hidratar.
   const seen = useRef(signature);
   useEffect(() => {
@@ -27,11 +36,14 @@ export function useStoredKeys(
     seen.current = signature;
     const keys = JSON.parse(signature) as string[];
     for (const [index, part] of KEY_PARTS.entries()) {
+      const name = tipTextField(part, code);
       const field = container.current?.querySelector<HTMLInputElement>(
-        `[name="${tipTextField(part, code)}"]`,
+        `[name="${name}"]`,
       );
-      if (field) field.value = keys[index] ?? "";
+      if (field && field.value === submitted?.get(name)) {
+        field.value = keys[index] ?? "";
+      }
     }
-  }, [code, signature]);
+  }, [code, signature, submitted]);
   return container;
 }
