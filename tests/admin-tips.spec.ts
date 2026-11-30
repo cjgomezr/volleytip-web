@@ -258,6 +258,31 @@ test.describe("tips del panel: crear contra la base", () => {
   }
 });
 
+test.describe("importar de Bunny: el borde de las tarjetas", () => {
+  // El puntero queda encima de lo que se acaba de tocar: el paso por encima no
+  // puede tapar el borde de lo elegido ni el de lo presionado.
+  test("elegida y presionada se ven también con el puntero encima", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/dev/tips-panel?estado=importar");
+    await waitForSettledPage(page);
+    const card = page.locator('[data-import-video="ready"] label').first();
+    const night = "rgb(20, 10, 53)";
+    const indigo = "rgb(34, 23, 97)";
+    const lineLight = "rgb(238, 244, 245)";
+
+    await card.hover();
+    await expect(card).toHaveCSS("border-top-color", lineLight);
+    await page.mouse.down();
+    await expect(card).toHaveCSS("border-top-color", indigo);
+    await page.mouse.up();
+
+    await expect(card.getByRole("checkbox")).toBeChecked();
+    await expect(card).toHaveCSS("border-top-color", night);
+  });
+});
+
 test.describe("editor de tips: pestañas con teclado", () => {
   test("las flechas, Inicio y Fin cambian de idioma sin perder lo escrito", async ({
     page,

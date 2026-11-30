@@ -26,8 +26,9 @@ const NOT_PICKABLE_KEYS: Readonly<
 
 const CARD_STYLES =
   "flex min-w-0 items-start gap-3 rounded-card border-2 bg-surface-light p-4 md:gap-4 md:p-5";
-// La tarjeta entera marca la casilla y lleva su anillo de foco.
-const PICKABLE_STYLES = `cursor-pointer border-transparent hovered:border-line-light has-checked:border-brand-night has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brand-night active:border-brand-indigo ${TRANSITION_STYLES}`;
+// La tarjeta entera marca la casilla y lleva su anillo de foco. El paso por
+// encima no aplica a lo elegido ni a lo presionado: taparía su borde.
+const PICKABLE_STYLES = `cursor-pointer border-transparent not-has-checked:not-active:hovered:border-line-light has-checked:border-brand-night has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brand-night active:border-brand-indigo ${TRANSITION_STYLES}`;
 const BLOCKED_STYLES = "cursor-not-allowed border-transparent";
 
 // El título va al lado: la miniatura es decorativa y su `alt` queda vacío.
@@ -120,13 +121,14 @@ export function TipImportItem({
       <label
         className={`${CARD_STYLES} ${isPickable ? PICKABLE_STYLES : BLOCKED_STYLES}`}
       >
-        {/* Casilla nativa: funciona con teclado y sin JavaScript. */}
+        {/* Casilla nativa: funciona con teclado y sin JavaScript. Va a la
+            mitad de la miniatura, mida lo que mida la tarjeta. */}
         <input
           type="checkbox"
           name={TIP_IMPORT_FIELD}
           value={id}
           disabled={!isPickable}
-          className="m-0 size-5 shrink-0 cursor-pointer self-center accent-brand-night focus-visible:outline-none disabled:cursor-not-allowed"
+          className="mx-0 mt-[38px] mb-0 size-5 shrink-0 cursor-pointer accent-brand-night focus-visible:outline-none disabled:cursor-not-allowed"
         />
         <Thumbnail url={thumbnailUrl} />
         <span className="flex min-w-0 flex-1 flex-col items-start gap-2">

@@ -8,6 +8,7 @@ import type { Language } from "~/lib/i18n/languages";
 import { getMessages } from "~/lib/i18n/messages.server";
 import { TranslationsProvider } from "~/lib/i18n/translations-context";
 
+import { TipImportResult } from "./tip-import-result";
 import { TipImportScreen } from "./tip-import-screen";
 import { TipListScreen } from "./tip-list-screen";
 
@@ -27,7 +28,10 @@ function buildScreen(state: SampleTipsState, language: Language): ReactElement {
   }
 }
 
-function render(state: SampleTipsState, language: Language = "es"): string {
+function renderInRouter(
+  element: ReactElement,
+  language: Language = "es",
+): string {
   const Stub = createRoutesStub([
     {
       path: "*",
@@ -36,7 +40,7 @@ function render(state: SampleTipsState, language: Language = "es"): string {
           language={language}
           messages={getMessages(language)}
         >
-          {buildScreen(state, language)}
+          {element}
         </TranslationsProvider>
       ),
     },
@@ -44,6 +48,10 @@ function render(state: SampleTipsState, language: Language = "es"): string {
   const path =
     language === "es" ? "/admin/tips/importar" : "/en/admin/tips/import";
   return renderToStaticMarkup(<Stub initialEntries={[path]} />);
+}
+
+function render(state: SampleTipsState, language: Language = "es"): string {
+  return renderInRouter(buildScreen(state, language), language);
 }
 
 function readCards(html: string): string[] {
@@ -135,6 +143,23 @@ describe("importar de bunny: la pantalla", () => {
     expect(html).toContain("<li>Saque flotado</li>");
     expect(html).toContain("1 video no se importó");
     expect(html).toContain('href="/admin/tips?estado=draft"');
+  });
+
+  it("si no creó ninguno, no lo pinta como un logro", () => {
+    const html = renderInRouter(
+      <TipImportResult
+        outcome={{
+          status: "imported",
+          createdCount: 0,
+          alreadyImported: ["Saque flotado"],
+          unavailableCount: 0,
+        }}
+      />,
+    );
+
+    expect(html).toContain("No se creó ningún tip.");
+    expect(html).not.toContain("bg-brand-lime");
+    expect(html).not.toContain("✓");
   });
 
   it("un envío sin elegir nada se rechaza y lo dice", () => {

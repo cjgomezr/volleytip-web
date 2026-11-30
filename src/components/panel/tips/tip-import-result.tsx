@@ -19,6 +19,22 @@ const DRAFTS_SEARCH = buildTipListSearch({
   page: 1,
 });
 
+// Lima y la marca dicen que algo se logró: sin tips nuevos no van.
+function Headline({
+  createdCount,
+}: Pick<Imported, "createdCount">): ReactElement {
+  const translate = useTranslate();
+  const hasCreated = createdCount > 0;
+  return (
+    <p
+      className={`m-0 flex items-center gap-2 rounded-card px-4 py-2 font-bold text-brand-night ${hasCreated ? "bg-brand-lime" : "bg-brand-mist"}`}
+    >
+      {hasCreated ? <span aria-hidden="true">✓</span> : null}
+      {translate("panel.tips.import.created", { count: createdCount })}
+    </p>
+  );
+}
+
 function Summary({
   createdCount,
   alreadyImported,
@@ -30,17 +46,14 @@ function Summary({
     <div
       className={`mt-4 flex flex-col items-start gap-3 text-[15px] leading-[1.5] ${CARD_STYLES}`}
     >
-      <p className="m-0 flex items-center gap-2 rounded-card bg-brand-lime px-4 py-2 font-bold text-brand-night">
-        <span aria-hidden="true">✓</span>
-        {translate("panel.tips.import.created", { count: createdCount })}
-      </p>
+      <Headline createdCount={createdCount} />
       {alreadyImported.length === 0 ? null : (
         <div className="max-w-full [overflow-wrap:anywhere]">
           <p className="m-0 font-bold">
             {translate("panel.tips.import.alreadyImported")}
           </p>
           {/* Los títulos son los de Bunny, en español. */}
-          <ul lang="es" className="m-0 mt-1 pl-5">
+          <ul lang="es" className="m-0 mt-1 list-disc pl-5">
             {alreadyImported.map((title, index) => (
               // Dos videos pueden llamarse igual y la lista no cambia.
               <li key={`${String(index)}-${title}`}>{title}</li>
