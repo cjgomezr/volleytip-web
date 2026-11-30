@@ -162,6 +162,7 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await database`
     delete from public.email_log where to_email like ${"%@" + TEST_DOMAIN}
   `;
@@ -267,7 +268,6 @@ describeIntegration("email_log: envío contra la base", () => {
 
     expect(result).toMatchObject({ ok: true, status: "sent" });
     expect((await readRow(to)).provider_id).toMatch(/^log-/);
-    vi.unstubAllEnvs();
   });
 
   it("guarda el error y suma un intento cuando falla", async () => {

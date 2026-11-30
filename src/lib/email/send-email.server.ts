@@ -45,8 +45,8 @@ export type SendEmailResult =
   | {
       readonly ok: true;
       /** `queued`: la fila de esa llave todavía no tiene resultado, porque
-       * otro pedido lo está enviando o porque no se pudo anotar. No cuenta
-       * como entregado. */
+       * otro pedido lo está enviando, porque no se pudo anotar o porque quien
+       * la creó nunca llegó a enviar. No cuenta como entregado. */
       readonly status: "sent" | "queued";
       readonly emailLogId: string;
     }
@@ -149,8 +149,9 @@ async function buildEntry(
   };
 }
 
-/** `null` si la base no dejó la fila: sin ella no se envía, porque un correo
- * sin registro no se puede reintentar. */
+/** Devuelve `failure` si la base no confirmó la fila: sin ella no se envía,
+ * porque un correo sin registro no se puede reintentar. Si la base la guardó
+ * y contestó tarde, queda en cola sin que nadie la esté enviando. */
 async function queueEmail(
   entry: NewEmailLogEntry,
   log: EmailLog,
