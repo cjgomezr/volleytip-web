@@ -1,15 +1,23 @@
 /**
- * "Tips" del panel (#153): accesibilidad, desborde y zonas de toque de la
- * lista, sus dos estados vacíos, "Nuevo tip" y el borrador, en los cuatro
- * anchos y los dos idiomas. También el recorrido contra la base: llegar desde
- * el menú, crear un borrador y filtrar. Las capturas están en ui.spec.ts.
+ * "Tips" del panel (#153 y #154): accesibilidad, desborde y zonas de toque de
+ * la lista, sus dos estados vacíos, "Nuevo tip" y el editor (borrador, con
+ * errores, publicado y programado), en los cuatro anchos y los dos idiomas.
+ * También el recorrido contra la base: llegar desde el menú, crear un
+ * borrador, filtrar, y guardar sin conexión. Publicar, que cambia el sitio, va
+ * en admin-tips-writes.spec.ts. Las capturas están en ui.spec.ts.
  */
 import { randomUUID } from "node:crypto";
 
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { connectToLocalDatabase } from "../src/testing/database";
+import { connectToLocalDatabase, type Database } from "../src/testing/database";
+import { FAKE_BUNNY_VIDEOS } from "../src/testing/fake-bunny-stream.server";
+import {
+  createTipRows,
+  daysFromNow,
+  type TipRows,
+} from "../src/testing/tip-rows";
 import { waitForSettledPage } from "./support/page-ready";
 import { expect, test } from "./support/panel-session";
 
@@ -32,6 +40,9 @@ const STATES = [
   "nuevo",
   "errores",
   "borrador",
+  "editor-errores",
+  "publicado",
+  "programado",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
@@ -62,7 +73,7 @@ async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
 async function expectTouchTargets(page: Page): Promise<void> {
   const boxes = await page
     .getByRole("main")
-    .locator("button, a[href], input:not([type=hidden]), select")
+    .locator("button, a[href], input:not([type=hidden]), select, textarea")
     .evaluateAll((elements) =>
       elements
         .filter((element) => element.checkVisibility())
@@ -212,9 +223,9 @@ test.describe("tips del panel: crear contra la base", () => {
         await expect(
           page.getByRole("heading", { level: 1, name: title }),
         ).toBeVisible();
-        await expect(
-          page.getByText(`recepcion-${how}-${mark}`, { exact: true }),
-        ).toBeVisible();
+        await expect(page.getByLabel("Dirección del tip")).toHaveValue(
+          `recepcion-${how}-${mark}`,
+        );
 
         await page.goto("/admin/tips");
         if (javaScriptEnabled) await page.waitForLoadState("networkidle");
@@ -232,4 +243,306 @@ test.describe("tips del panel: crear contra la base", () => {
       });
     });
   }
+});
+
+test.describe("editor de tips: pestañas con teclado", () => {
+  test("las flechas, Inicio y Fin cambian de idioma sin perder lo escrito", async ({
+    page,
+  }) => {
+    await page.goto("/dev/tips-panel?estado=borrador");
+    await waitForSettledPage(page);
+    const spanish = page.getByRole("tab", { name: /Español/ });
+    const english = page.getByRole("tab", { name: /English/ });
+    await expect(spanish).toHaveAccessibleName(/con texto/);
+    await expect(english).toHaveAccessibleName(/sin texto/);
+    await expect(spanish).toHaveAttribute("aria-selected", "true");
+
+    await spanish.focus();
+    await page.keyboard.press("ArrowRight");
+
+    await expect(english).toBeFocused();
+    await expect(english).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel("Título (English)").fill("Float serve");
+    await english.focus();
+    await page.keyboard.press("Home");
+    await expect(spanish).toBeFocused();
+    await expect(page.getByLabel("Título (English)")).toBeHidden();
+    await page.keyboard.press("End");
+    await expect(page.getByLabel("Título (English)")).toHaveValue(
+      "Float serve",
+    );
+    await page.keyboard.press("ArrowLeft");
+    await expect(spanish).toBeFocused();
+  });
+});
+
+test.describe("editor de tips: sin conexión", () => {
+  const PREFIX = "prueba-editor-sin-red";
+  let database: Database;
+  let tips: TipRows;
+
+  test.beforeAll(() => {
+    database = connectToLocalDatabase();
+    tips = createTipRows(database, PREFIX);
+  });
+
+  test.afterAll(async () => {
+    await tips.removeAll();
+    await database.end();
+  });
+
+  // Programado: ofrece "Retirar" sin salir en el listado público.
+  test('"Retirar" sin conexión avisa y deja el tip como estaba', async ({
+    page,
+    context,
+    signInToPanel,
+  }) => {
+    const tip = await tips.insert({ publishedAt: daysFromNow(30) });
+    await signInToPanel({ role: "admin" });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await context.setOffline(true);
+
+    await page.getByRole("button", { name: "Retirar" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
+    await expect(page.locator('[data-tip-state="scheduled"]')).toBeVisible();
+  });
+
+  for (const button of ["Guardar borrador", "Publicar", "Destacar este tip"]) {
+    test(`"${button}" sin conexión conserva lo escrito`, async ({
+      page,
+      context,
+      signInToPanel,
+    }) => {
+      const tip = await tips.insert({ status: "draft", publishedAt: null });
+      await signInToPanel({ role: "admin" });
+      await page.goto(`/admin/tips/${tip.id}`);
+      await waitForSettledPage(page);
+      // El código de las rutas de los botones se trae por adelantado.
+      await page.waitForLoadState("networkidle");
+      const field = page.getByLabel("Frase de logro (Español)");
+      await field.fill("Lo escrito sin red");
+      await context.setOffline(true);
+
+      await page.getByRole("button", { name: button }).click();
+
+      await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
+      await expect(field).toHaveValue("Lo escrito sin red");
+      await expect(page).toHaveURL(`/admin/tips/${tip.id}`);
+    });
+  }
+});
+
+test.describe("editor de tips: envíos seguidos sin recargar", () => {
+  const PREFIX = "prueba-editor-seguidos";
+  let database: Database;
+  let tips: TipRows;
+
+  test.beforeAll(() => {
+    database = connectToLocalDatabase();
+    tips = createTipRows(database, PREFIX);
+  });
+
+  test.afterAll(async () => {
+    await tips.removeAll();
+    await database.end();
+  });
+
+  async function openDraft(
+    page: Page,
+    keys: readonly string[] = [],
+  ): Promise<string> {
+    const tip = await tips.insert({
+      status: "draft",
+      publishedAt: null,
+      translations: { es: { title: "Saque", keys } },
+    });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    return tip.id;
+  }
+
+  async function saveDraft(page: Page): Promise<void> {
+    const answer = page.waitForResponse(
+      (response) => response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await answer;
+    await page.waitForLoadState("networkidle");
+  }
+
+  async function expectKeys(
+    page: Page,
+    tipId: string,
+    keys: readonly [string, string, string],
+  ): Promise<void> {
+    for (const [index, key] of keys.entries()) {
+      await expect(page.getByLabel(`Clave ${index + 1} (Español)`)).toHaveValue(
+        key,
+      );
+    }
+    await expect
+      .poll(async () => {
+        const [row] = await database<{ keys: string[] }[]>`
+          select keys from public.tip_translations
+          where tip_id = ${tipId} and locale = 'es'
+        `;
+        return row?.keys;
+      })
+      .toEqual(keys.filter((key) => key !== ""));
+  }
+
+  test("una sola clave escrita en el segundo campo no se duplica", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page);
+    await page.getByLabel("Clave 2 (Español)").fill("Mano firme");
+
+    await saveDraft(page);
+    await expectKeys(page, tipId, ["Mano firme", "", ""]);
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Mano firme", "", ""]);
+  });
+
+  test("borrar la primera clave no pierde las otras", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 1 (Español)").fill("");
+
+    await saveDraft(page);
+    await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+  });
+
+  /** Detiene los envíos del editor hasta que la prueba los suelte. */
+  async function holdSaves(page: Page, tipId: string): Promise<() => void> {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname.startsWith(`/admin/tips/${tipId}`),
+      async (route) => {
+        if (route.request().method() === "POST") await held;
+        await route.continue();
+      },
+    );
+    return release;
+  }
+
+  // Guardar sin la primera clave corre las otras dos de campo. Lo que se
+  // escribiera en una mientras tanto quedaría en el campo equivocado.
+  for (const keyNumber of [2, 3]) {
+    test(`la clave ${keyNumber} no se puede cambiar mientras se guarda`, async ({
+      page,
+      signInToPanel,
+    }) => {
+      await signInToPanel({ role: "admin" });
+      const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+      const release = await holdSaves(page, tipId);
+      const key = page.getByLabel(`Clave ${keyNumber} (Español)`);
+      const typedBefore = await key.inputValue();
+      await page.getByLabel("Clave 1 (Español)").fill("");
+      await page.getByRole("button", { name: "Guardar borrador" }).click();
+
+      await expect(key).not.toBeEditable();
+      await key.focus();
+      await page.keyboard.type(" corregida");
+      await expect(key).toHaveValue(typedBefore);
+
+      release();
+      await expect(key).toBeEditable();
+      await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+      await saveDraft(page);
+
+      await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+    });
+  }
+
+  test("las claves se pueden volver a escribir cuando termina de guardar", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 1 (Español)").fill("");
+    await saveDraft(page);
+
+    await page.getByLabel("Clave 2 (Español)").fill("Corregida");
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Dos", "Corregida", ""]);
+  });
+
+  test("un guardado rechazado deja las claves como se escribieron", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 2 (Español)").fill("Otra");
+    await page.getByLabel("Título (Español)").fill("");
+
+    await saveDraft(page);
+
+    await expect(page.getByLabel("Clave 2 (Español)")).toBeEditable();
+    await expect(page.getByLabel("Clave 2 (Español)")).toHaveValue("Otra");
+  });
+
+  test("el aviso de un envío se quita cuando se hace otro", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await openDraft(page);
+    await page.getByLabel("Clave 1 (Español)").fill("Uno");
+    await saveDraft(page);
+    await expect(page.getByText("Cambios guardados.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Destacar este tip" }).click();
+
+    await expect(page.getByText(/Ahora es el tip destacado/)).toBeVisible();
+    await expect(page.getByText("Cambios guardados.")).toHaveCount(0);
+
+    await saveDraft(page);
+
+    await expect(page.getByText(/Ahora es el tip destacado/)).toHaveCount(0);
+  });
+
+  test("el foco va al error de la pestaña a la vista", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    // Con video listo: el primer error está en los textos.
+    const video = FAKE_BUNNY_VIDEOS.find(({ status }) => status === "ready");
+    if (video === undefined) throw new Error("No hay un video listo");
+    const tip = await tips.insert({
+      status: "draft",
+      publishedAt: null,
+      bunnyVideoId: video.id,
+    });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Título (Español)").fill("");
+    await page.getByRole("tab", { name: /English/ }).click();
+    const english = page.getByLabel("Título (English)");
+    await english.fill("a".repeat(121));
+
+    await page.getByRole("button", { name: "Publicar", exact: true }).click();
+
+    await expect(english).toBeFocused();
+  });
 });

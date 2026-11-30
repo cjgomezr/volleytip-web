@@ -5,7 +5,15 @@ import type { PreviewState, Zone } from "./pressable";
 import { DISABLED_STYLES, TRANSITION_STYLES } from "./pressable-styles";
 
 type TextFieldType =
-  "text" | "email" | "tel" | "url" | "search" | "password" | "number" | "date";
+  | "text"
+  | "email"
+  | "tel"
+  | "url"
+  | "search"
+  | "password"
+  | "number"
+  | "date"
+  | "datetime-local";
 
 interface TextFieldProps {
   /** Obligatoria: un campo sin etiqueta no es accesible. */
@@ -21,6 +29,8 @@ interface TextFieldProps {
   readonly error?: string;
   readonly isRequired?: boolean;
   readonly isDisabled?: boolean;
+  /** Se lee y se envía, pero no se cambia. */
+  readonly isReadOnly?: boolean;
   readonly zone?: Zone;
   /** Para quien necesita seguir lo escrito; el campo sigue sin controlar. */
   readonly onChange?: (value: string) => void;
@@ -31,7 +41,7 @@ interface TextFieldProps {
 // El campo es igual en las dos zonas: fondo blanco y texto noche. El texto
 // de 16 px no baja nunca: con menos, iOS hace zoom al enfocarlo.
 const INPUT_STYLES =
-  "block h-[52px] w-full min-w-0 rounded-control border-2 bg-surface-light px-4 text-[16px] text-brand-night placeholder:text-ink-subtle";
+  "block h-[52px] w-full min-w-0 rounded-control border-2 bg-surface-light px-4 text-[16px] text-brand-night placeholder:text-ink-subtle read-only:bg-line-light";
 
 // Hover como en los botones: lima en zona oscura. En zona clara el borde ya
 // es noche, así que se engrosa hacia adentro: otro tono oscuro no se
@@ -79,6 +89,7 @@ export function TextField({
   error,
   isRequired = false,
   isDisabled = false,
+  isReadOnly = false,
   zone = "dark",
   previewState,
   onChange,
@@ -113,6 +124,7 @@ export function TextField({
         placeholder={placeholder}
         required={isRequired}
         disabled={isDisabled}
+        readOnly={isReadOnly}
         aria-invalid={errorId === undefined ? undefined : "true"}
         aria-describedby={
           describedBy.length === 0 ? undefined : describedBy.join(" ")

@@ -35,6 +35,9 @@ export interface ActionTarget extends SharedTarget {
   readonly to?: undefined;
   readonly type?: "button" | "submit";
   readonly onClick?: () => void;
+  /** En un botón de envío, la dirección a la que va en vez de la del
+   * formulario. */
+  readonly formAction?: string;
   /**
    * Presente mientras la acción está en curso. El botón queda deshabilitado
    * y este texto se anuncia a lectores de pantalla.
@@ -98,6 +101,7 @@ function PressableLink({
 function PressableAction({
   type = "button",
   onClick,
+  formAction,
   submittingLabel,
   isDisabled = false,
   previewState,
@@ -133,6 +137,7 @@ function PressableAction({
         aria-label={ariaLabel}
         data-preview={previewState}
         onClick={handleClick}
+        formAction={formAction}
         className={className}
       >
         {children}

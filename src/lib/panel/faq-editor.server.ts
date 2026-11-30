@@ -13,13 +13,10 @@ import type { TypedSupabaseClient } from "../supabase/typed-client";
 import type { AdminActionOutcome } from "./admin-action.server";
 import { findBrokenRule } from "./database-rule.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
+import { readActiveLanguages } from "./markets-view.server";
 import { planFaqChange, type TranslationChange } from "./faq-changes.server";
 import { readFaqSubmission, type FaqSubmission } from "./faq-input.server";
-import {
-  readFaqLanguages,
-  readStoredFaq,
-  type StoredFaq,
-} from "./faqs-reader.server";
+import { readStoredFaq, type StoredFaq } from "./faqs-reader.server";
 import { panelSessionContext } from "./panel-middleware.server";
 
 // Crear y editar una pregunta. La base escribe la pregunta y sus traducciones
@@ -51,7 +48,7 @@ async function readSubmission(
   formData: FormData,
   rules: FormRules,
 ): Promise<FaqSubmission> {
-  const languages = await readFaqLanguages(client);
+  const languages = await readActiveLanguages(client);
   const defaultCode = languages.find(({ isDefault }) => isDefault)?.code;
   if (defaultCode === undefined) {
     throw new Error("La tabla de idiomas no tiene un idioma por defecto.");

@@ -2049,9 +2049,10 @@ const TEAM_VARIANTS: readonly PanelVariant[] = TEAM_STATES.flatMap((state) =>
   })),
 );
 
-// Los tips del panel (#153): la lista con datos, vacía y sin resultados,
-// "Nuevo tip" sin y con error, y el borrador recién creado, en los dos
-// idiomas. La muestra no usa la base.
+// Los tips del panel (#153 y #154): la lista con datos, vacía y sin
+// resultados, "Nuevo tip" sin y con error, y el editor de un borrador, con
+// errores, publicado y programado, en los dos idiomas. La muestra no usa la
+// base.
 const PANEL_TIP_STATES = [
   "lista",
   "vacia",
@@ -2059,7 +2060,22 @@ const PANEL_TIP_STATES = [
   "nuevo",
   "errores",
   "borrador",
+  "editor-errores",
+  "publicado",
+  "programado",
 ] as const;
+
+// El editor se captura ya con sus pestañas, que aparecen al hidratar. Con
+// error, además, el foco va a lo primero que hay que corregir.
+const PANEL_TIP_READY_SELECTORS: Partial<
+  Record<(typeof PANEL_TIP_STATES)[number], string>
+> = {
+  errores: '[aria-invalid="true"]:focus',
+  borrador: '[role="tablist"]',
+  "editor-errores": '[data-invalid="true"]:focus',
+  publicado: '[role="tablist"]',
+  programado: '[role="tablist"]',
+};
 
 const PANEL_TIP_VARIANTS: readonly PanelVariant[] = PANEL_TIP_STATES.flatMap(
   (state) =>
@@ -2071,9 +2087,7 @@ const PANEL_TIP_VARIANTS: readonly PanelVariant[] = PANEL_TIP_STATES.flatMap(
       path: `${path}?estado=${state}`,
       role: undefined,
       sizes: viewports,
-      // Con error, el foco vuelve al campo.
-      readySelector:
-        state === "errores" ? '[aria-invalid="true"]:focus' : undefined,
+      readySelector: PANEL_TIP_READY_SELECTORS[state],
     })),
 );
 

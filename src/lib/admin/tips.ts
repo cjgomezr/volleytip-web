@@ -144,13 +144,6 @@ export interface TipListView {
   readonly nextHref: string | null;
 }
 
-/** Lo que muestra la dirección de edición de un tip. */
-export interface TipDraftView {
-  readonly title: string | null;
-  readonly slug: string;
-  readonly state: PanelTipState;
-}
-
 export type TipTitleError = "required" | "tooLong";
 
 /** Cómo terminó un intento de crear que no se aceptó. Si sale bien,

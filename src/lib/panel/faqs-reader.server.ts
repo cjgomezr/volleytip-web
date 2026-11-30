@@ -13,7 +13,7 @@ import {
 } from "../admin/faqs";
 import type { Language } from "../i18n/languages";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
-import { readPanelLanguages } from "./markets-view.server";
+import { readActiveLanguages } from "./markets-view.server";
 
 // Las preguntas como las ve el panel: todas, con la sesión de un admin.
 
@@ -82,16 +82,6 @@ export async function readStoredFaq(
   return record === undefined ? null : toStoredFaq(record);
 }
 
-/** Los idiomas activos de `languages`, el idioma por defecto primero. */
-export async function readFaqLanguages(
-  client: TypedSupabaseClient,
-): Promise<readonly Omit<FaqLanguage, "isTranslated">[]> {
-  const languages = await readPanelLanguages(client);
-  return languages
-    .filter(({ isActive }) => isActive)
-    .map(({ code, name, isDefault }) => ({ code, name, isDefault }));
-}
-
 /** Una traducción cuenta si tiene sus dos mitades. */
 export function isCompleteText(text: FaqText | undefined): boolean {
   return (
@@ -141,7 +131,7 @@ export async function readFaqList(
 ): Promise<FaqListView> {
   const [faqs, active] = await Promise.all([
     readAllFaqs(client),
-    readFaqLanguages(client),
+    readActiveLanguages(client),
   ]);
   const named = active.map((entry) => ({
     ...entry,
@@ -168,7 +158,7 @@ export async function buildFaqEditorView(
   client: TypedSupabaseClient,
   faq: StoredFaq | null,
 ): Promise<FaqEditorView> {
-  const languages = await readFaqLanguages(client);
+  const languages = await readActiveLanguages(client);
   const texts = faq?.texts ?? {};
   return {
     faqId: faq?.id ?? null,

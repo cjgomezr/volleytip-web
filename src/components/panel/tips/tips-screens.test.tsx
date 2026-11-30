@@ -8,7 +8,7 @@ import type { Language } from "~/lib/i18n/languages";
 import { getMessages } from "~/lib/i18n/messages.server";
 import { TranslationsProvider } from "~/lib/i18n/translations-context";
 
-import { TipDraftScreen } from "./tip-draft-screen";
+import { TipEditorScreen } from "./tip-editor-screen";
 import { TipListScreen } from "./tip-list-screen";
 import { TipNewScreen } from "./tip-new-screen";
 
@@ -21,8 +21,10 @@ function buildScreen(state: SampleTipsState, language: Language): ReactElement {
       return <TipListScreen {...sample.view} />;
     case "new":
       return <TipNewScreen initialOutcome={sample.outcome} />;
-    case "draft":
-      return <TipDraftScreen {...sample.view} />;
+    case "editor":
+      return (
+        <TipEditorScreen {...sample.view} initialOutcome={sample.outcome} />
+      );
   }
 }
 
@@ -184,22 +186,5 @@ describe("tips del panel: la pantalla de crear", () => {
     expect(input).toContain('aria-invalid="true"');
     expect(input).toContain('value="Recepción');
     expect(html).toContain("El título admite máximo 120 caracteres.");
-  });
-});
-
-describe("tips del panel: el borrador recién creado", () => {
-  it("muestra su título, su estado y cómo volver a la lista", () => {
-    const html = render("borrador");
-
-    expect(html).toContain("Saque flotado");
-    expect(html).toContain('data-tip-state="draft"');
-    expect(html).toContain('href="/admin/tips"');
-  });
-
-  it("en inglés marca el idioma del título", () => {
-    const [heading] = tags(render("borrador", "en"), "h1");
-
-    expect(heading).toContain('lang="es"');
-    expect(tags(render("borrador"), "h1")[0]).not.toContain("lang=");
   });
 });

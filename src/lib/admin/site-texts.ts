@@ -84,6 +84,16 @@ export function normalizeText(text: string): string {
   return isBlankText(cleaned) ? "" : cleaned;
 }
 
+/** Un texto de varias líneas como se guarda: el sitio respeta sus saltos. El
+ * navegador los manda como CRLF; los demás caracteres de control no se ven. */
+export function normalizeMultilineText(text: string): string {
+  const cleaned = text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\P{Cc}\n\t]+/gu, " ")
+    .trim();
+  return isBlankText(cleaned) ? "" : cleaned;
+}
+
 /** El campo de un mensaje de la barra en los errores de un envío. */
 export function messageField(position: number, language: Language): string {
   return `${position}.${language}`;

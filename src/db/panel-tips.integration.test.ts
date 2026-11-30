@@ -292,10 +292,11 @@ describeIntegration("tips del panel contra la base local", () => {
 
     await expect(
       modules.editRoute.loader(buildArgs(admin, { tipId })),
-    ).resolves.toEqual({
-      title: `Saque flotado ${mark}`,
+    ).resolves.toMatchObject({
+      texts: { es: { title: `Saque flotado ${mark}` } },
       slug: `saque-flotado-${mark}`,
       state: "draft",
+      video: { kind: "none" },
     });
     expect((await list()).rows).toMatchObject([
       { state: "draft", thumbnailUrl: null, fundamental: null, level: null },

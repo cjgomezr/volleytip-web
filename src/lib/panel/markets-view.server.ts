@@ -32,6 +32,16 @@ export async function readPanelLanguages(
   }));
 }
 
+/** Los idiomas activos de `languages`, el idioma por defecto primero. */
+export async function readActiveLanguages(
+  client: TypedSupabaseClient,
+): Promise<readonly Omit<PanelLanguage, "isActive">[]> {
+  const languages = await readPanelLanguages(client);
+  return languages
+    .filter(({ isActive }) => isActive)
+    .map(({ code, name, isDefault }) => ({ code, name, isDefault }));
+}
+
 async function readPanelMarkets(
   client: TypedSupabaseClient,
 ): Promise<readonly PanelMarket[]> {

@@ -386,10 +386,8 @@ export const panelEs = {
     "Nace como borrador, al final de la lista. La publicas desde la lista.",
   "panel.faqs.editor.editIntro":
     "Texto plano. En un idioma sin traducción, el sitio muestra el español.",
-  "panel.faqs.editor.tabs": "Idiomas",
   "panel.faqs.editor.question": "Pregunta ({language})",
   "panel.faqs.editor.answer": "Respuesta ({language})",
-  "panel.faqs.editor.hasErrors": "con errores",
   "panel.faqs.editor.create": "Crear borrador",
   "panel.faqs.editor.save": "Guardar pregunta",
   "panel.faqs.editor.back": "Volver a las preguntas",
@@ -510,9 +508,108 @@ export const panelEs = {
   "panel.tips.new.submit": "Guardar borrador",
   "panel.tips.new.error.required": "Escribe un título.",
   "panel.tips.new.error.tooLong": "El título admite máximo {max} caracteres.",
-  "panel.tips.draft.slug": "Dirección del tip:",
-  "panel.tips.draft.noEditor":
-    "El borrador está guardado. Todavía no se puede editar desde el panel.",
+  "panel.languageTabs.label": "Idiomas",
+  "panel.languageTabs.hasErrors": "con errores",
+  "panel.tips.editor.texts": "Textos por idioma",
+  "panel.tips.editor.translated": "con texto",
+  "panel.tips.editor.notTranslated": "sin texto",
+  "panel.tips.editor.title": "Título ({language})",
+  "panel.tips.editor.achievement": "Frase de logro ({language})",
+  "panel.tips.editor.key1": "Clave 1 ({language})",
+  "panel.tips.editor.key2": "Clave 2 ({language})",
+  "panel.tips.editor.key3": "Clave 3 ({language})",
+  "panel.tips.editor.commonError": "Error común ({language})",
+  "panel.tips.editor.practice": "Practícalo ({language})",
+  "panel.tips.editor.maxLength": "Máximo {max} caracteres.",
+  "panel.tips.editor.details": "Clasificación y publicación",
+  "panel.tips.editor.tiktok": "Enlace de TikTok",
+  "panel.tips.editor.tiktokHint":
+    "Opcional. De tiktok.com, empezando por https://",
+  "panel.tips.editor.promo": "Promoción",
+  "panel.tips.editor.promo.none": "Sin elegir (muestra las redes)",
+  "panel.tips.editor.promo.app": "La app",
+  "panel.tips.editor.promo.social": "Las redes sociales",
+  "panel.tips.editor.slug": "Dirección del tip",
+  "panel.tips.editor.slugHint":
+    "Minúsculas, números y guiones. Queda fija tras la primera publicación.",
+  "panel.tips.editor.slugLocked":
+    "Quedó fija con la primera publicación: no se puede cambiar.",
+  "panel.tips.editor.publishAt": "Fecha de publicación",
+  "panel.tips.editor.publishAtHint":
+    "Hora de Colombia. Vacía: al publicar sale de inmediato. Una fecha futura lo deja programado.",
+  "panel.tips.editor.publishAtLiveHint":
+    "Hora de Colombia. Una fecha futura lo vuelve a programar. Vacía: conserva la actual.",
+  "panel.tips.editor.saveDraft": "Guardar borrador",
+  "panel.tips.editor.saveChanges": "Guardar cambios",
+  "panel.tips.editor.publish": "Publicar",
+  "panel.tips.editor.publishing": "Publicando…",
+  "panel.tips.editor.draftNotice": "Todavía no se ve en el sitio.",
+  "panel.tips.editor.publishedNotice": "Ya se ve en el sitio.",
+  "panel.tips.editor.scheduledNotice":
+    "Programado. Sale solo en el sitio en esta fecha, hora de Colombia:",
+  "panel.tips.editor.retiredNotice": "No se ve en el sitio.",
+  "panel.tips.editor.isFeatured": "Es el tip destacado.",
+  "panel.tips.editor.retire": "Retirar",
+  "panel.tips.editor.feature": "Destacar este tip",
+  "panel.tips.editor.unfeature": "Quitar destacado",
+  "panel.tips.editor.notice.published": "Tip publicado.",
+  "panel.tips.editor.notice.scheduled": "Tip programado.",
+  "panel.tips.editor.notice.retired": "Tip retirado.",
+  "panel.tips.editor.notice.featured":
+    "Ahora es el tip destacado. El anterior dejó de serlo.",
+  "panel.tips.editor.notice.unfeatured": "Ya no es el tip destacado.",
+  "panel.tips.editor.notice.refused":
+    "No se entendió el envío. Recarga la página e intenta de nuevo.",
+  "panel.tips.editor.video": "Video",
+  "panel.tips.editor.video.thumbnail": "Miniatura del video",
+  "panel.tips.editor.video.noThumbnail": "Sin miniatura",
+  "panel.tips.editor.video.status": "Estado en Bunny",
+  "panel.tips.editor.video.ready": "Listo",
+  "panel.tips.editor.video.processing": "Procesando",
+  "panel.tips.editor.video.failed": "Falló",
+  "panel.tips.editor.video.none": "Sin video",
+  "panel.tips.editor.video.gone": "Ya no existe",
+  "panel.tips.editor.video.goneNotice":
+    "Bunny dice que este video ya no existe. El tip no se retira solo: retíralo si ya se ve en el sitio.",
+  "panel.tips.editor.video.unavailable": "Sin confirmar",
+  "panel.tips.editor.video.unavailableNotice":
+    "Bunny no respondió. Puedes guardar; para publicar hace falta confirmar que el video está listo.",
+  "panel.tips.editor.video.duration": "Duración",
+  "panel.tips.editor.video.orientation": "Orientación",
+  "panel.tips.editor.video.vertical": "Vertical",
+  "panel.tips.editor.video.horizontal": "Horizontal",
+  "panel.tips.editor.video.unknown": "Sin dato",
+  "panel.tips.editor.error.required": "Escribe una dirección.",
+  "panel.tips.editor.error.tooLong": "Máximo {max} caracteres.",
+  "panel.tips.editor.error.titleRequired":
+    "Un idioma lleva título o no lleva nada: escribe el título o borra sus textos.",
+  "panel.tips.editor.error.publishNeedsTitle":
+    "Para publicar hace falta el título en español.",
+  "panel.tips.editor.error.publishNeedsFundamental":
+    "Para publicar elige un fundamento.",
+  "panel.tips.editor.error.publishNeedsLevel": "Para publicar elige un nivel.",
+  "panel.tips.editor.error.invalidTiktok":
+    "Pega un enlace de tiktok.com que empiece por https://",
+  "panel.tips.editor.error.invalidDate":
+    "Escribe una fecha y una hora que existan.",
+  "panel.tips.editor.error.invalidSlug":
+    "Solo minúsculas sin tildes, números y guiones entre palabras.",
+  "panel.tips.editor.error.slugTaken": "Otro tip ya usa esta dirección.",
+  "panel.tips.editor.error.slugLocked":
+    "El tip ya se publicó: su dirección no se puede cambiar.",
+  "panel.tips.editor.error.videoMissing": "Para publicar hace falta un video.",
+  "panel.tips.editor.error.videoProcessing":
+    "Bunny todavía procesa el video. Publica cuando esté listo.",
+  "panel.tips.editor.error.videoFailed":
+    "Bunny no pudo procesar el video: no se puede publicar.",
+  "panel.tips.editor.error.videoGone":
+    "El video ya no existe en Bunny: no se puede publicar.",
+  "panel.tips.editor.error.videoUnavailable":
+    "Bunny no respondió y no se pudo confirmar el video. Intenta publicar otra vez.",
+  "panel.tips.editor.error.malformed":
+    "El envío llegó incompleto. Recarga la página e intenta de nuevo.",
+  "panel.tips.editor.error.changed":
+    "El tip cambió mientras se guardaba. Recarga la página e intenta de nuevo.",
   "panel.tips.notFound.title": "Ese tip no existe",
   "panel.tips.notFound.details": "Puede que la dirección esté mal escrita.",
 } as const;

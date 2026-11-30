@@ -1,5 +1,6 @@
 import { useId, type ReactElement } from "react";
 
+import { FieldErrorIcon } from "./field-error-icon";
 import type { Zone } from "./pressable";
 import { TRANSITION_STYLES } from "./pressable-styles";
 
@@ -86,9 +87,10 @@ export function SelectField({
       {errorId === undefined ? null : (
         <p
           id={errorId}
-          className={`mt-2 text-[14px] font-semibold break-words ${ERROR_TEXT_STYLES[zone]}`}
+          className={`mt-2 flex items-start gap-2 text-[14px] font-semibold ${ERROR_TEXT_STYLES[zone]}`}
         >
-          {error}
+          <FieldErrorIcon />
+          <span className="min-w-0 break-words">{error}</span>
         </p>
       )}
     </div>

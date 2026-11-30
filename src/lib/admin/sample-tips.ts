@@ -1,8 +1,12 @@
 import type { Language } from "../i18n/languages";
 import { getPanelPath } from "../i18n/panel-pages";
+import {
+  buildSampleEditor,
+  SAMPLE_EDITOR_STATES,
+  type SampleEditor,
+} from "./sample-tip-editor";
 import type {
   TipCreateOutcome,
-  TipDraftView,
   TipListQuery,
   TipListView,
   TipRowView,
@@ -17,7 +21,7 @@ export const SAMPLE_TIPS_STATES = [
   "sin-resultados",
   "nuevo",
   "errores",
-  "borrador",
+  ...SAMPLE_EDITOR_STATES,
 ] as const;
 
 export type SampleTipsState = (typeof SAMPLE_TIPS_STATES)[number];
@@ -25,7 +29,7 @@ export type SampleTipsState = (typeof SAMPLE_TIPS_STATES)[number];
 export type SampleTips =
   | { readonly screen: "list"; readonly view: TipListView }
   | { readonly screen: "new"; readonly outcome?: TipCreateOutcome }
-  | { readonly screen: "draft"; readonly view: TipDraftView };
+  | SampleEditor;
 
 // Una imagen del propio sitio: la muestra no depende de Bunny.
 const SAMPLE_THUMBNAIL = "/brand/mark.png";
@@ -143,9 +147,9 @@ export function buildSampleTips(
         outcome: { status: "invalid", title: LONG_TITLE, error: "tooLong" },
       };
     case "borrador":
-      return {
-        screen: "draft",
-        view: { title: "Saque flotado", slug: "saque-flotado", state: "draft" },
-      };
+    case "editor-errores":
+    case "publicado":
+    case "programado":
+      return buildSampleEditor(state, language);
   }
 }
