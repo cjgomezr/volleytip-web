@@ -610,6 +610,40 @@ export const panelEs = {
     "El envío llegó incompleto. Recarga la página e intenta de nuevo.",
   "panel.tips.editor.error.changed":
     "El tip cambió mientras se guardaba. Recarga la página e intenta de nuevo.",
+  "panel.tips.import": "Importar de Bunny",
+  "panel.tips.import.intro":
+    "Estos videos de la librería todavía no son un tip. Los que elijas se crean como borradores.",
+  "panel.tips.import.pending": "Videos por importar: {count}",
+  "panel.tips.import.list": "Videos por importar",
+  "panel.tips.import.empty": "No hay videos pendientes por importar.",
+  "panel.tips.import.unavailable":
+    "Bunny no respondió y no se pudo leer la librería. Los tips que ya existen no cambian.",
+  "panel.tips.import.retry": "Reintentar",
+  "panel.tips.import.untitled": "Video sin título",
+  "panel.tips.import.provisionalTitle": "Video sin título {code}",
+  "panel.tips.import.processing":
+    "Bunny todavía lo procesa: aún no se puede elegir.",
+  "panel.tips.import.failed": "Bunny no pudo procesarlo: no se puede elegir.",
+  "panel.tips.import.submit": "Importar los elegidos",
+  "panel.tips.import.submitting": "Importando…",
+  "panel.tips.import.error.empty": "Elige al menos un video.",
+  "panel.tips.import.error.bunnyDown":
+    "Bunny no respondió y no se importó nada. Intenta de nuevo.",
+  "panel.tips.import.created": {
+    zero: "No se creó ningún tip.",
+    one: "Se creó {count} tip en borrador.",
+    other: "Se crearon {count} tips en borrador.",
+  },
+  "panel.tips.import.alreadyImported": "Ya estaban importados:",
+  "panel.tips.import.notImported": {
+    one: "{count} video no se importó porque Bunny ya no lo tiene listo.",
+    other:
+      "{count} videos no se importaron porque Bunny ya no los tiene listos.",
+  },
+  "panel.tips.import.seeDrafts": "Ver los borradores",
+  "panel.tips.import.pages.label": "Páginas de videos",
+  "panel.tips.import.pages.current":
+    "Página {page} de {pageCount} · {total} videos",
   "panel.tips.notFound.title": "Ese tip no existe",
   "panel.tips.notFound.details": "Puede que la dirección esté mal escrita.",
 } as const;

@@ -1,0 +1,146 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createRoutesStub } from "react-router";
+import { describe, expect, it } from "vitest";
+
+import { buildSampleTips, type SampleTipsState } from "~/lib/admin/sample-tips";
+import type { Language } from "~/lib/i18n/languages";
+import { getMessages } from "~/lib/i18n/messages.server";
+import { TranslationsProvider } from "~/lib/i18n/translations-context";
+
+import { TipImportScreen } from "./tip-import-screen";
+import { TipListScreen } from "./tip-list-screen";
+
+// El primer pintado, que es lo que ve quien no tiene JavaScript.
+
+function buildScreen(state: SampleTipsState, language: Language): ReactElement {
+  const sample = buildSampleTips(state, language);
+  switch (sample.screen) {
+    case "list":
+      return <TipListScreen {...sample.view} />;
+    case "import":
+      return (
+        <TipImportScreen view={sample.view} initialOutcome={sample.outcome} />
+      );
+    default:
+      throw new Error(`El estado ${state} no es de estas pruebas`);
+  }
+}
+
+function render(state: SampleTipsState, language: Language = "es"): string {
+  const Stub = createRoutesStub([
+    {
+      path: "*",
+      Component: () => (
+        <TranslationsProvider
+          language={language}
+          messages={getMessages(language)}
+        >
+          {buildScreen(state, language)}
+        </TranslationsProvider>
+      ),
+    },
+  ]);
+  const path =
+    language === "es" ? "/admin/tips/importar" : "/en/admin/tips/import";
+  return renderToStaticMarkup(<Stub initialEntries={[path]} />);
+}
+
+function readCards(html: string): string[] {
+  return html.split(/(?=<li data-import-video)/).slice(1);
+}
+
+function findTags(html: string, name: string): string[] {
+  return [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "g"))].map(
+    ([tag]) => tag,
+  );
+}
+
+describe("importar de bunny: la entrada", () => {
+  it.each(["lista", "vacia"] as const)(
+    'la lista de tips en estado %s ofrece "Importar de Bunny"',
+    (state) => {
+      expect(render(state)).toMatch(
+        /<a[^>]*href="\/admin\/tips\/importar"[^>]*>Importar de Bunny<\/a>/,
+      );
+      expect(render(state, "en")).toContain('href="/en/admin/tips/import"');
+    },
+  );
+});
+
+describe("importar de bunny: la pantalla", () => {
+  it("cada video muestra miniatura, título, duración y orientación", () => {
+    const [first = ""] = readCards(render("importar"));
+
+    expect(findTags(first, "img")[0]).toMatch(/width="72"/);
+    expect(findTags(first, "img")[0]).toMatch(/height="96"/);
+    expect(findTags(first, "img")[0]).toMatch(/loading="lazy"/);
+    expect(findTags(first, "img")[0]).toMatch(/alt=""/);
+    expect(first).toContain("Recepción con desplazamiento");
+    expect(first).toContain("0:47");
+    expect(first).toContain("Vertical");
+  });
+
+  it("solo los videos listos se pueden elegir, y los demás dicen su estado", () => {
+    const cards = readCards(render("importar"));
+    const checkboxes = cards.map((card) => findTags(card, "input")[0] ?? "");
+
+    expect(checkboxes.map((tag) => tag.includes(`disabled=""`))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(checkboxes[0]).toContain('type="checkbox"');
+    expect(checkboxes[0]).toContain('name="video"');
+    expect(cards[2]).toContain("Procesando");
+    expect(cards[2]).toContain("aún no se puede elegir");
+    expect(cards[3]).toContain("Falló");
+    expect(cards[3]).toContain("no se puede elegir");
+  });
+
+  it("un video sin título lo dice", () => {
+    expect(readCards(render("importar"))[3]).toContain("Video sin título");
+  });
+
+  it("pagina y envía a la misma pantalla", () => {
+    const html = render("importar");
+
+    expect(html).toContain('href="/admin/tips/importar?pagina=2"');
+    expect(html).toContain("Página 1 de 3");
+    expect(findTags(html, "form")[0]).toContain('method="post"');
+  });
+
+  it("sin videos pendientes lo dice y no ofrece importar", () => {
+    const html = render("importar-vacio");
+
+    expect(html).toContain("No hay videos pendientes por importar.");
+    expect(html).not.toContain("Importar los elegidos");
+  });
+
+  it("con Bunny caído lo dice y deja reintentar", () => {
+    const html = render("importar-error");
+
+    expect(html).toContain("Bunny no respondió");
+    expect(html).toContain("Los tips que ya existen no cambian.");
+    expect(html).toContain("Reintentar");
+    expect(findTags(html, "form")[0]).toContain('method="get"');
+  });
+
+  it("al terminar dice cuántos creó, cuáles estaban y enlaza a los borradores", () => {
+    const html = render("importar-hecho");
+
+    expect(html).toContain("Se crearon 3 tips en borrador.");
+    expect(html).toContain("Ya estaban importados:");
+    expect(html).toContain("<li>Saque flotado</li>");
+    expect(html).toContain("1 video no se importó");
+    expect(html).toContain('href="/admin/tips?estado=draft"');
+  });
+
+  it("un envío sin elegir nada se rechaza y lo dice", () => {
+    const html = render("importar-sin-elegir");
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Elige al menos un video.");
+  });
+});

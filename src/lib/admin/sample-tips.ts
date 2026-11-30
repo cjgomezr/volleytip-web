@@ -1,6 +1,11 @@
 import type { Language } from "../i18n/languages";
 import { getPanelPath } from "../i18n/panel-pages";
 import {
+  buildSampleImport,
+  SAMPLE_IMPORT_STATES,
+  type SampleImport,
+} from "./sample-tip-import";
+import {
   buildSampleEditor,
   SAMPLE_EDITOR_STATES,
   type SampleEditor,
@@ -22,6 +27,7 @@ export const SAMPLE_TIPS_STATES = [
   "nuevo",
   "errores",
   ...SAMPLE_EDITOR_STATES,
+  ...SAMPLE_IMPORT_STATES,
 ] as const;
 
 export type SampleTipsState = (typeof SAMPLE_TIPS_STATES)[number];
@@ -29,7 +35,8 @@ export type SampleTipsState = (typeof SAMPLE_TIPS_STATES)[number];
 export type SampleTips =
   | { readonly screen: "list"; readonly view: TipListView }
   | { readonly screen: "new"; readonly outcome?: TipCreateOutcome }
-  | SampleEditor;
+  | SampleEditor
+  | SampleImport;
 
 // Una imagen del propio sitio: la muestra no depende de Bunny.
 const SAMPLE_THUMBNAIL = "/brand/mark.png";
@@ -151,5 +158,11 @@ export function buildSampleTips(
     case "publicado":
     case "programado":
       return buildSampleEditor(state, language);
+    case "importar":
+    case "importar-vacio":
+    case "importar-error":
+    case "importar-hecho":
+    case "importar-sin-elegir":
+      return buildSampleImport(state, language);
   }
 }

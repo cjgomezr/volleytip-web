@@ -17,14 +17,34 @@ const EMPTY_CARD_STYLES =
   "mt-4 flex flex-col items-start rounded-card bg-surface-light p-5 md:p-6";
 const EMPTY_TEXT_STYLES = "m-0 text-[16px] leading-[1.5] text-ink-subtle";
 
-function NoTips({ newPath }: { readonly newPath: string }): ReactElement {
+interface EntryPaths {
+  readonly newPath: string;
+  readonly importPath: string;
+}
+
+function ImportLink({ to }: { readonly to: string }): ReactElement {
+  const translate = useTranslate();
+  return (
+    <Link to={to} className={getButtonLinkClassName("secondary", "light")}>
+      {translate("panel.tips.import")}
+    </Link>
+  );
+}
+
+function NoTips({ newPath, importPath }: EntryPaths): ReactElement {
   const translate = useTranslate();
   return (
     <div className={`gap-4 ${EMPTY_CARD_STYLES}`}>
       <p className={EMPTY_TEXT_STYLES}>{translate("panel.tips.empty")}</p>
-      <Link to={newPath} className={getButtonLinkClassName("primary", "light")}>
-        {translate("panel.tips.createFirst")}
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          to={newPath}
+          className={getButtonLinkClassName("primary", "light")}
+        >
+          {translate("panel.tips.createFirst")}
+        </Link>
+        <ImportLink to={importPath} />
+      </div>
     </div>
   );
 }
@@ -85,6 +105,7 @@ export function TipListScreen({
   const language = useLanguage();
   const listPath = getPanelPath("adminTips", language);
   const newPath = getPanelPath("adminTipNew", language);
+  const importPath = getPanelPath("adminTipImport", language);
   const isFiltered = hasTipFilters(query);
   const isEmpty = results.rows.length === 0;
   const heading = <PanelHeading title={translate("panel.module.tips")} />;
@@ -93,19 +114,22 @@ export function TipListScreen({
     return (
       <div className="max-w-[900px]">
         {heading}
-        <NoTips newPath={newPath} />
+        <NoTips newPath={newPath} importPath={importPath} />
       </div>
     );
   }
   return (
     <div className="max-w-[900px]">
       {heading}
-      <Link
-        to={newPath}
-        className={`mt-4 ${getButtonLinkClassName("primary", "light")}`}
-      >
-        {translate("panel.tips.new")}
-      </Link>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link
+          to={newPath}
+          className={getButtonLinkClassName("primary", "light")}
+        >
+          {translate("panel.tips.new")}
+        </Link>
+        <ImportLink to={importPath} />
+      </div>
       <TipListFilters
         query={query}
         listPath={listPath}

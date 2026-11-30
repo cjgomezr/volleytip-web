@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { vi } from "vitest";
 
 import {
@@ -64,6 +66,8 @@ export interface FakeTipsOptions extends FakeSupabaseOptions {
   readonly tips?: readonly FakePanelTipRow[];
   /** Cuántas dice la base que hay. Por defecto, las de `tips`. */
   readonly total?: number;
+  /** Los videos de Bunny que ya son un tip. */
+  readonly importedVideoIds?: readonly string[];
   /** Estado con que fallan las funciones de los tips. */
   readonly tipsFailureStatus?: number;
 }
@@ -91,6 +95,8 @@ const TIP_FUNCTIONS = [
   "create_tip",
   "save_tip",
   "set_featured_tip",
+  "list_imported_video_ids",
+  "import_tips",
 ];
 const TABLE_PATH = "/rest/v1/tips";
 const LANGUAGES_PATH = "/rest/v1/languages";
@@ -171,6 +177,26 @@ function buildSaveAnswer(
   };
 }
 
+// Lo justo de `import_tips`: un video, un tip. La regla de verdad se prueba en
+// `src/db/tips-import.integration.test.ts`.
+function importVideos(
+  imported: Set<string>,
+  args: Readonly<Record<string, unknown>>,
+): { created: unknown[]; existing: string[] } {
+  const videos = args.p_videos as readonly { bunny_video_id: string }[];
+  const created: { id: string; bunny_video_id: string }[] = [];
+  const existing: string[] = [];
+  for (const { bunny_video_id: videoId } of videos) {
+    if (imported.has(videoId)) {
+      existing.push(videoId);
+    } else {
+      imported.add(videoId);
+      created.push({ id: randomUUID(), bunny_video_id: videoId });
+    }
+  }
+  return { created, existing };
+}
+
 /** Las funciones de los tips del panel, de mentira, encima de `stubSupabase`.
  * No filtra: lo que la base hace de verdad se prueba en
  * `src/db/panel-tips.integration.test.ts`. */
@@ -181,12 +207,14 @@ export function stubTipsApi({
   stored,
   saveError,
   previousFeaturedId = null,
+  importedVideoIds = [],
   ...options
 }: FakeTipsOptions = {}): FakeTipsApi {
   const supabase = stubSupabase(options);
   const fallback = globalThis.fetch;
   const tipCalls: FakeTipsCall[] = [];
   const tipWrites: FakeTipWrite[] = [];
+  const imported = new Set(importedVideoIds);
 
   function matches(url: URL): FakeStoredTip[] {
     const wanted: Readonly<Record<string, unknown>> = { ...stored };
@@ -224,6 +252,10 @@ export function stubTipsApi({
     switch (call.name) {
       case "search_panel_tips":
         return answerSearch(call);
+      case "list_imported_video_ids":
+        return Response.json([...imported]);
+      case "import_tips":
+        return Response.json(importVideos(imported, call.args));
       case "save_tip":
         return answerSave(call);
       case "set_featured_tip":

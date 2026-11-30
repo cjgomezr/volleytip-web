@@ -613,6 +613,41 @@ export const panelEn = {
     "The request arrived incomplete. Reload the page and try again.",
   "panel.tips.editor.error.changed":
     "The tip changed while saving. Reload the page and try again.",
+  "panel.tips.import": "Import from Bunny",
+  "panel.tips.import.intro":
+    "These videos in the library are not a tip yet. The ones you pick are created as drafts.",
+  "panel.tips.import.pending": "Videos to import: {count}",
+  "panel.tips.import.list": "Videos to import",
+  "panel.tips.import.empty": "There are no videos left to import.",
+  "panel.tips.import.unavailable":
+    "Bunny did not answer and the library could not be read. Existing tips are not affected.",
+  "panel.tips.import.retry": "Try again",
+  "panel.tips.import.untitled": "Untitled video",
+  "panel.tips.import.provisionalTitle": "Untitled video {code}",
+  "panel.tips.import.processing":
+    "Bunny is still processing it: it cannot be picked yet.",
+  "panel.tips.import.failed":
+    "Bunny could not process it: it cannot be picked.",
+  "panel.tips.import.submit": "Import selected",
+  "panel.tips.import.submitting": "Importing…",
+  "panel.tips.import.error.empty": "Pick at least one video.",
+  "panel.tips.import.error.bunnyDown":
+    "Bunny did not answer and nothing was imported. Try again.",
+  "panel.tips.import.created": {
+    zero: "No tip was created.",
+    one: "{count} draft tip was created.",
+    other: "{count} draft tips were created.",
+  },
+  "panel.tips.import.alreadyImported": "Already imported:",
+  "panel.tips.import.notImported": {
+    one: "{count} video was not imported because Bunny no longer has it ready.",
+    other:
+      "{count} videos were not imported because Bunny no longer has them ready.",
+  },
+  "panel.tips.import.seeDrafts": "See the drafts",
+  "panel.tips.import.pages.label": "Video pages",
+  "panel.tips.import.pages.current":
+    "Page {page} of {pageCount} · {total} videos",
   "panel.tips.notFound.title": "That tip does not exist",
   "panel.tips.notFound.details": "The address may be mistyped.",
 };

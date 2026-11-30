@@ -733,7 +733,12 @@ export type Database = {
       };
       faq_has_default_text: { Args: { p_faq_id: string }; Returns: boolean };
       faq_translations_snapshot: { Args: { p_faq_id: string }; Returns: Json };
+      import_tips: { Args: { p_videos: Json }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      list_imported_video_ids: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       move_faq: {
         Args: { p_direction: string; p_faq_id: string };
         Returns: Json;
