@@ -53,9 +53,10 @@ export function TipBreadcrumb({
           </Link>
         </li>
         {/* La barra va con el título: si este baja de línea, baja con él. */}
-        <li className="flex min-w-0 items-center gap-2 break-words text-brand-mist">
+        <li className="flex min-w-0 items-start gap-2 break-words text-brand-mist">
           <Separator />
           <span
+            className="min-w-0"
             aria-current="page"
             lang={langFor(tip.textLanguages.title, language)}
           >

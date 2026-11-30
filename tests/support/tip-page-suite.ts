@@ -20,6 +20,7 @@ import {
   type TipRows,
   type TipSeed,
 } from "../../src/testing/tip-rows";
+import { REACH_TIMEOUT_MS } from "../../src/lib/can-reach";
 import { waitForSettledPage } from "./page-ready";
 import { expect, test, type Page } from "./test";
 import { TEST_ENV } from "./test-env";
@@ -263,6 +264,68 @@ function describePlayer(): void {
     });
   }
 
+  test.describe("en un celular angosto", () => {
+    test.use({ viewport: PHONE });
+
+    test("el aviso de fallo no tapa el botón de un video horizontal", async ({
+      page,
+    }) => {
+      await page.route(`https://${PLAYER_HOST}/**`, (route) =>
+        route.abort("blockedbyclient"),
+      );
+      await openTip(page, "horizontal");
+
+      await playButton(page).click();
+
+      const message = page.getByText(
+        "No pudimos cargar el video. Intenta de nuevo.",
+      );
+      await expect(message).toBeVisible();
+      const button = await playButton(page).boundingBox();
+      const notice = await message.boundingBox();
+      expect(notice?.y).toBeGreaterThanOrEqual(
+        (button?.y ?? 0) + (button?.height ?? 0),
+      );
+      await expectAccessibleWithoutOverflow(page);
+    });
+  });
+
+  test("si falla cuando el foco ya está en otra parte, no se lo quita", async ({
+    page,
+  }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`https://${PLAYER_HOST}/**`, async (route) => {
+      await held;
+      await route.abort("connectionrefused");
+    });
+    await openTip(page, "vertical");
+    await playButton(page).click();
+    const next = page.getByRole("link", { name: "Siguiente" });
+    await next.focus();
+
+    release();
+
+    await expect(playButton(page)).toBeVisible();
+    await expect(next).toBeFocused();
+  });
+
+  test("si Bunny no responde a tiempo, se puede reintentar", async ({
+    page,
+  }) => {
+    await page.route(`https://${PLAYER_HOST}/**`, () => undefined);
+    await openTip(page, "vertical");
+
+    await playButton(page).click();
+
+    await expect(playButton(page)).toBeFocused({
+      timeout: REACH_TIMEOUT_MS + 5_000,
+    });
+    await expect(playerFrame(page)).toHaveCount(0);
+  });
+
   test.describe("sin JavaScript", () => {
     test.use({ javaScriptEnabled: false });
 
@@ -414,6 +477,20 @@ function describeJourney(): void {
 
   test.describe("en celular", () => {
     test.use({ viewport: PHONE });
+
+    test("un título con una palabra larguísima no desborda la página", async ({
+      page,
+    }) => {
+      const title = `#${"recepcionperfecta".repeat(5)}`;
+      const tip = await tips.insert({
+        fundamental: "block",
+        translations: { es: { title } },
+      });
+      await page.goto(`${APP_URL}/tips/${tip.slug}`);
+      await waitForSettledPage(page);
+
+      await expectAccessibleWithoutOverflow(page);
+    });
 
     test("un fundamento de nombre corto también mide 44 px en las migajas", async ({
       page,

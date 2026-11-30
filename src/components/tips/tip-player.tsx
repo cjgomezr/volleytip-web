@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
+import type { MessageKey } from "~/lib/i18n/translate";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { getThumbnailSize, PLAYER_PERMISSIONS } from "~/lib/tip-player";
 import type { TipOrientation } from "~/lib/tips";
 import { useIsHydrated } from "~/lib/use-is-hydrated";
-import { usePlayback } from "~/lib/use-playback";
+import { usePlayback, type PlaybackStatus } from "~/lib/use-playback";
 
 import { TRANSITION_STYLES } from "../pressable-styles";
 
@@ -20,6 +21,13 @@ const FRAME_ASPECT_STYLES: Readonly<Record<TipOrientation, string>> = {
 const PLAY_AREA_STYLES =
   "group absolute inset-0 flex size-full cursor-pointer items-center justify-center rounded-panel border-0 bg-transparent p-0 focused:-outline-offset-4";
 
+const NOTICE_KEYS = {
+  idle: undefined,
+  checking: "tips.player.loading",
+  reachable: undefined,
+  unreachable: "tips.player.failed",
+} as const satisfies Record<PlaybackStatus, MessageKey | undefined>;
+
 interface TipPlayerProps {
   readonly title: string;
   /** El idioma del título, si no es el de la página. */
@@ -28,6 +36,30 @@ interface TipPlayerProps {
   readonly thumbnailUrl: string;
   /** La dirección del reproductor de este video en Bunny. */
   readonly playerUrl: string;
+}
+
+// Lo que se anuncia, y lo que se ve cuando no se pudo cargar. Va debajo del
+// marco para no tapar el botón de un video bajo, y existe desde antes para que
+// el lector de pantalla note el cambio.
+function PlaybackNotice({
+  status,
+}: {
+  readonly status: PlaybackStatus;
+}): ReactElement {
+  const translate = useTranslate();
+  const messageKey = NOTICE_KEYS[status];
+  return (
+    <span
+      role="status"
+      className={
+        status === "unreachable"
+          ? "mt-3 block rounded-control bg-brand-indigo p-3 text-center text-[14px] font-semibold"
+          : "sr-only"
+      }
+    >
+      {messageKey === undefined ? "" : translate(messageKey)}
+    </span>
+  );
 }
 
 // La miniatura es lo más grande de la página al abrirla (LCP): carga con
@@ -87,9 +119,11 @@ function PlayControl({
   const translate = useTranslate();
   const isHydrated = useIsHydrated();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  // Tras un fallo el foco estaba en el reproductor, que ya no existe.
+  // Tras un fallo, el foco que estaba en el reproductor quedó en el documento.
+  // Si la persona ya lo llevó a otra parte, allá se queda.
   useEffect(() => {
-    if (hasFailed) buttonRef.current?.focus();
+    const isFocusLost = document.activeElement === document.body;
+    if (hasFailed && isFocusLost) buttonRef.current?.focus();
   }, [hasFailed]);
   const label = translate("tips.player.play");
   if (!isHydrated) {
@@ -125,7 +159,6 @@ function PlayerFrame({
   readonly lang: string | undefined;
   readonly isReachable: boolean;
 }): ReactElement {
-  const translate = useTranslate();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const isShown = isLoaded && isReachable;
@@ -133,12 +166,11 @@ function PlayerFrame({
   return (
     <>
       {isShown ? null : (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="size-[72px] animate-spin rounded-pill border-4 border-brand-lime border-t-brand-night motion-reduce:animate-none"
-          />
-          <span className="sr-only">{translate("tips.player.loading")}</span>
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          <span className="size-[72px] animate-spin rounded-pill border-4 border-brand-lime border-t-brand-night motion-reduce:animate-none" />
         </span>
       )}
       <iframe
@@ -149,7 +181,7 @@ function PlayerFrame({
         allow={PLAYER_PERMISSIONS}
         allowFullScreen
         onLoad={() => setIsLoaded(true)}
-        className={`absolute inset-0 size-full rounded-panel border-0 focus:outline-3 focus:-outline-offset-4 focus:outline-brand-lime ${isShown ? "" : "opacity-0"}`}
+        className={`absolute inset-0 size-full rounded-panel border-0 ${isShown ? "" : "opacity-0"}`}
       />
     </>
   );
@@ -170,37 +202,28 @@ export function TipPlayer({
   const translate = useTranslate();
   const { status, play } = usePlayback(playerUrl);
   const isStarted = status === "checking" || status === "reachable";
-  const hasFailed = status === "unreachable";
   return (
-    <div
-      className={`relative w-full overflow-hidden rounded-panel bg-brand-indigo ${FRAME_ASPECT_STYLES[orientation]}`}
-    >
-      <PlayerThumbnail url={thumbnailUrl} orientation={orientation} />
-      {isStarted ? (
-        <PlayerFrame
-          src={playerUrl}
-          title={translate("tips.player.title", { title })}
-          lang={titleLang}
-          isReachable={status === "reachable"}
-        />
-      ) : (
-        <PlayControl
-          playerUrl={playerUrl}
-          hasFailed={hasFailed}
-          onPlay={play}
-        />
-      )}
-      {/* Existe desde antes del fallo para que se anuncie. */}
-      <span
-        role="status"
-        className={
-          hasFailed
-            ? "pointer-events-none absolute inset-x-3 bottom-3 rounded-control bg-brand-night p-3 text-center text-[14px] font-semibold"
-            : "sr-only"
-        }
+    <>
+      <div
+        className={`relative w-full overflow-hidden rounded-panel bg-brand-indigo ${FRAME_ASPECT_STYLES[orientation]}`}
       >
-        {hasFailed ? translate("tips.player.failed") : ""}
-      </span>
-    </div>
+        <PlayerThumbnail url={thumbnailUrl} orientation={orientation} />
+        {isStarted ? (
+          <PlayerFrame
+            src={playerUrl}
+            title={translate("tips.player.title", { title })}
+            lang={titleLang}
+            isReachable={status === "reachable"}
+          />
+        ) : (
+          <PlayControl
+            playerUrl={playerUrl}
+            hasFailed={status === "unreachable"}
+            onPlay={play}
+          />
+        )}
+      </div>
+      <PlaybackNotice status={status} />
+    </>
   );
 }

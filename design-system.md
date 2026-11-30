@@ -313,7 +313,8 @@ appears under the button.
 thumbnail and a 72px `brand-lime` circle; the whole frame is the play button
 and its focus ring goes inside. While
 the video loads, a spinning ring takes the circle's place; if it cannot load,
-the play button comes back with a message over the bottom of the frame. Vertical: a 300px player column from 768px with
+the play button comes back with a message in a `brand-indigo` box under the
+frame. Vertical: a 300px player column from 768px with
 the texts beside it. Horizontal: video and texts 3:2 from 1024px. Under the
 player, "Previous", "Tip 3 of N" and "Next". Chips: skill `brand-lime`, level
 outlined in `ink-muted`. Title Anton 44px, 56px from 768px, and from 1024px
