@@ -52,6 +52,8 @@ const TURNSTILE_REQUESTS = "https://challenges.cloudflare.com/**";
 // El dominio de las miniaturas de los tips que siembran las pruebas
 // (`src/testing/tip-rows.ts`).
 const THUMBNAIL_REQUESTS = "https://miniaturas.prueba.volleytip.test/**";
+// Las de los videos del Bunny Stream simulado.
+const BUNNY_THUMBNAIL_REQUESTS = `https://${TEST_ENV.BUNNY_STREAM_CDN_HOST}/**`;
 
 // El reproductor de Bunny Stream. Su doble solo dice que cargó.
 const PLAYER_REQUESTS = "https://player.mediadelivery.net/**";
@@ -71,6 +73,7 @@ export async function routeExternalRequests(
   for (const images of [
     `https://${TEST_ENV.IMAGE_CDN_HOST}/**`,
     THUMBNAIL_REQUESTS,
+    BUNNY_THUMBNAIL_REQUESTS,
   ]) {
     await context.route(images, (route) =>
       route.fulfill({ path: STAND_IN_IMAGE, contentType: "image/jpeg" }),

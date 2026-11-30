@@ -133,6 +133,8 @@ La función `search_public_tips(p_locale, p_query, p_fundamental, p_level)` devu
 
 El panel lista con `search_panel_tips(p_query, p_state, p_fundamental, p_tip_id)`: todos los tips que RLS deja ver, con su título en español, si tienen inglés, `state` (`draft`, `published`, `scheduled` para un publicado con fecha futura, `retired`) y `listed_at`, que ordena la lista (la publicación si el tip salió o va a salir; si no, la creación). `create_tip(p_title, p_slug)` crea en una sola operación un borrador y su título en español, y agrega `-2`, `-3` a la dirección si ya está tomada. Solo un admin crea; las dos funciones exigen sesión.
 
+El importador (FR-017, AC-026) lee con `list_imported_video_ids()` los videos que ya son un tip y crea la tanda con `import_tips(p_videos)`: en una sola operación, un borrador por video con su video, duración, miniatura, orientación y título en español, con el sufijo de `create_tip` en la dirección. El video que ya es de un tip no se toca y vuelve en `existing`; lo decide la clave única de `bunny_video_id`. Dos importaciones a la vez van en fila. Solo un admin importa.
+
 El editor guarda y publica con `save_tip`, que en una sola operación escribe los campos del tip, escribe o quita las traducciones que llegan y, si se pide, lo publica o programa. Devuelve el tip de antes y de después. Sin fecha, un publicado conserva la suya y publicar usa la de ahora. Un publicado no se queda sin título en español. Solo un admin.
 
 Las vistas se cuentan por tip y por día en una tabla propia, con una función atómica que suma una; reemplaza a la columna `views_week` que este documento traía. No guarda IP ni identificadores. La define el PRD de W4 (`docs/prd/w4-tips.md`, RF-6).

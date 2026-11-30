@@ -1,7 +1,9 @@
 /**
- * "Tips" del panel (#153 y #154): accesibilidad, desborde y zonas de toque de
- * la lista, sus dos estados vacíos, "Nuevo tip" y el editor (borrador, con
- * errores, publicado y programado), en los cuatro anchos y los dos idiomas.
+ * "Tips" del panel (#153, #154 y #155): accesibilidad, desborde y zonas de
+ * toque de la lista, sus dos estados vacíos, "Nuevo tip", el editor (borrador,
+ * con errores, publicado y programado) y el importador de Bunny (con videos,
+ * vacío, con Bunny caído, con el resultado y sin elegir nada), en los cuatro
+ * anchos y los dos idiomas.
  * También el recorrido contra la base: llegar desde el menú, crear un
  * borrador, filtrar, y guardar sin conexión. Publicar, que cambia el sitio, va
  * en admin-tips-writes.spec.ts. Las capturas están en ui.spec.ts.
@@ -43,6 +45,11 @@ const STATES = [
   "editor-errores",
   "publicado",
   "programado",
+  "importar",
+  "importar-vacio",
+  "importar-error",
+  "importar-hecho",
+  "importar-sin-elegir",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
@@ -77,6 +84,12 @@ async function expectTouchTargets(page: Page): Promise<void> {
     .evaluateAll((elements) =>
       elements
         .filter((element) => element.checkVisibility())
+        // Una casilla se toca por su etiqueta entera.
+        .map((element) =>
+          element.matches("input[type=checkbox]")
+            ? (element.closest("label") ?? element)
+            : element,
+        )
         .map((element) => ({
           text: element.textContent,
           height: element.getBoundingClientRect().height,
