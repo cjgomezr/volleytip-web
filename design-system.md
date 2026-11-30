@@ -280,7 +280,8 @@ border: transparent, `line-light` on hover, `brand-indigo` while pressed,
 `brand-night` when checked, and it takes the focus ring. A video Bunny has not
 finished (or failed) keeps its checkbox disabled, with a `brand-mist` status
 badge and a line that says why. "Import selected" is the only primary button,
-under the list, with its errors above it. The result goes over the list in a
+under the list, with its errors above it. After a submit that reloads the page
+(no JavaScript) the error goes over the list instead. The result goes over the list in a
 white card (lime confirmation, the titles already imported, a link to the
 drafts) and takes the focus.
 
