@@ -425,13 +425,8 @@ test.describe("editor de tips: envíos seguidos sin recargar", () => {
     await expectKeys(page, tipId, ["Dos", "Tres", ""]);
   });
 
-  test("lo escrito en otra clave mientras guarda se conserva", async ({
-    page,
-    signInToPanel,
-  }) => {
-    await signInToPanel({ role: "admin" });
-    const tipId = await openDraft(page);
-    // El envío espera a que la prueba lo suelte.
+  /** Detiene los envíos del editor hasta que la prueba los suelte. */
+  async function holdSaves(page: Page, tipId: string): Promise<() => void> {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -443,29 +438,66 @@ test.describe("editor de tips: envíos seguidos sin recargar", () => {
         await route.continue();
       },
     );
-    await page.getByLabel("Clave 1 (Español)").fill("Uno");
-    await page.getByRole("button", { name: "Guardar borrador" }).click();
-    await page.getByLabel("Clave 3 (Español)").fill("Escrita después");
+    return release;
+  }
 
-    release();
+  // Guardar sin la primera clave corre las otras dos de campo. Lo que se
+  // escribiera en una mientras tanto quedaría en el campo equivocado.
+  for (const keyNumber of [2, 3]) {
+    test(`la clave ${keyNumber} no se puede cambiar mientras se guarda`, async ({
+      page,
+      signInToPanel,
+    }) => {
+      await signInToPanel({ role: "admin" });
+      const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+      const release = await holdSaves(page, tipId);
+      const key = page.getByLabel(`Clave ${keyNumber} (Español)`);
+      const typedBefore = await key.inputValue();
+      await page.getByLabel("Clave 1 (Español)").fill("");
+      await page.getByRole("button", { name: "Guardar borrador" }).click();
 
-    await expect
-      .poll(async () => {
-        const [row] = await database<{ keys: string[] }[]>`
-          select keys from public.tip_translations
-          where tip_id = ${tipId} and locale = 'es'
-        `;
-        return row?.keys;
-      })
-      .toEqual(["Uno"]);
-    // Terminado el envío, los datos nuevos ya están en la pantalla.
-    await expect(
-      page.getByRole("button", { name: "Guardar borrador" }),
-    ).not.toHaveAttribute("aria-busy", "true");
-    await expect(page.getByLabel("Clave 3 (Español)")).toHaveValue(
-      "Escrita después",
-    );
-    await expect(page.getByLabel("Clave 1 (Español)")).toHaveValue("Uno");
+      await expect(key).not.toBeEditable();
+      await key.focus();
+      await page.keyboard.type(" corregida");
+      await expect(key).toHaveValue(typedBefore);
+
+      release();
+      await expect(key).toBeEditable();
+      await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+      await saveDraft(page);
+
+      await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+    });
+  }
+
+  test("las claves se pueden volver a escribir cuando termina de guardar", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 1 (Español)").fill("");
+    await saveDraft(page);
+
+    await page.getByLabel("Clave 2 (Español)").fill("Corregida");
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Dos", "Corregida", ""]);
+  });
+
+  test("un guardado rechazado deja las claves como se escribieron", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 2 (Español)").fill("Otra");
+    await page.getByLabel("Título (Español)").fill("");
+
+    await saveDraft(page);
+
+    await expect(page.getByLabel("Clave 2 (Español)")).toBeEditable();
+    await expect(page.getByLabel("Clave 2 (Español)")).toHaveValue("Otra");
   });
 
   test("el aviso de un envío se quita cuando se hace otro", async ({

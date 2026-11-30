@@ -15,7 +15,7 @@ import { TextAreaField } from "../../text-area-field";
 import { TextField } from "../../text-field";
 import { LanguageTabs } from "../language-tabs";
 import { useFieldState, type TipRejection } from "./tip-field-values";
-import { useStoredKeys } from "./use-stored-keys";
+import { TIP_KEY_PARTS, useStoredKeys } from "./use-stored-keys";
 
 const PARAGRAPH_ROWS = 4;
 
@@ -25,6 +25,8 @@ type Texts = Pick<TipEditorView, "languages" | "texts"> & {
   readonly rejected: TipRejection | undefined;
   /** Lo que llevaba el último envío, si hubo uno. */
   readonly submitted: FormData | null;
+  /** Hay un guardado en curso: las claves no se pueden editar. */
+  readonly isSending: boolean;
 };
 
 function LanguageFields({
@@ -32,7 +34,8 @@ function LanguageFields({
   texts,
   rejected,
   submitted,
-}: Pick<Texts, "texts" | "rejected" | "submitted"> & {
+  isSending,
+}: Pick<Texts, "texts" | "rejected" | "submitted" | "isSending"> & {
   readonly language: TipEditorLanguage;
 }): ReactElement {
   const translate = useTranslate();
@@ -50,6 +53,7 @@ function LanguageFields({
             zone="light"
             rows={PARAGRAPH_ROWS}
             name={field}
+            isReadOnly={isSending && TIP_KEY_PARTS.includes(part)}
             label={translate(TIP_TEXT_LABEL_KEYS[part], { language: name })}
             hint={translate("panel.tips.editor.maxLength", { max: maxLength })}
             {...fieldState(field, {
@@ -69,6 +73,7 @@ export function TipLanguageFields({
   texts,
   rejected,
   submitted,
+  isSending,
 }: Texts): ReactElement {
   const translate = useTranslate();
   return (
@@ -93,6 +98,7 @@ export function TipLanguageFields({
           texts={texts}
           rejected={rejected}
           submitted={submitted}
+          isSending={isSending}
         />
       )}
     </LanguageTabs>

@@ -160,6 +160,7 @@ function TipForm({
             {...view}
             rejected={rejected}
             submitted={form.submitted}
+            isSending={form.sending !== null}
           />
         </div>
         <div className={CARD_STYLES}>
