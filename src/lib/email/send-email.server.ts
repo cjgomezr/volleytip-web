@@ -20,6 +20,8 @@ import {
   type EmailLog,
   type EmailLogRecord,
   type EmailReference,
+  type NewEmailLogEntry,
+  type QueuedEmail,
 } from "./email-log.server";
 import {
   EMAIL_SENDER,
@@ -42,13 +44,15 @@ export type EmailRequest = EmailMessage & {
 export type SendEmailResult =
   | {
       readonly ok: true;
-      /** `queued`: otro pedido con la misma llave lo tiene en curso. */
+      /** `queued`: la fila de esa llave todavía no tiene resultado, porque
+       * otro pedido lo está enviando o porque no se pudo anotar. No cuenta
+       * como entregado. */
       readonly status: "sent" | "queued";
       readonly emailLogId: string;
     }
   | {
       readonly ok: false;
-      /** `null` cuando ni la fila se pudo crear: no se envió nada. */
+      /** `null` cuando este pedido no quedó registrado: no se envió nada. */
       readonly emailLogId: string | null;
       readonly error: string;
     };
@@ -61,6 +65,8 @@ export interface EmailDependencies {
 }
 
 const UNKNOWN_FAILURE = "El envío falló y no quedó anotado por qué.";
+const REUSED_KEY =
+  "La llave de idempotencia ya es de un envío con otro destinatario u otra plantilla.";
 
 function openDependencies(): EmailDependencies {
   return {
@@ -85,12 +91,16 @@ async function chooseLanguage(
     : DEFAULT_LANGUAGE;
 }
 
-/** El resultado de un envío que otro pedido con la misma llave ya creó. */
-function describeExisting({
-  id,
-  status,
-  lastError,
-}: EmailLogRecord): SendEmailResult {
+/** El resultado de un pedido cuya llave ya tenía fila. */
+function describeExisting(
+  { id, template, to, status, lastError }: EmailLogRecord,
+  entry: NewEmailLogEntry,
+): SendEmailResult {
+  if (template !== entry.template || to !== entry.to) {
+    // Es un error de quien llama: contestar "enviado" lo escondería.
+    console.error(`${REUSED_KEY} Fila ${id}.`);
+    return { ok: false, emailLogId: null, error: REUSED_KEY };
+  }
   return status === "failed"
     ? { ok: false, emailLogId: id, error: lastError ?? UNKNOWN_FAILURE }
     : { ok: true, status, emailLogId: id };
@@ -124,6 +134,35 @@ async function attemptDelivery(
   }
 }
 
+async function buildEntry(
+  request: EmailRequest,
+  dependencies: EmailDependencies,
+): Promise<NewEmailLogEntry & { readonly language: Language }> {
+  return {
+    idempotencyKey: request.idempotencyKey ?? randomUUID(),
+    template: request.template,
+    // DR-008: en minúsculas y sin espacios, como se guarda y como se envía.
+    to: request.to.trim().toLowerCase(),
+    language: await chooseLanguage(request.language, dependencies),
+    data: request.data,
+    related: request.related ?? null,
+  };
+}
+
+/** `null` si la base no dejó la fila: sin ella no se envía, porque un correo
+ * sin registro no se puede reintentar. */
+async function queueEmail(
+  entry: NewEmailLogEntry,
+  log: EmailLog,
+): Promise<QueuedEmail | { readonly failure: string }> {
+  try {
+    return await log.queue(entry);
+  } catch (error) {
+    console.error("No se pudo registrar un correo", error);
+    return { failure: describeError(error) };
+  }
+}
+
 async function recordOutcome(
   record: EmailLogRecord,
   outcome: DeliveryResult,
@@ -152,30 +191,17 @@ export async function sendEmail(
   request: EmailRequest,
   dependencies: EmailDependencies = openDependencies(),
 ): Promise<SendEmailResult> {
-  // DR-008: en minúsculas y sin espacios, como se guarda y como se envía.
-  const to = request.to.trim().toLowerCase();
-  const language = await chooseLanguage(request.language, dependencies);
-  let queued;
-  try {
-    queued = await dependencies.log.queue({
-      idempotencyKey: request.idempotencyKey ?? randomUUID(),
-      template: request.template,
-      to,
-      language,
-      data: request.data,
-      related: request.related ?? null,
-    });
-  } catch (error) {
-    // Sin fila no se envía: un correo sin registro no se puede reintentar.
-    console.error("No se pudo registrar un correo", error);
-    return { ok: false, emailLogId: null, error: describeError(error) };
+  const entry = await buildEntry(request, dependencies);
+  const queued = await queueEmail(entry, dependencies.log);
+  if ("failure" in queued) {
+    return { ok: false, emailLogId: null, error: queued.failure };
   }
   const { record, isNew } = queued;
   if (!isNew) {
-    return describeExisting(record);
+    return describeExisting(record, entry);
   }
   const outcome = await attemptDelivery(
-    { request, to, language, record },
+    { request, to: entry.to, language: entry.language, record },
     dependencies.transport,
   );
   await recordOutcome(record, outcome, dependencies);

@@ -35,6 +35,8 @@ export function createFakeEmailLog(): FakeEmailLog {
       }
       const row: FakeEmailRow = {
         id: `fila-${String(rows.size + 1)}`,
+        template: entry.template,
+        to: entry.to,
         status: "queued",
         attempts: 0,
         lastError: null,

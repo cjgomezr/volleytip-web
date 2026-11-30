@@ -158,6 +158,22 @@ describe("correo: envío", () => {
 });
 
 describe("correo: fallo del proveedor", () => {
+  it("devuelve el fallo aunque no pueda anotarlo, y la fila queda en cola", async () => {
+    const report = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    vi.spyOn(log, "markFailed").mockRejectedValue(new Error("sin base"));
+    const dependencies = buildDependencies({
+      transport: failingWith("rechazado"),
+    });
+
+    const result = await sendEmail(REQUEST, dependencies);
+
+    expect(result).toMatchObject({ ok: false, error: "rechazado" });
+    expect(onlyRow().status).toBe("queued");
+    expect(report).toHaveBeenCalledOnce();
+  });
+
   it("un rechazo deja el error y un intento, y no lanza", async () => {
     const dependencies = buildDependencies({
       transport: failingWith("dirección rechazada"),
@@ -262,6 +278,28 @@ describe("correo: idempotencia", () => {
     expect(delivered).toEqual([]);
     expect(onlyRow().attempts).toBe(1);
   });
+
+  it.each([
+    ["otro destinatario", { to: "juan@gmail.com" }],
+    ["otra plantilla", { template: "otra" as "sample" }],
+  ])(
+    "una llave ya usada para %s es un fallo, no un envío",
+    async (_case, changes) => {
+      const report = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const dependencies = buildDependencies();
+      await sendEmail(KEYED, dependencies);
+
+      const result = await sendEmail({ ...KEYED, ...changes }, dependencies);
+
+      expect(result).toMatchObject({ ok: false, emailLogId: null });
+      expect(delivered).toHaveLength(1);
+      expect(log.rows()).toHaveLength(1);
+      expect(report).toHaveBeenCalledOnce();
+      expect(String(report.mock.calls[0])).not.toContain("@");
+    },
+  );
 
   it("sin llave, cada pedido es un correo distinto", async () => {
     const dependencies = buildDependencies();

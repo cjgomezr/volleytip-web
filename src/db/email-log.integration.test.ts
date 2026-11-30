@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import {
   createEmailLog,
@@ -24,6 +24,7 @@ import {
 } from "~/testing/database";
 import { describeIntegration } from "~/testing/describe-integration";
 import { createLocalServiceClient } from "~/testing/local-supabase.server";
+import { readLocalSupabaseStatus } from "~/testing/local-supabase-status";
 import { buildTestServerEnv } from "~/testing/test-server-env";
 
 interface EmailRow {
@@ -224,11 +225,49 @@ describeIntegration("email_log: envío contra la base", () => {
       isNew: false,
       record: {
         id: first.record.id,
+        template: entry.template,
+        to: entry.to,
         status: "failed",
         attempts: 1,
         lastError: "rechazado",
       },
     });
+  });
+
+  it("la fila nace en cola y sin intentos", async () => {
+    const entry = buildEntry();
+
+    await createEmailLog(service).queue(entry);
+
+    expect(await readRow(entry.to)).toMatchObject({
+      status: "queued",
+      attempts: 0,
+      provider_id: null,
+      sent_at: null,
+    });
+  });
+
+  it("sin dependencias a mano, usa la base y el transporte del entorno", async () => {
+    const to = buildEmail();
+    vi.stubEnv(
+      "SUPABASE_SERVICE_ROLE_KEY",
+      readLocalSupabaseStatus().SECRET_KEY,
+    );
+    vi.stubEnv("SUPABASE_ANON_KEY", readLocalSupabaseStatus().PUBLISHABLE_KEY);
+    vi.stubEnv("SUPABASE_URL", readLocalSupabaseStatus().API_URL);
+    vi.resetModules();
+    const server = await import("~/lib/email/send-email.server");
+
+    const result = await server.sendEmail({
+      template: "sample",
+      data: { name: "Ana" },
+      to,
+      language: "es",
+    });
+
+    expect(result).toMatchObject({ ok: true, status: "sent" });
+    expect((await readRow(to)).provider_id).toMatch(/^log-/);
+    vi.unstubAllEnvs();
   });
 
   it("guarda el error y suma un intento cuando falla", async () => {

@@ -27,6 +27,8 @@ export interface NewEmailLogEntry {
 
 export interface EmailLogRecord {
   readonly id: string;
+  readonly template: string;
+  readonly to: string;
   readonly status: EmailStatus;
   readonly attempts: number;
   readonly lastError: string | null;
@@ -55,37 +57,50 @@ export interface EmailLog {
 
 type EmailLogChanges = Database["public"]["Tables"]["email_log"]["Update"];
 
-const RECORD_COLUMNS = "id, status, attempts, last_error";
+const RECORD_COLUMNS = "id, template, to_email, status, attempts, last_error";
 const UNIQUE_VIOLATION = "23505";
+// Quien envía está esperando: una base que no contesta no lo deja colgado.
+const QUERY_TIMEOUT_MS = 3_000;
 
 interface RecordRow {
   readonly id: string;
+  readonly template: string;
+  readonly to_email: string;
   readonly status: EmailStatus;
   readonly attempts: number;
   readonly last_error: string | null;
 }
 
-function toRecord({ last_error, ...row }: RecordRow): EmailLogRecord {
-  return { ...row, lastError: last_error };
+function toRecord({ to_email, last_error, ...row }: RecordRow): EmailLogRecord {
+  return { ...row, to: to_email, lastError: last_error };
 }
 
+/** Solo el código y el mensaje: el error entero de la base repite la fila,
+ * con el destinatario y los datos de la plantilla, y esto va a los registros
+ * del servidor. */
 function describeFailure(
   operation: string,
-  error: { readonly message: string },
+  { code, message }: { readonly code: string; readonly message: string },
 ): Error {
-  return new Error(`No se pudo ${operation} en email_log: ${error.message}`, {
-    cause: error,
-  });
+  return new Error(
+    `No se pudo ${operation} en email_log (${code}): ${message}`,
+  );
+}
+
+interface Connection {
+  readonly client: TypedSupabaseClient;
+  readonly timeoutMs: number;
 }
 
 async function findByKey(
-  client: TypedSupabaseClient,
+  { client, timeoutMs }: Connection,
   idempotencyKey: string,
 ): Promise<EmailLogRecord> {
   const { data, error } = await client
     .from("email_log")
     .select(RECORD_COLUMNS)
     .eq("idempotency_key", idempotencyKey)
+    .abortSignal(AbortSignal.timeout(timeoutMs))
     .single();
   if (error !== null) {
     throw describeFailure("leer la fila", error);
@@ -94,9 +109,10 @@ async function findByKey(
 }
 
 async function queue(
-  client: TypedSupabaseClient,
+  connection: Connection,
   entry: NewEmailLogEntry,
 ): Promise<QueuedEmail> {
+  const { client, timeoutMs } = connection;
   // Se inserta sin preguntar antes: la regla única de la llave decide cuál de
   // dos pedidos a la vez es el que envía.
   const { data, error } = await client
@@ -111,6 +127,7 @@ async function queue(
       related_id: entry.related?.id ?? null,
     })
     .select(RECORD_COLUMNS)
+    .abortSignal(AbortSignal.timeout(timeoutMs))
     .single();
   if (error === null) {
     return { record: toRecord(data), isNew: true };
@@ -118,26 +135,34 @@ async function queue(
   if (error.code !== UNIQUE_VIOLATION) {
     throw describeFailure("crear la fila", error);
   }
-  const record = await findByKey(client, entry.idempotencyKey);
+  const record = await findByKey(connection, entry.idempotencyKey);
   return { record, isNew: false };
 }
 
 async function update(
-  client: TypedSupabaseClient,
+  { client, timeoutMs }: Connection,
   id: string,
   changes: EmailLogChanges,
 ): Promise<void> {
-  const { error } = await client.from("email_log").update(changes).eq("id", id);
+  const { error } = await client
+    .from("email_log")
+    .update(changes)
+    .eq("id", id)
+    .abortSignal(AbortSignal.timeout(timeoutMs));
   if (error !== null) {
     throw describeFailure("anotar el resultado", error);
   }
 }
 
-export function createEmailLog(client: TypedSupabaseClient): EmailLog {
+export function createEmailLog(
+  client: TypedSupabaseClient,
+  timeoutMs: number = QUERY_TIMEOUT_MS,
+): EmailLog {
+  const connection: Connection = { client, timeoutMs };
   return {
-    queue: (entry) => queue(client, entry),
+    queue: (entry) => queue(connection, entry),
     markSent: (record, { providerId, sentAt }) =>
-      update(client, record.id, {
+      update(connection, record.id, {
         status: "sent",
         attempts: record.attempts + 1,
         provider_id: providerId,
@@ -145,7 +170,7 @@ export function createEmailLog(client: TypedSupabaseClient): EmailLog {
         last_error: null,
       }),
     markFailed: (record, error) =>
-      update(client, record.id, {
+      update(connection, record.id, {
         status: "failed",
         attempts: record.attempts + 1,
         last_error: error,

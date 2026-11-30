@@ -486,7 +486,7 @@ Los nombres de los menús pueden cambiar un poco entre versiones del panel.
 
 | Entorno    | Cómo envía               | Dónde se pone `RESEND_API_KEY`                                     |
 | ---------- | ------------------------ | ------------------------------------------------------------------ |
-| Local      | No llama a Resend        | No hace falta. El ticket la admite en `.env.local`, pero no se usa |
+| Local      | No llama a Resend        | No hace falta. Si está en `.env.local` con forma válida, se ignora |
 | Pruebas    | No llama a Resend        | Ninguna                                                            |
 | Staging    | Por Resend, con su llave | Variables del servicio `staging` en Railway, sellada               |
 | Producción | Por Resend, con su llave | Variables del servicio `production` en Railway, sellada            |
