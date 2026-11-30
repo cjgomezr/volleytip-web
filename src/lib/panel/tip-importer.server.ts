@@ -17,6 +17,7 @@ import { buildTipSlug } from "../tip-slug";
 import { readBunnyLibrary } from "./bunny-library.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
 import { panelSessionContext } from "./panel-middleware.server";
+import { describeVideo } from "./tip-video.server";
 
 // Importar videos de Bunny como borradores. La base escribe toda la tanda en
 // una sola operación (`import_tips`), que es la que sabe cuáles ya eran un
@@ -49,8 +50,11 @@ type DraftArgument = {
 /** El título en español del borrador: el de Bunny, recortado si no cabe, o
  * uno provisional si no tiene. */
 function buildTitle({ id, title }: BunnyVideo): string {
+  // Media pareja suelta de UTF-16 no cabe en la base y haría fallar la
+  // tanda.
+  const readable = title.replace(/\p{Cs}/gu, "");
   // Por caracteres y no por unidades de UTF-16: un emoji no se parte.
-  const characters = Array.from(normalizeText(title));
+  const characters = Array.from(normalizeText(readable));
   const trimmed = normalizeText(
     characters.slice(0, MAX_TIP_TITLE_LENGTH).join(""),
   );
@@ -60,18 +64,16 @@ function buildTitle({ id, title }: BunnyVideo): string {
   });
 }
 
-// Una duración de cero dice que Bunny no midió el video: ni ella ni la
-// orientación se conocen.
 function buildDraft(video: BunnyVideo): DraftArgument {
   const title = buildTitle(video);
-  const isMeasured = video.durationSeconds > 0;
+  const { durationSeconds, orientation, thumbnailUrl } = describeVideo(video);
   return {
     bunny_video_id: video.id,
     title,
     slug: buildTipSlug(title),
-    orientation: isMeasured ? video.orientation : null,
-    duration_seconds: isMeasured ? video.durationSeconds : null,
-    thumbnail_url: video.thumbnailUrl,
+    orientation,
+    duration_seconds: durationSeconds,
+    thumbnail_url: thumbnailUrl,
   };
 }
 

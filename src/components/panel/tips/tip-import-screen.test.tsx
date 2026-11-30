@@ -142,5 +142,10 @@ describe("importar de bunny: la pantalla", () => {
 
     expect(html).toContain('role="alert"');
     expect(html).toContain("Elige al menos un video.");
+    // Sin JavaScript la página se abre arriba: el aviso va antes de la lista.
+    expect(html.indexOf("Elige al menos un video.")).toBeLessThan(
+      html.indexOf("<li data-import-video"),
+    );
+    expect(html.split("Elige al menos un video.")).toHaveLength(2);
   });
 });

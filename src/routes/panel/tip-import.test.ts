@@ -443,6 +443,16 @@ describe("importar de bunny: títulos", () => {
     expect(sentVideos(api)[0]?.title).toBe("a".repeat(TITLE_LIMIT - 1));
   });
 
+  // La base rechaza media pareja suelta y, con ella, toda la tanda.
+  it("quita las mitades sueltas de un carácter y conserva los emoji", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { title: "Sa\udc00que 🏐\ud800" })]);
+
+    await send(videoId(1));
+
+    expect(sentVideos(api)[0]?.title).toBe("Saque 🏐");
+  });
+
   it("cambia por espacios los caracteres de control", async () => {
     const api = stubTipsApi();
     stubBunny([video(1, { title: "  Saque\u0000\nflotado  " })]);

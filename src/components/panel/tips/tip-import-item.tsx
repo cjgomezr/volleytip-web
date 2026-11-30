@@ -1,7 +1,9 @@
 import type { ReactElement } from "react";
 
-import { TIP_ORIENTATION_NAME_KEYS } from "~/lib/admin/tip-editor";
-import { TIP_VIDEO_STATUS_KEYS } from "~/lib/admin/tip-editor";
+import {
+  TIP_ORIENTATION_NAME_KEYS,
+  TIP_VIDEO_STATUS_KEYS,
+} from "~/lib/admin/tip-editor";
 import {
   TIP_IMPORT_FIELD,
   type TipImportVideoView,

@@ -619,6 +619,7 @@ export const panelEs = {
   "panel.tips.import.unavailable":
     "Bunny no respondió y no se pudo leer la librería. Los tips que ya existen no cambian.",
   "panel.tips.import.retry": "Reintentar",
+  "panel.tips.import.retrying": "Reintentando…",
   "panel.tips.import.untitled": "Video sin título",
   "panel.tips.import.provisionalTitle": "Video sin título {code}",
   "panel.tips.import.processing":

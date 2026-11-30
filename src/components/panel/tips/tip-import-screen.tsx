@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
-import { Form, Link, useLocation } from "react-router";
+import { Form, Link, useLocation, useNavigation } from "react-router";
 
 import {
   TIP_IMPORT_ERROR_KEYS,
+  type TipImportError,
   type TipImportList,
   type TipImportOutcome,
   type TipImportView,
@@ -11,6 +12,7 @@ import { TIP_PARAMS } from "~/lib/admin/tips";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
+import { useIsHydrated } from "~/lib/use-is-hydrated";
 import { useOfflineGuard } from "~/lib/panel/use-offline-guard";
 import { usePanelFetcher } from "~/lib/panel/use-panel-fetcher";
 
@@ -26,12 +28,28 @@ const NOTICE_STYLES = "m-0 text-[16px] leading-[1.5] text-ink-subtle";
 const ERROR_STYLES =
   "m-0 text-[15px] leading-[1.5] font-bold text-brand-red-deep";
 
+function ImportError({
+  error,
+}: {
+  readonly error: TipImportError;
+}): ReactElement {
+  const translate = useTranslate();
+  return (
+    <p role="alert" className={ERROR_STYLES}>
+      {translate(TIP_IMPORT_ERROR_KEYS[error])}
+    </p>
+  );
+}
+
 // Es un formulario GET a la misma pantalla: vuelve a preguntarle a Bunny y
 // funciona sin JavaScript.
 function BunnyUnavailable(): ReactElement {
   const translate = useTranslate();
   const offline = useOfflineGuard();
   const { pathname, search } = useLocation();
+  // Bunny puede tardar en responder, y si vuelve a fallar la pantalla queda
+  // igual: el botón dice que se está intentando.
+  const isRetrying = useNavigation().state !== "idle";
   const page = new URLSearchParams(search).get(TIP_PARAMS.page);
   return (
     <Form
@@ -47,7 +65,13 @@ function BunnyUnavailable(): ReactElement {
       {page === null ? null : (
         <input type="hidden" name={TIP_PARAMS.page} value={page} />
       )}
-      <Button type="submit" zone="light">
+      <Button
+        type="submit"
+        zone="light"
+        submittingLabel={
+          isRetrying ? translate("panel.tips.import.retrying") : undefined
+        }
+      >
         {translate("panel.tips.import.retry")}
       </Button>
     </Form>
@@ -59,6 +83,15 @@ interface PickerProps {
   readonly fetcher: ReturnType<typeof usePanelFetcher<TipImportOutcome>>;
 }
 
+/** El rechazo del último envío, si lo hubo. */
+function readError({
+  isSending,
+  outcome,
+}: PickerProps["fetcher"]): TipImportError | undefined {
+  if (isSending || outcome === undefined) return undefined;
+  return outcome.status === "imported" ? undefined : outcome.status;
+}
+
 function Picker({
   list: { videos, page },
   fetcher,
@@ -66,7 +99,11 @@ function Picker({
   const translate = useTranslate();
   const language = useLanguage();
   const path = getPanelPath("adminTipImport", language);
-  const status = fetcher.isSending ? undefined : fetcher.outcome?.status;
+  const error = readError(fetcher);
+  // Sin JavaScript la respuesta abre la página arriba y el aviso va antes de
+  // la lista. Con él, va junto al botón que se acaba de tocar.
+  const isHydrated = useIsHydrated();
+  const notice = error === undefined ? null : <ImportError error={error} />;
   return (
     <fetcher.Form
       method="post"
@@ -76,6 +113,9 @@ function Picker({
         if (fetcher.isSending) event.preventDefault();
       }}
     >
+      {isHydrated || notice === null ? null : (
+        <div className="mt-3">{notice}</div>
+      )}
       <ul
         aria-label={translate("panel.tips.import.list")}
         className="m-0 mt-3 flex list-none flex-col gap-3 p-0"
@@ -86,11 +126,7 @@ function Picker({
       </ul>
       <div className="mt-5 flex flex-col items-start gap-3">
         {fetcher.isUnsent ? <UnsentNotice /> : null}
-        {status === "empty" || status === "bunnyDown" ? (
-          <p role="alert" className={ERROR_STYLES}>
-            {translate(TIP_IMPORT_ERROR_KEYS[status])}
-          </p>
-        ) : null}
+        {isHydrated ? notice : null}
         <Button
           type="submit"
           zone="light"

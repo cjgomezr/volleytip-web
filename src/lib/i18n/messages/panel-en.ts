@@ -622,6 +622,7 @@ export const panelEn = {
   "panel.tips.import.unavailable":
     "Bunny did not answer and the library could not be read. Existing tips are not affected.",
   "panel.tips.import.retry": "Try again",
+  "panel.tips.import.retrying": "Trying again…",
   "panel.tips.import.untitled": "Untitled video",
   "panel.tips.import.provisionalTitle": "Untitled video {code}",
   "panel.tips.import.processing":

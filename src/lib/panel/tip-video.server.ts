@@ -24,9 +24,9 @@ async function askBunny(videoId: string): Promise<VideoLookup | null> {
   return null;
 }
 
-// Mientras procesa, Bunny reporta una duración de cero y una orientación que
-// todavía no conoce.
-function describeVideo(video: BunnyVideo): TipVideoDetails {
+/** Lo que se sabe de un video. Mientras procesa, Bunny reporta una duración
+ * de cero y una orientación que todavía no conoce. */
+export function describeVideo(video: BunnyVideo): TipVideoDetails {
   const isMeasured = video.durationSeconds > 0;
   return {
     durationSeconds: isMeasured ? video.durationSeconds : null,

@@ -9,6 +9,7 @@ import { getRequestLanguage, type Language } from "../i18n/languages";
 import { getPanelPath } from "../i18n/panel-pages";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import { readBunnyLibrary } from "./bunny-library.server";
+import { describeVideo } from "./tip-video.server";
 
 // La pantalla "Importar de Bunny": los videos que todavía no son un tip.
 
@@ -30,18 +31,16 @@ async function readImportedIds(
   return new Set(ids.data);
 }
 
-// Mientras procesa, Bunny reporta una duración de cero y una orientación que
-// todavía no conoce.
 function buildVideoView(video: BunnyVideo): TipImportVideoView {
-  const isMeasured = video.durationSeconds > 0;
+  const { durationSeconds, orientation, thumbnailUrl } = describeVideo(video);
   const title = normalizeText(video.title);
   return {
     id: video.id,
     title: title === "" ? null : title,
-    duration: isMeasured ? formatDuration(video.durationSeconds) : null,
-    orientation: isMeasured ? video.orientation : null,
+    duration: durationSeconds === null ? null : formatDuration(durationSeconds),
+    orientation,
     status: video.status,
-    thumbnailUrl: video.thumbnailUrl,
+    thumbnailUrl,
   };
 }
 
