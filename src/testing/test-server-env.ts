@@ -20,6 +20,7 @@ const TEST_SERVER_ENV: ServerEnv = {
   bunnyStreamLibraryId: "100000",
   bunnyStreamApiKey: "llave-de-bunny-stream-falsa",
   bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
+  emailDelivery: { transport: "log" },
 };
 
 /**

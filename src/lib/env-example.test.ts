@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  HOSTED_SERVER_ENV_VARIABLES,
   OPTIONAL_SERVER_ENV_VARIABLES,
   SERVER_ENV_VARIABLES,
 } from "./env.server";
@@ -41,6 +42,7 @@ describe(".env.example", () => {
     expect(names).toEqual([
       ...SERVER_ENV_VARIABLES,
       ...OPTIONAL_SERVER_ENV_VARIABLES,
+      ...HOSTED_SERVER_ENV_VARIABLES,
     ]);
   });
 

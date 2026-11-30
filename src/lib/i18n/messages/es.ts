@@ -7,6 +7,7 @@ import { faqEs } from "./faq-es";
 import { tipsEs } from "./tips-es";
 import { appEs } from "./app-es";
 import { panelEs } from "./panel-es";
+import { emailEs } from "./email-es";
 import { errorsEs } from "./errors";
 
 export const es = {
@@ -102,5 +103,6 @@ export const es = {
   ...tipsEs,
   ...appEs,
   ...panelEs,
+  ...emailEs,
   ...errorsEs,
 } as const;

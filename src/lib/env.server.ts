@@ -43,9 +43,21 @@ export const OPTIONAL_SERVER_ENV_VARIABLES = [
   "GOOGLE_SIGN_IN_ENABLED",
 ] as const;
 
+/** Obligatorias solo en los entornos alojados (staging y producción). En
+ * `local` y `test` nada sale a la red con ellas. */
+export const HOSTED_SERVER_ENV_VARIABLES = ["RESEND_API_KEY"] as const;
+
 type RequiredServerEnvVariable = (typeof SERVER_ENV_VARIABLES)[number];
 type ServerEnvVariable =
-  RequiredServerEnvVariable | (typeof OPTIONAL_SERVER_ENV_VARIABLES)[number];
+  | RequiredServerEnvVariable
+  | (typeof OPTIONAL_SERVER_ENV_VARIABLES)[number]
+  | (typeof HOSTED_SERVER_ENV_VARIABLES)[number];
+
+/** Por dónde salen los correos: por Resend, o solo a un registro que leen las
+ * pruebas. */
+export type EmailDelivery =
+  | { readonly transport: "log" }
+  | { readonly transport: "resend"; readonly apiKey: string };
 
 export interface ServerEnv {
   readonly appEnv: AppEnvironment;
@@ -74,6 +86,8 @@ export interface ServerEnv {
   readonly bunnyStreamApiKey: string;
   /** Dominio de la zona de la librería, de donde salen las miniaturas. */
   readonly bunnyStreamCdnHost: string;
+  /** Cómo se envían los correos. Lleva la llave de Resend, que es secreta. */
+  readonly emailDelivery: EmailDelivery;
 }
 
 export type EnvSource = Readonly<Record<string, string | undefined>>;
@@ -95,6 +109,8 @@ const BUNNY_LIBRARY_ID = /^[1-9]\d*$/;
 // Signos ASCII visibles, sin espacios: lo que cabe en un encabezado HTTP.
 // Bunny no documenta la forma de sus llaves, así que no se exige más.
 const VISIBLE_ASCII = /^[\x21-\x7e]+$/;
+// Los entornos que corren en el hosting y atienden a personas de verdad.
+const HOSTED_ENVIRONMENTS: readonly string[] = ["staging", "production"];
 // Fuera de estos entornos Turnstile tiene que proteger de verdad.
 const ENVIRONMENTS_FOR_TEST_KEYS: readonly string[] = ["local", "test"];
 // Solo en la máquina de quien programa el sitio se sirve sin cifrar.
@@ -118,6 +134,7 @@ function readPresentValues(source: EnvSource): PresentValues {
   for (const name of [
     ...SERVER_ENV_VARIABLES,
     ...OPTIONAL_SERVER_ENV_VARIABLES,
+    ...HOSTED_SERVER_ENV_VARIABLES,
   ]) {
     const value = source[name]?.trim();
     if (value !== undefined && value !== "") {
@@ -253,6 +270,25 @@ function findInvalidBunnyStreamValues(values: PresentValues): string[] {
   return invalid;
 }
 
+function findInvalidResendValues(values: PresentValues): string[] {
+  const { RESEND_API_KEY: apiKey } = values;
+  if (apiKey === undefined || VISIBLE_ASCII.test(apiKey)) {
+    return [];
+  }
+  return [
+    "RESEND_API_KEY no es una llave de API: no lleva espacios ni tildes.",
+  ];
+}
+
+function findMissingValues(values: PresentValues): string[] {
+  const isHosted = HOSTED_ENVIRONMENTS.includes(values.APP_ENV ?? "");
+  const required = [
+    ...SERVER_ENV_VARIABLES,
+    ...(isHosted ? HOSTED_SERVER_ENV_VARIABLES : []),
+  ];
+  return required.filter((name) => values[name] === undefined);
+}
+
 function findInvalidValues(values: PresentValues): string[] {
   return [
     ...findInvalidSupabaseValues(values),
@@ -262,6 +298,7 @@ function findInvalidValues(values: PresentValues): string[] {
     ...findInvalidSiteOrigin(values),
     ...findInvalidFlags(values),
     ...findInvalidBunnyStreamValues(values),
+    ...findInvalidResendValues(values),
   ];
 }
 
@@ -283,9 +320,27 @@ function hasEveryValue(values: PresentValues): values is CompleteValues {
   return SERVER_ENV_VARIABLES.every((name) => values[name] !== undefined);
 }
 
+/** `undefined` si el entorno envía por Resend y no trae la llave. */
+function buildEmailDelivery(
+  appEnv: AppEnvironment,
+  apiKey: string | undefined,
+): EmailDelivery | undefined {
+  if (!HOSTED_ENVIRONMENTS.includes(appEnv)) {
+    return { transport: "log" };
+  }
+  return apiKey === undefined ? undefined : { transport: "resend", apiKey };
+}
+
 /** Arma el entorno tipado. Solo se llama con valores presentes y válidos. */
 function buildServerEnv(values: CompleteValues): ServerEnv | undefined {
   if (!isAppEnvironment(values.APP_ENV)) {
+    return undefined;
+  }
+  const emailDelivery = buildEmailDelivery(
+    values.APP_ENV,
+    values.RESEND_API_KEY,
+  );
+  if (emailDelivery === undefined) {
     return undefined;
   }
   return {
@@ -304,6 +359,7 @@ function buildServerEnv(values: CompleteValues): ServerEnv | undefined {
     bunnyStreamLibraryId: values.BUNNY_STREAM_LIBRARY_ID,
     bunnyStreamApiKey: values.BUNNY_STREAM_API_KEY,
     bunnyStreamCdnHost: values.BUNNY_STREAM_CDN_HOST,
+    emailDelivery,
   };
 }
 
@@ -313,9 +369,7 @@ function buildServerEnv(values: CompleteValues): ServerEnv | undefined {
  */
 export function parseServerEnv(source: EnvSource): ServerEnvResult {
   const values = readPresentValues(source);
-  const missing = SERVER_ENV_VARIABLES.filter(
-    (name) => values[name] === undefined,
-  );
+  const missing = findMissingValues(values);
   const invalid = findInvalidValues(values);
   const env =
     hasEveryValue(values) && invalid.length === 0

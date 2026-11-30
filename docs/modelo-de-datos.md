@@ -352,7 +352,7 @@ Los códigos de 6 dígitos y los enlaces de un solo uso los maneja Supabase Auth
 `faqs`: `id`, `sort_order`, `status` (`publish_status`). `faq_translations`: `question`, `answer`. Página de preguntas frecuentes editable desde el admin (FR-137). El sitio y el panel las ordenan por `sort_order`, `created_at` e `id`. El panel escribe con las funciones `create_faq`, `save_faq`, `set_faq_status` y `move_faq`, que solo corren para un admin. Ellas impiden publicar sin el idioma por defecto (no es una restricción de la tabla; el sitio omite una pregunta sin español). Una sesión no puede borrar preguntas: se retiran.
 
 ### `email_log`
-`id`, `template`, `to_email`, `locale`, `related_entity`, `related_id`, `status` (`email_status`), `provider_id`, `attempts`, `last_error`, `sent_at` (FR-069). W11a le suma los datos de la plantilla (para reintentar; se borran a los 90 días), la llave que evita envíos duplicados, cuándo toca el siguiente intento y los estados de entrega que reporta Resend.
+`id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. W11a le suma después cuándo toca el siguiente intento y los estados de entrega que reporta Resend.
 
 ### Conversación de un mensaje (W11a)
 

@@ -7,6 +7,8 @@ import type { AppEnvironment } from "~/lib/env.server";
 // llave real; no abren nada.
 const NON_TEST_TURNSTILE_SITE_KEY = "0x4AAAAAAA-llave-de-sitio-de-mentira";
 const NON_TEST_TURNSTILE_SECRET_KEY = "0x4AAAAAAA-llave-secreta-de-mentira";
+// Obligatoria en esos mismos entornos.
+const FAKE_RESEND_API_KEY = "re_llave-de-resend-de-mentira";
 
 const ENVIRONMENTS_WITH_REAL_KEYS: readonly AppEnvironment[] = [
   "staging",
@@ -22,5 +24,6 @@ export function stubAppEnv(appEnv: AppEnvironment): void {
   if (ENVIRONMENTS_WITH_REAL_KEYS.includes(appEnv)) {
     vi.stubEnv("TURNSTILE_SITE_KEY", NON_TEST_TURNSTILE_SITE_KEY);
     vi.stubEnv("TURNSTILE_SECRET_KEY", NON_TEST_TURNSTILE_SECRET_KEY);
+    vi.stubEnv("RESEND_API_KEY", FAKE_RESEND_API_KEY);
   }
 }

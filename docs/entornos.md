@@ -2,7 +2,7 @@
 
 Qué entornos tiene volleytip.com, qué variables necesita cada uno, dónde se obtiene cada valor y dónde se pone. Este documento solo lleva **nombres**. Ningún valor real (llaves, contraseñas, URLs de proyecto) se escribe aquí ni en ningún otro archivo del repo.
 
-Lo abrió el ticket #23. Lo completan #29 (secretos del workflow de migraciones), #31 (Railway), #34 (Turnstile y protección de formularios), #36 (imágenes) y #152 (Bunny Stream).
+Lo abrió el ticket #23. Lo completan #29 (secretos del workflow de migraciones), #31 (Railway), #34 (Turnstile y protección de formularios), #36 (imágenes), #152 (Bunny Stream) y #163 (correos con Resend).
 
 ## Entornos
 
@@ -45,7 +45,7 @@ Ninguna llave se comparte entre staging y producción. `.env.example` lista los 
 
 ### Cómo se validan
 
-`src/lib/env.server.ts` valida todas las variables cuando el servidor carga. Si falta alguna, está vacía o `APP_ENV` no es uno de los cuatro valores, el servidor no arranca y el mensaje nombra cada variable con problema. Nunca imprime un valor.
+`src/lib/env.server.ts` valida todas las variables cuando el servidor carga. Si falta alguna, está vacía o `APP_ENV` no es uno de los cuatro valores, el servidor no arranca y el mensaje nombra cada variable con problema. Nunca imprime un valor. `RESEND_API_KEY` solo se exige en `staging` y `production` (ver "Correos (Resend)").
 
 - **En local:** `npm run dev` lee `.env.local`. Sin ese archivo, el servidor de desarrollo falla al arrancar. Se crea copiando `.env.example` y llenando los valores de la base local (`npm run db:start` y luego `npx supabase status`).
 - **En pruebas:** Vitest y el servidor que levanta Playwright reciben `APP_ENV=test` desde `tests/support/test-env.ts`. No dependen del `.env.local` de nadie.
@@ -142,11 +142,12 @@ Se ponen en la pestaña Variables del servicio. Ninguna llave ni secreto se repi
 | `BUNNY_STREAM_LIBRARY_ID`   | De la librería de pruebas       | De la librería real                           |
 | `BUNNY_STREAM_API_KEY`      | De la librería de pruebas       | De la librería real                           |
 | `BUNNY_STREAM_CDN_HOST`     | De la librería de pruebas       | De la librería real                           |
+| `RESEND_API_KEY`            | Llave de envío de staging       | Llave de envío de producción                  |
 
-De dónde sale cada valor está arriba, en "Variables de la aplicación", y abajo, en "Protección de formularios", "Imágenes", "Videos (Bunny Stream)" y "Dirección pública del sitio".
+De dónde sale cada valor está arriba, en "Variables de la aplicación", y abajo, en "Protección de formularios", "Imágenes", "Videos (Bunny Stream)", "Correos (Resend)" y "Dirección pública del sitio".
 
 - **`SUPABASE_SERVICE_ROLE_KEY` va sellada** (menú de la variable, Seal). Sellada no se puede leer desde el panel ni desde la API de Railway; el servidor la recibe igual. No se puede quitar el sello: para cambiarla se reemplaza el valor. El original sigue en el gestor de contraseñas.
-- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET` y `BUNNY_STREAM_API_KEY` también van selladas.**
+- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET`, `BUNNY_STREAM_API_KEY` y `RESEND_API_KEY` también van selladas.**
 - **`PORT` no se pone.** Railway la define sola y `npm run start` la lee.
 - **Si falta una variable, el servidor no arranca.** El despliegue falla y el registro nombra la variable, sin imprimir ningún valor.
 
@@ -472,6 +473,29 @@ En cada librería, en su sección de seguridad, "Allowed domains" lleva:
 En las dos, el acceso directo a archivos queda sin bloquear, porque las miniaturas se pintan con `<img>`.
 
 Con `APP_ENV=test` el servidor usa el simulado (`src/testing/fake-bunny-stream.server.ts`) y ninguna petición sale hacia Bunny.
+
+## Correos (Resend)
+
+Los correos propios del sitio salen por Resend desde `VolleyTip <team@volleytip.com>` (#163). El código está en `src/lib/email/`; la única función para enviar es `sendEmail`.
+
+| Variable         | Qué es                                                 | Dónde se obtiene                                                 |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| `RESEND_API_KEY` | Llave de API con permiso solo de envío. **Es secreta** | Resend, API Keys, "Create API Key", Permission: "Sending access" |
+
+Los nombres de los menús pueden cambiar un poco entre versiones del panel.
+
+| Entorno    | Cómo envía               | Dónde se pone `RESEND_API_KEY`                                     |
+| ---------- | ------------------------ | ------------------------------------------------------------------ |
+| Local      | No llama a Resend        | No hace falta. El ticket la admite en `.env.local`, pero no se usa |
+| Pruebas    | No llama a Resend        | Ninguna                                                            |
+| Staging    | Por Resend, con su llave | Variables del servicio `staging` en Railway, sellada               |
+| Producción | Por Resend, con su llave | Variables del servicio `production` en Railway, sellada            |
+
+- **Una llave por entorno,** distinta de la que usa el SMTP de Supabase Auth (ver "El correo para entrar"). Así se puede revocar una sin tumbar lo demás. Cada una se guarda en el gestor de contraseñas.
+- **El dominio `volleytip.com` tiene que estar verificado** en Resend. Sin eso Resend rechaza el envío con un 403.
+- **Sin la llave, el servidor de `staging` o `production` no arranca** y el registro nombra la variable. Hay que ponerla antes de desplegar.
+- **En `local` y `test`** la fila queda en `email_log` como "enviado" con un identificador que empieza por `log-`. El contenido queda en la memoria del proceso: las pruebas lo leen con `readLoggedEmails`.
+- **Cada intento queda en `email_log`.** Solo un admin la lee. Si Resend rechaza el correo o no responde en 5 segundos, la fila queda como `failed` con el error.
 
 ## Dirección pública del sitio
 

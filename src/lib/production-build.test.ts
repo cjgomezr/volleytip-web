@@ -72,6 +72,7 @@ const SENTINEL_ENV = {
   BUNNY_STREAM_LIBRARY_ID: "133742",
   BUNNY_STREAM_API_KEY: "centinela-llave-de-bunny-stream-6c0a95",
   BUNNY_STREAM_CDN_HOST: "videos-de-prueba.b-cdn.net",
+  RESEND_API_KEY: "centinela-llave-de-resend-8b27d4",
 } as const;
 const SECRET_SENTINELS = [
   SENTINEL_ENV.SUPABASE_URL,
@@ -80,6 +81,7 @@ const SECRET_SENTINELS = [
   SENTINEL_ENV.TURNSTILE_SECRET_KEY,
   SENTINEL_ENV.FORM_PROTECTION_SECRET,
   SENTINEL_ENV.BUNNY_STREAM_API_KEY,
+  SENTINEL_ENV.RESEND_API_KEY,
 ];
 
 interface ClientAsset {
@@ -489,6 +491,17 @@ describe("arranque del servidor", () => {
     for (const name of SERVER_ENV_NAMES) {
       expect(stderr).toContain(name);
     }
+  });
+
+  it("en producción no arranca sin la llave de Resend y la nombra", () => {
+    const { exitCode, stderr } = loadServerBundle({
+      ...SENTINEL_ENV,
+      RESEND_API_KEY: "",
+    });
+
+    expect(exitCode).not.toBe(0);
+    expect(stderr).toContain("Falta RESEND_API_KEY");
+    expect(stderr).not.toContain("centinela");
   });
 
   it("no arranca con una variable inválida y no imprime ningún valor", () => {
