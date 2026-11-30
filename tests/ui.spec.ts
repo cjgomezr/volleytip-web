@@ -2190,3 +2190,44 @@ for (const language of CONTACT_PAGE_LANGUAGES) {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Página de un tip (#159). Los estados se ven en /dev/tip, que no toca la
+// base; axe, el reproductor y el recorrido, con tips sembrados, los cubren las
+// pruebas de tests/support/tip-page-suite.ts.
+// ---------------------------------------------------------------------------
+
+const TIP_PAGE_STATES = [
+  "vertical",
+  "horizontal",
+  "sin-textos",
+  "primero",
+  "ultimo",
+] as const;
+
+for (const language of CONTACT_PAGE_LANGUAGES) {
+  for (const state of TIP_PAGE_STATES) {
+    for (const vp of viewports) {
+      test.describe(`tip ${language.name} ${state} @ ${vp.name}`, () => {
+        test.use({ viewport: { width: vp.width, height: vp.height } });
+
+        test("coincide con la línea base aprobada", async ({ page }) => {
+          await page.goto(
+            `${APP_URL}${language.prefix}/dev/tip?estado=${state}`,
+          );
+          await waitForSettledPage(page);
+          await waitForImages(page);
+          const name = `tip-${language.name}-${state}-${vp.name}.png`;
+          await createMissingLocalBaseline(name, () =>
+            page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+          );
+          await expect(page).toHaveScreenshot(name, {
+            ...SCREENSHOT_OPTIONS,
+            fullPage: true,
+            maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+          });
+        });
+      });
+    }
+  }
+}

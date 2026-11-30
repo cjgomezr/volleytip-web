@@ -23,6 +23,8 @@ export interface TipSeed {
   readonly fundamental?: Enums["tip_fundamental"] | null;
   readonly level?: Enums["tip_level"] | null;
   readonly isFeatured?: boolean;
+  readonly orientation?: Enums["tip_orientation"];
+  readonly promo?: "app" | "social" | null;
   readonly bunnyVideoId?: string | null;
   readonly translations?: Partial<Record<Language, TipTextSeed>>;
 }
@@ -74,6 +76,8 @@ export function createTipRows(database: Database, slugPrefix: string): TipRows {
       fundamental = "serve",
       level = "basic",
       isFeatured = false,
+      orientation = "vertical",
+      promo = null,
       bunnyVideoId = randomUUID(),
       translations = { es: { title: "Saque flotado" } },
     } = seed;
@@ -82,11 +86,12 @@ export function createTipRows(database: Database, slugPrefix: string): TipRows {
       await database<{ id: string }[]>`
         insert into public.tips (
           slug, bunny_video_id, orientation, duration_seconds, thumbnail_url,
-          fundamental, level, is_featured, status, published_at
+          fundamental, level, is_featured, status, published_at, promo
         ) values (
-          ${slug}, ${bunnyVideoId}, 'vertical', 42,
+          ${slug}, ${bunnyVideoId}, ${orientation}, 42,
           'https://miniaturas.prueba.volleytip.test/uno.jpg',
-          ${fundamental}, ${level}, ${isFeatured}, ${status}, ${publishedAt}
+          ${fundamental}, ${level}, ${isFeatured}, ${status}, ${publishedAt},
+          ${promo === null ? null : database.json({ type: promo })}
         ) returning id
       `,
       "tips",
