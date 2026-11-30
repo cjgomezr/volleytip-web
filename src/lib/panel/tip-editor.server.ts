@@ -179,16 +179,29 @@ async function readSubmission(
   });
 }
 
-// Con todo revisado, escribe. Publicar le pregunta antes a Bunny por el
-// video, también si hay otras faltas: se marcan todas de una vez.
+// Mover un publicado a una fecha futura lo vuelve a programar.
+function isRescheduled(
+  tip: TipRecord,
+  { publishedAt }: TipSubmission,
+): boolean {
+  return (
+    tip.status === "published" &&
+    publishedAt !== null &&
+    publishedAt !== tip.published_at &&
+    Date.parse(publishedAt) > Date.now()
+  );
+}
+
+// Con todo revisado, escribe. Publicar y reprogramar le preguntan antes a
+// Bunny por el video, también si hay otras faltas: se marcan todas de una vez.
 async function applySubmission(
   client: TypedSupabaseClient,
   tip: TipRecord,
   { submission, intent }: { submission: TipSubmission; intent: TipIntent },
 ): Promise<Result> {
   const { values } = submission;
-  const check =
-    intent === "publish" ? await checkVideoForPublish(tip) : undefined;
+  const needsVideo = intent === "publish" || isRescheduled(tip, submission);
+  const check = needsVideo ? await checkVideoForPublish(tip) : undefined;
   const videoErrors: FieldErrorMap =
     check && "error" in check ? { [TIP_VIDEO_FIELD]: check.error } : {};
   const fieldErrors = { ...submission.fieldErrors, ...videoErrors };

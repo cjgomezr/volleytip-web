@@ -61,10 +61,11 @@ function useFocusFirstError(
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (rejected === undefined) return;
-    container.current
-      ?.querySelector<HTMLElement>(
-        '[aria-invalid="true"], [data-invalid="true"]',
-      )
+    const invalid = container.current?.querySelectorAll<HTMLElement>(
+      '[aria-invalid="true"], [data-invalid="true"]',
+    );
+    Array.from(invalid ?? [])
+      .find((element) => element.closest("[hidden]") === null)
       ?.focus();
   }, [rejected]);
   return container;
@@ -82,6 +83,7 @@ interface TipFormState {
 
 function useTipForm(
   initialOutcome: TipEditorOutcome | undefined,
+  onSend: () => void,
 ): TipFormState {
   const fetcher = usePanelFetcher<TipSaveOutcome>(
     pickSaveOutcome(initialOutcome),
@@ -98,6 +100,7 @@ function useTipForm(
     const { submitter } = event.nativeEvent as SubmitEvent;
     setIntent(submitter?.hasAttribute("formaction") ? "publish" : "save");
     setIsEdited(false);
+    onSend();
   }
   return {
     fetcher,
@@ -110,14 +113,22 @@ function useTipForm(
   };
 }
 
+type TipFormProps = TipEditorScreenProps & {
+  /** Se usó otro botón después: lo que dijo el último guardado ya no vale. */
+  readonly isSuperseded: boolean;
+  readonly onSend: () => void;
+};
+
 function TipForm({
   initialOutcome,
+  isSuperseded,
+  onSend,
   ...view
-}: TipEditorScreenProps): ReactElement {
+}: TipFormProps): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
   const errorText = useErrorText();
-  const form = useTipForm(initialOutcome);
+  const form = useTipForm(initialOutcome, onSend);
   const { fetcher, rejected } = form;
   const container = useFocusFirstError(rejected);
   const { tipId } = view;
@@ -149,9 +160,9 @@ function TipForm({
           state={view.state}
           publishPath={publishPath}
           sending={form.sending}
-          outcome={fetcher.outcome}
+          outcome={isSuperseded ? undefined : fetcher.outcome}
           isEdited={form.isEdited}
-          isUnsent={fetcher.isUnsent}
+          isUnsent={!isSuperseded && fetcher.isUnsent}
         />
       </fetcher.Form>
       {/* React Router solo descubre las rutas de los enlaces y de los
@@ -172,6 +183,8 @@ export function TipEditorScreen(props: TipEditorScreenProps): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
   const title = props.texts.es?.title || null;
+  // El editor tiene dos envíos aparte: solo habla el último que se usó.
+  const [lastSent, setLastSent] = useState<"form" | "status" | null>(null);
   return (
     <div className="flex max-w-[900px] flex-col gap-3">
       <div>
@@ -188,8 +201,16 @@ export function TipEditorScreen(props: TipEditorScreenProps): ReactElement {
           {translate("panel.tips.back")}
         </Link>
       </div>
-      <TipStatusCard {...props} />
-      <TipForm {...props} />
+      <TipStatusCard
+        {...props}
+        isSuperseded={lastSent === "form"}
+        onSend={() => setLastSent("status")}
+      />
+      <TipForm
+        {...props}
+        isSuperseded={lastSent === "status"}
+        onSend={() => setLastSent("form")}
+      />
     </div>
   );
 }

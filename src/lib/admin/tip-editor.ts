@@ -153,7 +153,7 @@ export type TipSaveOutcome =
 /** Cómo terminaron los botones de retirar y destacar. */
 export interface TipStatusOutcome {
   readonly status:
-    "retired" | "featured" | "unfeatured" | "unchanged" | "refused";
+    "retired" | "featured" | "unfeatured" | "untouched" | "refused";
 }
 
 export type TipEditorOutcome = TipSaveOutcome | TipStatusOutcome;

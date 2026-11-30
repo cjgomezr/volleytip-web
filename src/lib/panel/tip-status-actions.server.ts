@@ -17,7 +17,7 @@ const MISSING_TIP_CODE = "P0002";
 type RetireResult = SaveOutcome<TipStatusOutcome, "state">;
 type FeatureResult = SaveOutcome<TipStatusOutcome, "featured_tip_id">;
 
-const UNCHANGED = { result: { status: "unchanged" }, change: null } as const;
+const UNTOUCHED = { result: { status: "untouched" }, change: null } as const;
 
 function failNotFound(): never {
   throw data(null, { status: NOT_FOUND_STATUS });
@@ -39,9 +39,9 @@ function failChange(tipId: string, error: { message: string }): never {
 async function answerUntouched(
   client: TypedSupabaseClient,
   tipId: string,
-): Promise<typeof UNCHANGED> {
+): Promise<typeof UNTOUCHED> {
   if ((await readTipRecord(client, tipId)) === null) failNotFound();
-  return UNCHANGED;
+  return UNTOUCHED;
 }
 
 /** Retira un publicado o un programado. */
@@ -99,7 +99,7 @@ async function feature(
   }
   // Los tipos generados no lo dicen, pero sin destacado anterior llega nulo.
   const previousId: string | null = previous;
-  if (previousId === tipId) return UNCHANGED;
+  if (previousId === tipId) return UNTOUCHED;
   return describeFeatured(tipId, "featured", [previousId, tipId]);
 }
 

@@ -12,7 +12,12 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { connectToLocalDatabase, type Database } from "../src/testing/database";
-import { createTipRows, type TipRows } from "../src/testing/tip-rows";
+import { FAKE_BUNNY_VIDEOS } from "../src/testing/fake-bunny-stream.server";
+import {
+  createTipRows,
+  daysFromNow,
+  type TipRows,
+} from "../src/testing/tip-rows";
 import { waitForSettledPage } from "./support/page-ready";
 import { expect, test } from "./support/panel-session";
 
@@ -286,6 +291,25 @@ test.describe("editor de tips: sin conexión", () => {
     await database.end();
   });
 
+  // Programado: ofrece "Retirar" sin salir en el listado público.
+  test('"Retirar" sin conexión avisa y deja el tip como estaba', async ({
+    page,
+    context,
+    signInToPanel,
+  }) => {
+    const tip = await tips.insert({ publishedAt: daysFromNow(30) });
+    await signInToPanel({ role: "admin" });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await context.setOffline(true);
+
+    await page.getByRole("button", { name: "Retirar" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
+    await expect(page.locator('[data-tip-state="scheduled"]')).toBeVisible();
+  });
+
   for (const button of ["Guardar borrador", "Publicar", "Destacar este tip"]) {
     test(`"${button}" sin conexión conserva lo escrito`, async ({
       page,
@@ -309,4 +333,140 @@ test.describe("editor de tips: sin conexión", () => {
       await expect(page).toHaveURL(`/admin/tips/${tip.id}`);
     });
   }
+});
+
+test.describe("editor de tips: envíos seguidos sin recargar", () => {
+  const PREFIX = "prueba-editor-seguidos";
+  let database: Database;
+  let tips: TipRows;
+
+  test.beforeAll(() => {
+    database = connectToLocalDatabase();
+    tips = createTipRows(database, PREFIX);
+  });
+
+  test.afterAll(async () => {
+    await tips.removeAll();
+    await database.end();
+  });
+
+  async function openDraft(
+    page: Page,
+    keys: readonly string[] = [],
+  ): Promise<string> {
+    const tip = await tips.insert({
+      status: "draft",
+      publishedAt: null,
+      translations: { es: { title: "Saque", keys } },
+    });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    return tip.id;
+  }
+
+  async function saveDraft(page: Page): Promise<void> {
+    const answer = page.waitForResponse(
+      (response) => response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await answer;
+    await page.waitForLoadState("networkidle");
+  }
+
+  async function expectKeys(
+    page: Page,
+    tipId: string,
+    keys: readonly [string, string, string],
+  ): Promise<void> {
+    for (const [index, key] of keys.entries()) {
+      await expect(page.getByLabel(`Clave ${index + 1} (Español)`)).toHaveValue(
+        key,
+      );
+    }
+    await expect
+      .poll(async () => {
+        const [row] = await database<{ keys: string[] }[]>`
+          select keys from public.tip_translations
+          where tip_id = ${tipId} and locale = 'es'
+        `;
+        return row?.keys;
+      })
+      .toEqual(keys.filter((key) => key !== ""));
+  }
+
+  test("una sola clave escrita en el segundo campo no se duplica", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page);
+    await page.getByLabel("Clave 2 (Español)").fill("Mano firme");
+
+    await saveDraft(page);
+    await expectKeys(page, tipId, ["Mano firme", "", ""]);
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Mano firme", "", ""]);
+  });
+
+  test("borrar la primera clave no pierde las otras", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    const tipId = await openDraft(page, ["Uno", "Dos", "Tres"]);
+    await page.getByLabel("Clave 1 (Español)").fill("");
+
+    await saveDraft(page);
+    await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+    await saveDraft(page);
+
+    await expectKeys(page, tipId, ["Dos", "Tres", ""]);
+  });
+
+  test("el aviso de un envío se quita cuando se hace otro", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await openDraft(page);
+    await page.getByLabel("Clave 1 (Español)").fill("Uno");
+    await saveDraft(page);
+    await expect(page.getByText("Cambios guardados.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Destacar este tip" }).click();
+
+    await expect(page.getByText(/Ahora es el tip destacado/)).toBeVisible();
+    await expect(page.getByText("Cambios guardados.")).toHaveCount(0);
+
+    await saveDraft(page);
+
+    await expect(page.getByText(/Ahora es el tip destacado/)).toHaveCount(0);
+  });
+
+  test("el foco va al error de la pestaña a la vista", async ({
+    page,
+    signInToPanel,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    // Con video listo: el primer error está en los textos.
+    const video = FAKE_BUNNY_VIDEOS[0]?.id ?? "";
+    const tip = await tips.insert({
+      status: "draft",
+      publishedAt: null,
+      bunnyVideoId: video,
+    });
+    await page.goto(`/admin/tips/${tip.id}`);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("Título (Español)").fill("");
+    await page.getByRole("tab", { name: /English/ }).click();
+    const english = page.getByLabel("Título (English)");
+    await english.fill("a".repeat(121));
+
+    await page.getByRole("button", { name: "Publicar", exact: true }).click();
+
+    await expect(english).toBeFocused();
+  });
 });

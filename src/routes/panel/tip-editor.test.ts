@@ -741,6 +741,48 @@ describe("editor de tips: programar", () => {
   });
 });
 
+describe("editor de tips: reprogramar", () => {
+  it.each([
+    ["procesando", videoWithStatus("processing"), "videoProcessing"],
+    ["borrado en Bunny", MISSING_ID, "videoGone"],
+  ])(
+    "mover un publicado a una fecha futura con el video %s se rechaza",
+    async (_case, videoId, error) => {
+      const api = setUp({ ...PUBLISHED, bunny_video_id: videoId });
+
+      const answer = await save({ publishAt: "2099-03-01T10:00" });
+
+      expect(answer.body.fieldErrors).toEqual({ video: error });
+      expect(writes(api)).toBe(0);
+    },
+  );
+
+  it("con el video listo lo reprograma", async () => {
+    const api = setUp(PUBLISHED);
+
+    const answer = await save({ publishAt: "2099-03-01T10:00" });
+
+    expect(answer.body.status).toBe("saved");
+    expect(savedArgs(api).p_published_at).toBe("2099-03-01T15:00:00.000Z");
+  });
+
+  it("un programado se guarda sin tocar la fecha aunque Bunny no responda", async () => {
+    bunny.isDown = true;
+    setUp({
+      status: "published",
+      published_at: FUTURE,
+      first_published_at: FUTURE,
+    });
+
+    const answer = await save({
+      publishAt: "2099-03-01T10:00",
+      "title.es": "Otro",
+    });
+
+    expect(answer.body.status).toBe("saved");
+  });
+});
+
 describe("editor de tips: retirar", () => {
   it("retira un publicado en una sola escritura", async () => {
     const api = setUp(PUBLISHED);
@@ -759,7 +801,7 @@ describe("editor de tips: retirar", () => {
 
     const answer = await retire();
 
-    expect(answer.body.status).toBe("unchanged");
+    expect(answer.body.status).toBe("untouched");
     expect(api.auditRows).toEqual([]);
   });
 
@@ -814,7 +856,7 @@ describe("editor de tips: destacado", () => {
   it("de uno que ya lo era no cambia nada", async () => {
     const api = setUp({}, { previousFeaturedId: TIP_ID });
 
-    expect((await feature("true")).body.status).toBe("unchanged");
+    expect((await feature("true")).body.status).toBe("untouched");
     expect(api.auditRows).toEqual([]);
   });
 
@@ -832,7 +874,7 @@ describe("editor de tips: destacado", () => {
   it("quitárselo a uno que no lo tiene no cambia nada", async () => {
     const api = setUp();
 
-    expect((await feature("false")).body.status).toBe("unchanged");
+    expect((await feature("false")).body.status).toBe("untouched");
     expect(api.auditRows).toEqual([]);
   });
 

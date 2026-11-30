@@ -15,6 +15,7 @@ import { TextAreaField } from "../../text-area-field";
 import { TextField } from "../../text-field";
 import { LanguageTabs } from "../language-tabs";
 import { useFieldState, type TipRejection } from "./tip-field-values";
+import { useStoredKeys } from "./use-stored-keys";
 
 const PARAGRAPH_ROWS = 4;
 
@@ -33,8 +34,9 @@ function LanguageFields({
 }): ReactElement {
   const translate = useTranslate();
   const fieldState = useFieldState(rejected);
+  const keys = useStoredKeys(code, texts[code]);
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={keys} className="flex flex-col gap-4">
       {TIP_TEXT_PARTS.map((part) => {
         const field = tipTextField(part, code);
         const maxLength = TIP_TEXT_LIMITS[part];

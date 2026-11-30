@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import {
   FEATURED_FIELD,
@@ -33,7 +33,7 @@ const NOTICE_KEYS = {
   retired: "panel.tips.editor.notice.retired",
   featured: "panel.tips.editor.notice.featured",
   unfeatured: "panel.tips.editor.notice.unfeatured",
-  unchanged: "panel.siteTexts.unchanged",
+  untouched: "panel.siteTexts.unchanged",
   refused: "panel.tips.editor.notice.refused",
 } as const satisfies Record<TipStatusOutcome["status"], MessageKey>;
 
@@ -46,6 +46,7 @@ function pickStatusOutcome(
     case "retired":
     case "featured":
     case "unfeatured":
+    case "untouched":
     case "refused":
       return { status: outcome.status };
     default:
@@ -60,6 +61,9 @@ interface StatusButtonProps {
   readonly label: string;
   /** Lo que envía el botón de destacar. */
   readonly featured?: "true" | "false";
+  /** Este botón es el del envío en curso. */
+  readonly isBusy: boolean;
+  readonly onSend: () => void;
 }
 
 function StatusButton({
@@ -68,7 +72,10 @@ function StatusButton({
   tipId,
   label,
   featured,
+  isBusy,
+  onSend,
 }: StatusButtonProps): ReactElement {
+  const translate = useTranslate();
   const language = useLanguage();
   return (
     <fetcher.Form
@@ -77,12 +84,20 @@ function StatusButton({
       // Un envío nuevo cancelaría el que está en curso.
       onSubmit={(event) => {
         if (fetcher.isSending) event.preventDefault();
+        else onSend();
       }}
     >
       {featured === undefined ? null : (
         <input type="hidden" name={FEATURED_FIELD} value={featured} />
       )}
-      <Button type="submit" variant="secondary" zone="light">
+      <Button
+        type="submit"
+        variant="secondary"
+        zone="light"
+        submittingLabel={
+          isBusy ? translate("panel.siteTexts.saving") : undefined
+        }
+      >
         {label}
       </Button>
     </fetcher.Form>
@@ -119,12 +134,93 @@ function StateSummary({
   );
 }
 
+type StatusButtonsProps = Pick<
+  TipEditorView,
+  "tipId" | "state" | "isFeatured"
+> & {
+  readonly fetcher: PanelFetcher<TipStatusOutcome>;
+  readonly onSend: () => void;
+};
+
+function StatusButtons({
+  fetcher,
+  tipId,
+  state,
+  isFeatured,
+  onSend,
+}: StatusButtonsProps): ReactElement {
+  const translate = useTranslate();
+  const [sent, setSent] = useState<PanelPageId | null>(null);
+  const shared = (page: PanelPageId): Omit<StatusButtonProps, "label"> => ({
+    fetcher,
+    tipId,
+    page,
+    isBusy: fetcher.isSending && sent === page,
+    onSend: () => {
+      setSent(page);
+      onSend();
+    },
+  });
+  return (
+    <div className="flex flex-wrap gap-2">
+      {state === "published" || state === "scheduled" ? (
+        <StatusButton
+          {...shared("adminTipRetire")}
+          label={translate("panel.tips.editor.retire")}
+        />
+      ) : null}
+      <StatusButton
+        {...shared("adminTipFeature")}
+        featured={isFeatured ? "false" : "true"}
+        label={translate(
+          isFeatured
+            ? "panel.tips.editor.unfeature"
+            : "panel.tips.editor.feature",
+        )}
+      />
+    </div>
+  );
+}
+
+// Sin hueco propio mientras no haya nada que decir. La región existe siempre:
+// un lector de pantalla solo anuncia lo que cambia dentro de una región que ya
+// estaba en la página.
+function StatusNotice({
+  outcome,
+  isUnsent,
+}: {
+  readonly outcome: TipStatusOutcome | undefined;
+  readonly isUnsent: boolean;
+}): ReactElement {
+  const translate = useTranslate();
+  return (
+    <>
+      {isUnsent ? (
+        <div className="mt-3">
+          <UnsentNotice />
+        </div>
+      ) : null}
+      <div role="status">
+        {outcome === undefined ? null : (
+          <p className="mt-3 mb-0 text-[15px] leading-[1.5] font-bold">
+            {translate(NOTICE_KEYS[outcome.status])}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 type TipStatusCardProps = Pick<
   TipEditorView,
   "tipId" | "state" | "isFeatured" | "scheduledFor"
 > & {
   /** La respuesta de un envío sin JavaScript. */
   readonly initialOutcome?: TipEditorOutcome;
+  /** Se envió el formulario después: lo que dijeron estos botones ya no
+   * vale. */
+  readonly isSuperseded: boolean;
+  readonly onSend: () => void;
 };
 
 /** En qué estado está el tip, con los botones de retirar y destacar. No hay
@@ -132,52 +228,31 @@ type TipStatusCardProps = Pick<
 export function TipStatusCard({
   tipId,
   initialOutcome,
+  isSuperseded,
+  onSend,
   ...summary
 }: TipStatusCardProps): ReactElement {
-  const translate = useTranslate();
   const fetcher = usePanelFetcher<TipStatusOutcome>(
     pickStatusOutcome(initialOutcome),
   );
   usePreloadSubmission("adminTipRetire");
   usePreloadSubmission("adminTipFeature");
-  const { state, isFeatured } = summary;
-  const outcome = fetcher.isSending ? undefined : fetcher.outcome;
-  const shared = { fetcher, tipId };
+  const isSilent = isSuperseded || fetcher.isSending;
   return (
-    <div
-      data-tip-status
-      className={`flex flex-col items-start gap-3 ${CARD_STYLES}`}
-    >
-      <StateSummary {...summary} />
-      <div className="flex flex-wrap gap-2">
-        {state === "published" || state === "scheduled" ? (
-          <StatusButton
-            {...shared}
-            page="adminTipRetire"
-            label={translate("panel.tips.editor.retire")}
-          />
-        ) : null}
-        <StatusButton
-          {...shared}
-          page="adminTipFeature"
-          featured={isFeatured ? "false" : "true"}
-          label={translate(
-            isFeatured
-              ? "panel.tips.editor.unfeature"
-              : "panel.tips.editor.feature",
-          )}
-        />
+    <div data-tip-status className={`flex flex-col items-start ${CARD_STYLES}`}>
+      <div className="mb-3 flex flex-col items-start gap-3">
+        <StateSummary {...summary} />
       </div>
-      {fetcher.isUnsent ? <UnsentNotice /> : null}
-      {/* La región existe siempre: un lector de pantalla solo anuncia lo que
-          cambia dentro de una región que ya estaba en la página. */}
-      <div role="status">
-        {outcome === undefined ? null : (
-          <p className="m-0 text-[15px] leading-[1.5] font-bold">
-            {translate(NOTICE_KEYS[outcome.status])}
-          </p>
-        )}
-      </div>
+      <StatusButtons
+        {...summary}
+        tipId={tipId}
+        fetcher={fetcher}
+        onSend={onSend}
+      />
+      <StatusNotice
+        outcome={isSilent ? undefined : fetcher.outcome}
+        isUnsent={!isSuperseded && fetcher.isUnsent}
+      />
     </div>
   );
 }

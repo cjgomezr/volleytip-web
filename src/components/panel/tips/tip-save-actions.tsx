@@ -72,7 +72,7 @@ function SaveButtons({
   const isLive = state === "published" || state === "scheduled";
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col items-start gap-3 min-[390px]:flex-row min-[390px]:flex-wrap min-[390px]:items-center">
       {/* Va primero: es el que responde a la tecla Enter. */}
       <Button
         type="submit"

@@ -278,7 +278,8 @@ horizontal, with status, duration and orientation), texts in language tabs, and
 classification and publishing (skill and level side by side from 640px). The
 address field turns `line-light` and read-only after the first publication. On a
 draft or retired tip "Publish" is the primary button and saving is secondary; on
-a published or scheduled one "Save changes" is primary. A publish rejection marks
+a published or scheduled one "Save changes" is primary; under 390px the two
+buttons stack. A publish rejection marks
 each field and gives the video card a 2px `brand-red-deep` border.
 
 **Language tabs** (the FAQ editor). Pills of at least 44px with the language

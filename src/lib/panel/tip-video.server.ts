@@ -1,5 +1,8 @@
-import type { TipVideoDetails, TipVideoView } from "../admin/tip-editor";
-import type { TipFieldError } from "../admin/tip-editor";
+import type {
+  TipFieldError,
+  TipVideoDetails,
+  TipVideoView,
+} from "../admin/tip-editor";
 import { openBunnyStream } from "../bunny/open-bunny-stream.server";
 import type { BunnyVideo, VideoLookup } from "../bunny/stream";
 import { serverEnv } from "../env.server";
@@ -64,7 +67,7 @@ export type VerifiedVideo = {
 export type VideoCheck =
   { readonly video: VerifiedVideo } | { readonly error: TipFieldError };
 
-/** Solo un video que Bunny confirma como listo deja publicar. */
+/** Solo un video que Bunny confirma como listo deja publicar o programar. */
 export async function checkVideoForPublish({
   bunny_video_id: videoId,
 }: StoredVideo): Promise<VideoCheck> {
