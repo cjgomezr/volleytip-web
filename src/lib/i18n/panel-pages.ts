@@ -104,6 +104,49 @@ export const PANEL_ADMIN_PAGES = [
     },
   },
   {
+    id: "adminReplyTemplates",
+    file: "routes/panel/reply-templates.tsx",
+    path: { es: "admin/plantillas", en: "admin/reply-templates" },
+  },
+  {
+    id: "adminReplyTemplateNew",
+    file: "routes/panel/reply-template-new.tsx",
+    path: { es: "admin/plantillas/nueva", en: "admin/reply-templates/new" },
+  },
+  {
+    id: "adminReplyTemplate",
+    file: "routes/panel/reply-template-edit.tsx",
+    path: {
+      es: "admin/plantillas/:templateId",
+      en: "admin/reply-templates/:templateId",
+    },
+  },
+  // Cada botón de la lista envía a la suya: una ruta, una acción.
+  {
+    id: "adminReplyTemplateMove",
+    file: "routes/panel/reply-template-move.tsx",
+    path: {
+      es: "admin/plantillas/:templateId/mover",
+      en: "admin/reply-templates/:templateId/move",
+    },
+  },
+  {
+    id: "adminReplyTemplateActivate",
+    file: "routes/panel/reply-template-activate.tsx",
+    path: {
+      es: "admin/plantillas/:templateId/activar",
+      en: "admin/reply-templates/:templateId/activate",
+    },
+  },
+  {
+    id: "adminReplyTemplateDeactivate",
+    file: "routes/panel/reply-template-deactivate.tsx",
+    path: {
+      es: "admin/plantillas/:templateId/desactivar",
+      en: "admin/reply-templates/:templateId/deactivate",
+    },
+  },
+  {
     id: "adminSiteTexts",
     file: "routes/panel/site-texts.tsx",
     path: { es: "admin/textos", en: "admin/site-texts" },

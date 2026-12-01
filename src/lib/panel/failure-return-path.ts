@@ -21,6 +21,9 @@ const SCREEN_OF_SUBMISSION: Partial<Record<PanelPageId, PanelPageId>> = {
   adminFaqPublish: "adminFaqs",
   adminFaqRetire: "adminFaqs",
   adminFaqMove: "adminFaqs",
+  adminReplyTemplateMove: "adminReplyTemplates",
+  adminReplyTemplateActivate: "adminReplyTemplates",
+  adminReplyTemplateDeactivate: "adminReplyTemplates",
   adminTeamRole: "adminTeam",
   adminTeamActivate: "adminTeam",
   // El idioma se cambia y la sesión se cierra desde cualquier pantalla.

@@ -44,6 +44,7 @@ describe("módulos del panel", () => {
       "overview",
       "tips",
       "messages",
+      "reply-templates",
       "site-texts",
       "faqs",
       "markets",
@@ -52,9 +53,10 @@ describe("módulos del panel", () => {
       "audit-log",
     ]);
     expect(sidebar[1]?.href).toBe("/admin/tips");
-    expect(sidebar[4]?.href).toBe("/admin/preguntas");
-    expect(sidebar[5]?.href).toBe("/admin/mercados");
-    expect(sidebar[6]?.href).toBe("/admin/ajustes");
+    expect(sidebar[3]?.href).toBe("/admin/plantillas");
+    expect(sidebar[5]?.href).toBe("/admin/preguntas");
+    expect(sidebar[6]?.href).toBe("/admin/mercados");
+    expect(sidebar[7]?.href).toBe("/admin/ajustes");
     expect(sidebar[0]?.href).toBe("/admin");
     expect(navigate(ADMIN_MODULES, { language: "en" }).sidebar[0]?.href).toBe(
       "/en/admin",
@@ -67,6 +69,7 @@ describe("módulos del panel", () => {
     expect(ids(bar)).toEqual(["overview", "messages"]);
     expect(ids(more)).toEqual([
       "tips",
+      "reply-templates",
       "site-texts",
       "faqs",
       "markets",
@@ -140,6 +143,29 @@ describe("módulos del panel", () => {
           expect.objectContaining({
             href,
             labelKey: "panel.module.tips",
+            isCurrent: true,
+          }),
+        );
+      }
+    },
+  );
+
+  it.each([
+    ["es", "/admin/plantillas"],
+    ["en", "/en/admin/reply-templates"],
+  ] as const)(
+    "plantillas de respuesta: módulo: en %s sale en el menú lateral y en Más, y sigue actual en el editor",
+    (language, href) => {
+      const { sidebar, more } = navigate(ADMIN_MODULES, {
+        language,
+        pathname: `${href}/0b7c1f9e`,
+      });
+
+      for (const list of [sidebar, more]) {
+        expect(list).toContainEqual(
+          expect.objectContaining({
+            href,
+            labelKey: "panel.module.replyTemplates",
             isCurrent: true,
           }),
         );

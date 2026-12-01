@@ -344,6 +344,56 @@ export const panelEn = {
   "panel.siteTexts.saved": "Changes saved.",
   "panel.siteTexts.unchanged": "There was nothing to save.",
   // The modules of the sample page (/dev/panel).
+  "panel.module.replyTemplates": "Reply templates",
+  "panel.replyTemplates.new": "New template",
+  "panel.replyTemplates.empty":
+    "There are no templates yet. Create one so you don't type the same text in every reply.",
+  "panel.replyTemplates.createFirst": "Create the first template",
+  "panel.replyTemplates.intro":
+    "Starting texts for answering messages. Each language has its own. Inactive templates are kept but not offered when replying.",
+  "panel.replyTemplates.emptyLanguage": "No templates in this language.",
+  "panel.replyTemplates.status.active": "Active",
+  "panel.replyTemplates.status.inactive": "Inactive",
+  "panel.replyTemplates.edit": "Edit",
+  "panel.replyTemplates.editLabel": "Edit template {number} ({language})",
+  "panel.replyTemplates.up": "Move up",
+  "panel.replyTemplates.upLabel": "Move up template {number} ({language})",
+  "panel.replyTemplates.down": "Move down",
+  "panel.replyTemplates.downLabel": "Move down template {number} ({language})",
+  "panel.replyTemplates.deactivate": "Deactivate",
+  "panel.replyTemplates.deactivateLabel":
+    "Deactivate template {number} ({language})",
+  "panel.replyTemplates.activate": "Activate",
+  "panel.replyTemplates.activateLabel":
+    "Activate template {number} ({language})",
+  "panel.replyTemplates.notice.created": "Template created.",
+  "panel.replyTemplates.notice.activated": "Template activated.",
+  "panel.replyTemplates.notice.deactivated": "Template deactivated.",
+  "panel.replyTemplates.notice.moved":
+    "The template is now in position {number}.",
+  "panel.replyTemplates.notice.unchanged":
+    "Nothing changed: the template was already like that.",
+  "panel.replyTemplates.error.malformed":
+    "The form arrived incomplete. Reload the page and try again.",
+  "panel.replyTemplates.editor.newTitle": "New template",
+  "panel.replyTemplates.editor.editTitle": "Edit template",
+  "panel.replyTemplates.editor.newIntro":
+    "It starts active, at the end of its language. The language can't be changed later.",
+  "panel.replyTemplates.editor.editIntro":
+    "What you save becomes the starting text of this template.",
+  "panel.replyTemplates.editor.language": "Language",
+  "panel.replyTemplates.editor.fixedLanguage": "Language: {language}",
+  "panel.replyTemplates.field.name": "Name",
+  "panel.replyTemplates.field.subject": "Subject",
+  "panel.replyTemplates.field.body": "Body",
+  "panel.replyTemplates.hint.limit": "Up to {max} characters.",
+  "panel.replyTemplates.hint.body":
+    "{placeholder} is replaced with the name of the person who wrote. Plain text only. Up to {max} characters.",
+  "panel.replyTemplates.editor.create": "Create template",
+  "panel.replyTemplates.editor.save": "Save template",
+  "panel.replyTemplates.editor.back": "Back to templates",
+  "panel.replyTemplates.notFound.title": "That template doesn't exist",
+  "panel.replyTemplates.notFound.details": "The address may be mistyped.",
   "panel.module.faqs": "FAQs",
   "panel.faqs.new": "New question",
   "panel.faqs.empty":
