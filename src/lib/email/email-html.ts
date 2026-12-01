@@ -83,7 +83,7 @@ function logoRow(siteOrigin: string): string {
 
 function bandRow({ band, title }: EmailContent): string {
   const { background, text } = BAND_COLORS[band];
-  const style = `margin:0;color:${text};font-family:${EMAIL_FONTS.display};font-size:40px;font-weight:400;line-height:0.95;text-transform:uppercase;`;
+  const style = `margin:0;color:${text};font-family:${EMAIL_FONTS.display};font-size:40px;font-weight:400;line-height:1.15;text-transform:uppercase;`;
   return row(
     background,
     `padding:28px;${WRAP_LONG_WORDS}`,

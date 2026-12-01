@@ -252,6 +252,10 @@ describe("plantilla común: textos largos y de varias líneas", () => {
     expect(html).toContain("table-layout:fixed;");
   });
 
+  it("separa las líneas del título para que las tildes no se monten", () => {
+    expect(render().html).toMatch(/<h1 [^>]*line-height:1.15;/);
+  });
+
   it("conserva los saltos de línea de un párrafo en las dos versiones", () => {
     const { html, text } = render({
       ...WITHOUT_BUTTON,
@@ -270,9 +274,12 @@ describe("plantilla común: dirección del botón", () => {
     "javascript:alert(1)",
     "data:text/html,x",
   ])("rechaza %s", (url) => {
-    expect(() => render({ ...CONTENT, button: { label: "Ver", url } })).toThrow(
-      /botón/,
-    );
+    const attempt = (): EmailBody =>
+      render({ ...CONTENT, button: { label: "Ver", url } });
+
+    expect(attempt).toThrow(/botón/);
+    // El error se guarda en `email_log`: no repite la dirección.
+    expect(attempt).not.toThrow(url);
   });
 
   it("admite http, que es el de la base local", () => {

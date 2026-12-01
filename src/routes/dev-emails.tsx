@@ -91,7 +91,7 @@ function BandLinks({ band }: Pick<DevEmailsData, "band">): ReactElement {
 }
 
 // Antes de medir: más o menos lo que ocupa el correo de ejemplo.
-const INITIAL_FRAME_HEIGHT = 600;
+const INITIAL_FRAME_HEIGHT = 560;
 
 /** El correo en un marco del alto de su contenido, que cambia con el ancho. */
 function EmailFrame({

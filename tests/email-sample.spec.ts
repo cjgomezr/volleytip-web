@@ -124,6 +124,9 @@ test("una palabra larguísima no ensancha el correo a 320px", async ({
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/dev/correos/vista?plantilla=sample&idioma=es");
 
+  // El selector del botón tiene que encontrarlo, o quedaría sin probar.
+  await expect(page.locator("a[style*='999px']")).toHaveCount(1);
+
   // Lo que pondría una plantilla con un nombre o una dirección sin espacios.
   await page.evaluate((long) => {
     for (const element of document.querySelectorAll(
