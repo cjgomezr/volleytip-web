@@ -9,6 +9,8 @@ const TIP_PAGES: readonly PanelPageId[] = [
   "adminTipPublish",
   "adminTipRetire",
   "adminTipFeature",
+  "adminTipClassify",
+  "adminTipListPublish",
 ];
 
 /** Dice si la dirección es de los tips del panel, en cualquier idioma. */

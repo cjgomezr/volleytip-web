@@ -3,8 +3,10 @@ import { z } from "zod";
 import {
   buildTipListSearch,
   PANEL_TIP_STATES,
+  TIP_PUBLISH_REQUIREMENTS,
   type TipDateKind,
   type TipListQuery,
+  type TipPublishRequirement,
   type TipListView,
   type TipRowView,
 } from "../admin/tips";
@@ -15,6 +17,8 @@ import { getPanelPath } from "../i18n/panel-pages";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import { TIP_FUNDAMENTALS, TIP_LEVELS } from "../tips";
 import { COUNT_ONLY, takeCount } from "./database-count.server";
+import { findMissing } from "./tip-input.server";
+import { hasReadyVideo } from "./tip-video.server";
 
 // Los tips como los ve el panel: todos, con la sesión de un admin.
 
@@ -113,6 +117,58 @@ interface ListOptions {
   readonly language: Language;
 }
 
+/** Los tips de la página cuyo video ya quedó listo. */
+async function readReadyVideoIds(
+  client: TypedSupabaseClient,
+  rows: readonly PanelTipRow[],
+): Promise<ReadonlySet<string>> {
+  if (rows.length === 0) return new Set();
+  const { data, error } = await client
+    .from("tips")
+    .select("id, bunny_video_id, duration_seconds, thumbnail_url")
+    .in(
+      "id",
+      rows.map(({ id }) => id),
+    );
+  if (error !== null) failReading(error);
+  return new Set(data.filter(hasReadyVideo).map(({ id }) => id));
+}
+
+// Las reglas de título, fundamento y nivel son las del editor.
+function listMissing(
+  { title_es, fundamental, level }: PanelTipRow,
+  hasVideo: boolean,
+): readonly TipPublishRequirement[] {
+  const translations =
+    title_es === null ? [] : [{ locale: "es", title: title_es }];
+  const errors = findMissing({ fundamental, level }, translations).map(
+    ([, error]) => error,
+  );
+  const isMissing: Readonly<Record<TipPublishRequirement, boolean>> = {
+    title: errors.includes("publishNeedsTitle"),
+    fundamental: errors.includes("publishNeedsFundamental"),
+    level: errors.includes("publishNeedsLevel"),
+    video: !hasVideo,
+  };
+  return TIP_PUBLISH_REQUIREMENTS.filter((name) => isMissing[name]);
+}
+
+// La lista de borradores deja clasificar y publicar en cada fila.
+async function buildRows(
+  client: TypedSupabaseClient,
+  rows: readonly PanelTipRow[],
+  { query, language }: ListOptions,
+): Promise<readonly TipRowView[]> {
+  if (query.state !== "draft") {
+    return rows.map((row) => buildRow(row, language));
+  }
+  const ready = await readReadyVideoIds(client, rows);
+  return rows.map((row) => ({
+    ...buildRow(row, language),
+    classify: { missing: listMissing(row, ready.has(row.id)) },
+  }));
+}
+
 /** Una página de la lista, con los filtros de la dirección. */
 export async function readTipList(
   client: TypedSupabaseClient,
@@ -130,7 +186,7 @@ export async function readTipList(
     `${listPath}${buildTipListSearch({ ...query, page: target })}`;
   return {
     query: { ...query, page },
-    rows: rows.map((row) => buildRow(row, language)),
+    rows: await buildRows(client, rows, { query, language }),
     total,
     page,
     pageCount,

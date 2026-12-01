@@ -1,17 +1,25 @@
 import type { ReactElement } from "react";
 import { Link } from "react-router";
 
-import { hasTipFilters, type TipListView } from "~/lib/admin/tips";
+import {
+  hasTipFilters,
+  type TipListOutcome,
+  type TipListView,
+} from "~/lib/admin/tips";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
+import { usePreloadSubmission } from "~/lib/panel/use-preload-submission";
 
 import { getButtonLinkClassName } from "../../button";
 import { TEXT_LINK_STYLES } from "../messages/message-styles";
 import { PanelPagination } from "../pagination";
 import { PanelHeading } from "../panel-heading";
+import { TipAnswerWatcher } from "./tip-answer-watcher";
 import { TipListFilters } from "./tip-list-filters";
 import { TipListItem } from "./tip-list-item";
+import { TipListNotice } from "./tip-list-notice";
+import { useRowAnswers, type RowAnswers } from "./use-row-answers";
 
 const EMPTY_CARD_STYLES =
   "mt-4 flex flex-col items-start rounded-card bg-surface-light p-5 md:p-6";
@@ -69,13 +77,25 @@ function Results({
   pageCount,
   previousHref,
   nextHref,
-}: Omit<TipListView, "query">): ReactElement {
+  onSend,
+  initialOutcome,
+}: Omit<TipListView, "query"> & {
+  readonly onSend: RowAnswers["onSend"];
+  readonly initialOutcome: TipListOutcome | undefined;
+}): ReactElement {
   const translate = useTranslate();
   return (
     <>
       <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
         {rows.map((row) => (
-          <TipListItem key={row.id} row={row} />
+          <TipListItem
+            key={row.id}
+            row={row}
+            onSend={onSend}
+            initialOutcome={
+              initialOutcome?.tipId === row.id ? initialOutcome : undefined
+            }
+          />
         ))}
       </ul>
       {pageCount > 1 ? (
@@ -96,11 +116,24 @@ function Results({
   );
 }
 
+export interface TipListScreenProps extends TipListView {
+  /** La respuesta de un envío sin JavaScript desde una fila. */
+  readonly initialOutcome?: TipListOutcome;
+}
+
 /** La lista de tips del panel (FR-060). Va dentro de `PanelShell`. */
 export function TipListScreen({
   query,
+  initialOutcome,
   ...results
-}: TipListView): ReactElement {
+}: TipListScreenProps): ReactElement {
+  const { watched, listRef, onSend, onAnswer, ...notice } = useRowAnswers(
+    results.rows,
+    initialOutcome,
+  );
+  // Los botones de las filas envían a otras direcciones.
+  usePreloadSubmission("adminTipClassify");
+  usePreloadSubmission("adminTipListPublish");
   const translate = useTranslate();
   const language = useLanguage();
   const listPath = getPanelPath("adminTips", language);
@@ -135,6 +168,7 @@ export function TipListScreen({
         listPath={listPath}
         canClear={isFiltered && !isEmpty}
       />
+      {query.state === "draft" ? <TipListNotice {...notice} /> : null}
       {/* La región existe siempre: así un lector de pantalla anuncia cuántos
           quedan al filtrar. */}
       <p role="status" className="mt-5 mb-0 text-[14px] text-ink-subtle">
@@ -142,7 +176,20 @@ export function TipListScreen({
           ? null
           : translate("panel.tips.total", { count: results.total })}
       </p>
-      {isEmpty ? <NoResults listPath={listPath} /> : <Results {...results} />}
+      {watched.map((tipId) => (
+        <TipAnswerWatcher key={tipId} tipId={tipId} onAnswer={onAnswer} />
+      ))}
+      <div ref={listRef}>
+        {isEmpty ? (
+          <NoResults listPath={listPath} />
+        ) : (
+          <Results
+            {...results}
+            onSend={onSend}
+            initialOutcome={initialOutcome}
+          />
+        )}
+      </div>
     </div>
   );
 }

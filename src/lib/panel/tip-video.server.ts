@@ -56,6 +56,21 @@ export async function readTipVideo(tip: StoredVideo): Promise<TipVideoView> {
   };
 }
 
+/** Un video que ya quedó listo según lo guardado: Bunny solo entrega la
+ * duración y la miniatura cuando termina. Al publicar se le pregunta de
+ * nuevo. */
+export function hasReadyVideo({
+  bunny_video_id,
+  duration_seconds,
+  thumbnail_url,
+}: Omit<StoredVideo, "orientation">): boolean {
+  return (
+    bunny_video_id !== null &&
+    (duration_seconds ?? 0) > 0 &&
+    thumbnail_url !== null
+  );
+}
+
 /** Los datos que `save_tip` guarda al publicar. */
 export type VerifiedVideo = {
   bunny_video_id: string;
@@ -64,8 +79,11 @@ export type VerifiedVideo = {
   thumbnail_url: string;
 };
 
+/** Los errores que son del video. */
+export type VideoError = Extract<TipFieldError, `video${string}`>;
+
 export type VideoCheck =
-  { readonly video: VerifiedVideo } | { readonly error: TipFieldError };
+  { readonly video: VerifiedVideo } | { readonly error: VideoError };
 
 /** Solo un video que Bunny confirma como listo deja publicar o programar. */
 export async function checkVideoForPublish({

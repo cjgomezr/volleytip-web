@@ -183,6 +183,73 @@ async function removeImportedTips(): Promise<void> {
   `;
 }
 
+// Publicar desde la lista de borradores (#156).
+for (const javaScriptEnabled of [true, false]) {
+  const how = javaScriptEnabled ? "con" : "sin";
+
+  test.describe(`publicar desde la lista ${how} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("clasifica, publica y vuelve a la lista con sus filtros", async ({
+      page,
+      signInToPanel,
+    }) => {
+      const mark = randomUUID().slice(0, 8);
+      const title = `Desde la lista ${mark}`;
+      const tip = await tips.insert({
+        status: "draft",
+        publishedAt: null,
+        fundamental: null,
+        level: null,
+        bunnyVideoId: readyVideoId(),
+        translations: { es: { title } },
+      });
+      const row = page.locator(`#tip-${tip.id}`);
+      async function settle(): Promise<void> {
+        if (!javaScriptEnabled) return;
+        await waitForSettledPage(page);
+        await page.waitForLoadState("networkidle");
+      }
+      await signInToPanel({ role: "admin" });
+      await page.goto(`/admin/tips?buscar=${mark}&estado=draft`);
+      await settle();
+      await row.getByLabel("Fundamento").selectOption("serve");
+      await row.getByLabel("Nivel").selectOption("basic");
+      await row.getByRole("button", { name: `Guardar: ${title}` }).click();
+      const publish = row.getByRole("button", { name: `Publicar: ${title}` });
+      await expect(publish).toBeVisible();
+      await settle();
+
+      await publish.click();
+
+      const notice = page
+        .getByRole("status")
+        .filter({ hasText: `Tip publicado: ${title}.` });
+      await expect(notice).toBeVisible();
+      // La fila ya no está; sin JavaScript su ancla queda en el aviso.
+      await expect(row.getByRole("combobox")).toHaveCount(0);
+      await expect(notice.getByText(title)).toBeInViewport({ ratio: 1 });
+      const address = new URL(page.url());
+      expect(address.searchParams.get("estado")).toBe("draft");
+      expect(address.searchParams.get("buscar")).toBe(mark);
+      // No quedan filas: el foco va al aviso.
+      if (javaScriptEnabled) await expect(notice).toBeFocused();
+      const entries = await database<{ action: string }[]>`
+        select action from public.audit_log
+        where entity_id = ${tip.id} order by created_at, id
+      `;
+      expect(entries.map(({ action }) => action)).toEqual([
+        "tip.update",
+        "tip.publish",
+      ]);
+      await page.goto(`/tips?buscar=${mark}`);
+      await expect(
+        page.getByRole("main").getByText(title).first(),
+      ).toBeVisible();
+    });
+  });
+}
+
 for (const javaScriptEnabled of [true, false]) {
   const how = javaScriptEnabled ? "con" : "sin";
 

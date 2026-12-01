@@ -8,7 +8,9 @@
  * Siembra sus tips y los cuenta. Sus pruebas van una detrás de otra: primero
  * la página sin ninguno y después con datos. El editor del panel también
  * publica tips (`admin-tips-writes.spec.ts`), en un proyecto aparte que corre
- * al final.
+ * al final. Las specs que corren a la vez que esta solo pueden dejar
+ * borradores o tips programados, que el sitio no muestra: uno publicado
+ * cambiaría lo que aquí se cuenta.
  */
 import AxeBuilder from "@axe-core/playwright";
 
@@ -150,8 +152,14 @@ function describeStates(states: readonly PageState[]): void {
 
 test.describe("sin tips publicados", () => {
   test.beforeAll(async () => {
-    // La base local es desechable: no puede quedar ninguno.
-    await database`delete from public.tips`;
+    // La base local es desechable: no puede quedar ninguno a la vista. Los
+    // borradores y los programados no salen en el sitio y son de otras specs
+    // que corren a la vez (admin-tips.spec.ts, admin-tips-classify.spec.ts):
+    // borrarlos les quita la fila a media prueba.
+    await database`
+      delete from public.tips
+      where status = 'published' and published_at <= now()
+    `;
   });
 
   describeStates([

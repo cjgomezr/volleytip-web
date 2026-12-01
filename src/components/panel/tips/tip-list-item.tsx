@@ -8,6 +8,10 @@ import { useLanguage } from "~/lib/i18n/use-language";
 import { TIP_FUNDAMENTAL_NAME_KEYS, TIP_LEVEL_NAME_KEYS } from "~/lib/tips";
 
 import { TRANSITION_STYLES } from "../../pressable-styles";
+import {
+  TipClassifyForm,
+  type TipClassifyFormProps,
+} from "./tip-classify-form";
 import { TipStateBadge } from "./tip-state-badge";
 
 const THUMBNAIL_WIDTH = 72;
@@ -18,9 +22,10 @@ const THUMBNAIL_STYLES = "h-24 w-[72px] shrink-0 rounded-control";
 // quede a la misma distancia que uno de varias.
 const TITLE_LINK_STYLES = `-my-2.5 inline-block py-2.5 text-brand-night no-underline hovered:underline pressed:text-brand-indigo focus-visible:outline-none after:absolute after:inset-0 after:rounded-card ${TRANSITION_STYLES}`;
 
-// El anillo de foco del enlace se pinta en la tarjeta, que es lo que se abre.
-const CARD_ROW_STYLES =
-  "relative flex min-w-0 gap-3 rounded-card bg-surface-light p-4 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-brand-night md:gap-4 md:p-5";
+// El anillo de foco del enlace se pinta en lo que se abre al tocarlo.
+const SUMMARY_STYLES =
+  "relative flex min-w-0 gap-3 rounded-card has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-brand-night md:gap-4";
+const CARD_STYLES = "rounded-card bg-surface-light p-4 md:p-5";
 
 // El título va al lado: la miniatura es decorativa y su `alt` queda vacío.
 function Thumbnail({ url }: { readonly url: string | null }): ReactElement {
@@ -78,11 +83,12 @@ function Classification({
   );
 }
 
-/** Un tip de la lista. La tarjeta entera abre su dirección de edición. */
-export function TipListItem({
+function Summary({
   row,
+  className = "",
 }: {
   readonly row: TipRowView;
+  readonly className?: string;
 }): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
@@ -90,7 +96,7 @@ export function TipListItem({
   const titleLanguage =
     row.title === null || language === "es" ? undefined : "es";
   return (
-    <li data-tip-row={row.id} className={CARD_ROW_STYLES}>
+    <div className={`${SUMMARY_STYLES} ${className}`}>
       <Thumbnail url={row.thumbnailUrl} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <TipStateBadge state={row.state} />
@@ -103,7 +109,10 @@ export function TipListItem({
             {row.title ?? translate("panel.tips.untitled")}
           </Link>
         </h2>
-        <Classification fundamental={row.fundamental} level={row.level} />
+        {/* Con selectores, la clasificación ya se ve en ellos. */}
+        {row.classify === undefined ? (
+          <Classification fundamental={row.fundamental} level={row.level} />
+        ) : null}
         <p className="m-0 text-[13px] leading-[1.5] text-ink-subtle">
           {translate(TIP_DATE_LABEL_KEYS[row.dateKind])}{" "}
           <time dateTime={row.dateTime}>{row.date}</time>
@@ -115,6 +124,34 @@ export function TipListItem({
           </p>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Un tip de la lista. Su resumen abre la dirección de edición; en la lista
+ * de borradores trae además su formulario. */
+export function TipListItem({
+  row,
+  ...form
+}: Omit<TipClassifyFormProps, "row"> & {
+  readonly row: TipRowView;
+}): ReactElement {
+  const { classify } = row;
+  if (classify === undefined) {
+    return (
+      <li data-tip-row={row.id} className="flex flex-col">
+        <Summary row={row} className={CARD_STYLES} />
+      </li>
+    );
+  }
+  return (
+    <li
+      id={`tip-${row.id}`}
+      data-tip-row={row.id}
+      className={`flex min-w-0 flex-col gap-4 ${CARD_STYLES}`}
+    >
+      <Summary row={row} />
+      <TipClassifyForm row={{ ...row, classify }} {...form} />
     </li>
   );
 }

@@ -613,6 +613,23 @@ export const panelEn = {
     "The request arrived incomplete. Reload the page and try again.",
   "panel.tips.editor.error.changed":
     "The tip changed while saving. Reload the page and try again.",
+  "panel.tips.classify.legend": "Classify: {title}",
+  "panel.tips.classify.save": "Save",
+  "panel.tips.classify.saveLabel": "Save: {title}",
+  "panel.tips.classify.publishLabel": "Publish: {title}",
+  "panel.tips.classify.missing": "Missing to publish: {items}.",
+  "panel.tips.classify.missing.title": "Spanish title",
+  "panel.tips.classify.missing.fundamental": "skill",
+  "panel.tips.classify.missing.level": "level",
+  "panel.tips.classify.missing.video": "a ready video",
+  "panel.tips.classify.error.needsEditor":
+    "Something needs fixing before publishing. Open the tip to see it.",
+  "panel.tips.classify.notice.published": "Tip published: {title}.",
+  "panel.tips.classify.notice.scheduled": "Tip scheduled: {title}.",
+  "panel.tips.classify.notice.notDraft": "{title} is no longer a draft.",
+  "panel.tips.classify.notice.gone": "{title} is no longer in this list.",
+  "panel.tips.classify.notice.saved":
+    "Changes saved: {title}. It is no longer in this list.",
   "panel.tips.import": "Import from Bunny",
   "panel.tips.import.intro":
     "These videos in the library are not a tip yet. The ones you pick are created as drafts.",
