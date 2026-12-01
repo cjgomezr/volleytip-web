@@ -13,6 +13,7 @@ import { MessageErrorBoundary } from "~/components/panel/messages/message-error"
 import { PanelFailure } from "~/components/panel/panel-failure";
 import { PanelShell } from "~/components/panel/panel-shell";
 import { RootError } from "~/components/root-error";
+import { ReplyTemplateNotFound } from "~/components/panel/reply-templates/reply-template-not-found";
 import { TeamNotFound } from "~/components/panel/team/team-not-found";
 import { TipNotFound } from "~/components/panel/tips/tip-not-found";
 import { ADMIN_MODULES } from "~/lib/admin/modules";
@@ -20,6 +21,7 @@ import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useLanguage } from "~/lib/i18n/use-language";
 import { isFaqPath } from "~/lib/panel/faq-path";
 import { findPanelNotFound } from "~/lib/panel/panel-not-found";
+import { isReplyTemplatePath } from "~/lib/panel/reply-template-path";
 import { isTeamPath } from "~/lib/panel/team-path";
 import { isTipPath } from "~/lib/panel/tip-path";
 
@@ -64,8 +66,9 @@ export default function PanelShellLayout(): ReactElement {
 
 const NOT_FOUND_STATUS = 404;
 
-// El 404 de un mensaje, de una pregunta, de un tip o de un miembro que no
-// existe. El del panel (quien dejó de ser del equipo) trae sus propios datos.
+// El 404 de un mensaje, de una pregunta, de una plantilla, de un tip o de
+// un miembro que no existe.
+// El del panel (quien dejó de ser del equipo) trae sus propios datos.
 function isMissingRecord(error: unknown): boolean {
   return (
     isRouteErrorResponse(error) &&
@@ -77,6 +80,7 @@ function isMissingRecord(error: unknown): boolean {
 // La pantalla de "no existe" de cada sección, según la dirección.
 const MISSING_SCREENS = [
   { isAt: isFaqPath, Screen: FaqNotFound },
+  { isAt: isReplyTemplatePath, Screen: ReplyTemplateNotFound },
   { isAt: isTeamPath, Screen: TeamNotFound },
   { isAt: isTipPath, Screen: TipNotFound },
 ] as const;
@@ -106,8 +110,8 @@ function FailureScreen({
  * para todo el panel: un envío hecho con `fetcher` falla en el límite de
  * quien lo envió, y uno propio en la ruta del mensaje o de la pregunta
  * atraparía también las respuestas de la guardia. Por eso mismo las
- * preguntas, el equipo y los tips se reconocen por la dirección: los botones
- * de una lista envían desde ella, que no trae el id.
+ * preguntas, las plantillas, el equipo y los tips se reconocen por la
+ * dirección: los botones de una lista envían desde ella, que no trae el id.
  */
 export function ErrorBoundary(): ReactNode {
   const error = useRouteError();

@@ -476,6 +476,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      reply_templates: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          locale: string;
+          name: string;
+          sort_order: number;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          locale: string;
+          name: string;
+          sort_order?: number;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          locale?: string;
+          name?: string;
+          sort_order?: number;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reply_templates_locale_fkey";
+            columns: ["locale"];
+            isOneToOne: false;
+            referencedRelation: "languages";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       settings: {
         Row: {
           created_at: string;
@@ -761,6 +806,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      assert_reply_template_editor: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       audit_log_actions: {
         Args: Record<PropertyKey, never>;
         Returns: string[];
@@ -792,6 +841,15 @@ export type Database = {
         Returns: Json;
       };
       create_faq: { Args: { p_translations: Json }; Returns: Json };
+      create_reply_template: {
+        Args: {
+          p_body: string;
+          p_locale: string;
+          p_name: string;
+          p_subject: string;
+        };
+        Returns: Json;
+      };
       create_tip: { Args: { p_slug: string; p_title: string }; Returns: Json };
       enroll_waitlist: {
         Args: {
@@ -814,6 +872,10 @@ export type Database = {
       };
       move_faq: {
         Args: { p_direction: string; p_faq_id: string };
+        Returns: Json;
+      };
+      move_reply_template: {
+        Args: { p_direction: string; p_id: string };
         Returns: Json;
       };
       purge_expired_rate_limits: {
@@ -846,6 +908,10 @@ export type Database = {
           p_whatsapp?: string;
         };
         Returns: undefined;
+      };
+      save_reply_template: {
+        Args: { p_changes: Json; p_expected: Json; p_id: string };
+        Returns: Json;
       };
       save_tip: {
         Args: {
@@ -920,6 +986,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["publish_status"];
       };
       set_featured_tip: { Args: { p_tip_id: string }; Returns: string };
+      set_reply_template_active: {
+        Args: { p_id: string; p_is_active: boolean };
+        Returns: boolean;
+      };
       tip_snapshot: { Args: { p_tip_id: string }; Returns: Json };
       write_faq_translations: {
         Args: { p_faq_id: string; p_translations: Json };

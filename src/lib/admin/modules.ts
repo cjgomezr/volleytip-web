@@ -69,6 +69,12 @@ export const ADMIN_MODULES = defineModules([
     hasPendingCounter: true,
   },
   {
+    id: "reply-templates",
+    page: findPanelPage("adminReplyTemplates"),
+    labelKey: "panel.module.replyTemplates",
+    requiredRole: "admin",
+  },
+  {
     id: "site-texts",
     page: findPanelPage("adminSiteTexts"),
     labelKey: "panel.module.siteTexts",

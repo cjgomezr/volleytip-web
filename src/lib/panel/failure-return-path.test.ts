@@ -22,6 +22,9 @@ describe("a dónde vuelve la pantalla de fallo", () => {
     [`/admin/preguntas/${ID}/retirar`, "/admin/preguntas"],
     [`/admin/preguntas/${ID}/mover`, "/admin/preguntas"],
     [`/en/admin/faqs/${ID}/move`, "/en/admin/faqs"],
+    [`/admin/plantillas/${ID}/mover`, "/admin/plantillas"],
+    [`/admin/plantillas/${ID}/activar`, "/admin/plantillas"],
+    [`/en/admin/reply-templates/${ID}/deactivate`, "/en/admin/reply-templates"],
     // Los botones de la lista del equipo, y su confirmación, que es pantalla.
     [`/admin/equipo/${ID}/rol`, "/admin/equipo"],
     [`/admin/equipo/${ID}/activar`, "/admin/equipo"],
@@ -62,5 +65,20 @@ describe("a dónde vuelve la pantalla de fallo", () => {
         search: "?index",
       }),
     ).toBe("/admin/textos");
+  });
+
+  it("no repite el aviso de que se creó un registro", () => {
+    expect(
+      getFailureReturnPath({
+        pathname: `/admin/plantillas/${ID}/mover`,
+        search: "",
+      }),
+    ).toBe("/admin/plantillas");
+    expect(
+      getFailureReturnPath({
+        pathname: "/admin/plantillas",
+        search: `?creada=${ID}`,
+      }),
+    ).toBe("/admin/plantillas");
   });
 });

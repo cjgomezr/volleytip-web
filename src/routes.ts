@@ -86,6 +86,12 @@ export default [
   route("en/dev/preguntas", "routes/dev-panel-faqs.tsx", {
     id: "dev-panel-faqs-en",
   }),
+  // Pinta las plantillas de respuesta (lista y editor) en cada estado, sin
+  // sesión ni base. En producción responde 404.
+  route("dev/plantillas", "routes/dev-reply-templates.tsx"),
+  route("en/dev/plantillas", "routes/dev-reply-templates.tsx", {
+    id: "dev-reply-templates-en",
+  }),
   // Pinta los tips del panel (lista, "Nuevo tip" y editor) en cada estado,
   // sin sesión ni base. En producción responde 404.
   route("dev/tips-panel", "routes/dev-panel-tips.tsx"),

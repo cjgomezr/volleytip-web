@@ -343,6 +343,62 @@ export const panelEs = {
   "panel.siteTexts.saving": "Guardando",
   "panel.siteTexts.saved": "Cambios guardados.",
   "panel.siteTexts.unchanged": "No había cambios que guardar.",
+  "panel.module.replyTemplates": "Plantillas de respuesta",
+  "panel.replyTemplates.new": "Nueva plantilla",
+  "panel.replyTemplates.empty":
+    "Todavía no hay plantillas. Crea una para no escribir lo mismo en cada respuesta.",
+  "panel.replyTemplates.createFirst": "Crear la primera plantilla",
+  "panel.replyTemplates.intro":
+    "Textos base para contestar mensajes. Cada idioma tiene los suyos. Las plantillas inactivas se conservan, pero no se ofrecen al responder.",
+  "panel.replyTemplates.emptyLanguage": "Sin plantillas en este idioma.",
+  "panel.replyTemplates.status.active": "Activa",
+  "panel.replyTemplates.status.inactive": "Inactiva",
+  "panel.replyTemplates.edit": "Editar",
+  "panel.replyTemplates.editLabel": "Editar la plantilla {number} ({language})",
+  "panel.replyTemplates.up": "Subir",
+  "panel.replyTemplates.upLabel": "Subir la plantilla {number} ({language})",
+  "panel.replyTemplates.down": "Bajar",
+  "panel.replyTemplates.downLabel": "Bajar la plantilla {number} ({language})",
+  "panel.replyTemplates.deactivate": "Desactivar",
+  "panel.replyTemplates.deactivateLabel":
+    "Desactivar la plantilla {number} ({language})",
+  "panel.replyTemplates.activate": "Activar",
+  "panel.replyTemplates.activateLabel":
+    "Activar la plantilla {number} ({language})",
+  "panel.replyTemplates.notice.created": "Plantilla creada.",
+  "panel.replyTemplates.notice.activated": "Plantilla activada.",
+  "panel.replyTemplates.notice.deactivated": "Plantilla desactivada.",
+  "panel.replyTemplates.notice.moved":
+    "La plantilla quedó en la posición {number}.",
+  "panel.replyTemplates.notice.unchanged":
+    "No hubo cambios: la plantilla ya estaba así.",
+  "panel.replyTemplates.error.malformed":
+    "El envío llegó incompleto. Recarga la página e inténtalo de nuevo.",
+  "panel.replyTemplates.error.stale":
+    "Otra persona cambió este texto mientras lo editabas. Copia lo que escribiste y vuelve a abrir la plantilla para ver lo guardado.",
+  "panel.replyTemplates.error.required": "Completa este campo.",
+  "panel.replyTemplates.error.tooLong":
+    "Te pasaste del límite de {max} caracteres.",
+  "panel.replyTemplates.editor.newTitle": "Nueva plantilla",
+  "panel.replyTemplates.editor.editTitle": "Editar plantilla",
+  "panel.replyTemplates.editor.newIntro":
+    "Queda activa y al final de las de su idioma. El idioma no se cambia después.",
+  "panel.replyTemplates.editor.editIntro":
+    "Lo que guardes queda como texto base de esta plantilla.",
+  "panel.replyTemplates.editor.language": "Idioma",
+  "panel.replyTemplates.editor.fixedLanguage": "Idioma: {language}",
+  "panel.replyTemplates.field.name": "Nombre",
+  "panel.replyTemplates.field.subject": "Asunto",
+  "panel.replyTemplates.field.body": "Cuerpo",
+  "panel.replyTemplates.hint.limit": "Máximo {max} caracteres.",
+  "panel.replyTemplates.hint.body":
+    "{placeholder} se reemplaza por el nombre de quien escribió. Es texto sin formato. Máximo {max} caracteres.",
+  "panel.replyTemplates.editor.create": "Crear plantilla",
+  "panel.replyTemplates.editor.save": "Guardar plantilla",
+  "panel.replyTemplates.editor.back": "Volver a las plantillas",
+  "panel.replyTemplates.notFound.title": "Esa plantilla no existe",
+  "panel.replyTemplates.notFound.details":
+    "Puede que la dirección esté mal escrita.",
   // Los módulos de la página de muestra (/dev/panel).
   "panel.module.faqs": "Preguntas frecuentes",
   "panel.faqs.new": "Nueva pregunta",

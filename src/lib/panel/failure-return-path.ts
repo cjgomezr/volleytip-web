@@ -1,4 +1,6 @@
+import { CREATED_PARAM as FAQ_CREATED_PARAM } from "../admin/faqs";
 import { NOTICE_PARAM } from "../admin/messages";
+import { CREATED_PARAM } from "../admin/reply-templates";
 import { SAVED_PARAM } from "../admin/settings-view";
 import { NOTICE_PARAM as TEAM_NOTICE_PARAM } from "../admin/team";
 import {
@@ -21,6 +23,9 @@ const SCREEN_OF_SUBMISSION: Partial<Record<PanelPageId, PanelPageId>> = {
   adminFaqPublish: "adminFaqs",
   adminFaqRetire: "adminFaqs",
   adminFaqMove: "adminFaqs",
+  adminReplyTemplateMove: "adminReplyTemplates",
+  adminReplyTemplateActivate: "adminReplyTemplates",
+  adminReplyTemplateDeactivate: "adminReplyTemplates",
   adminTeamRole: "adminTeam",
   adminTeamActivate: "adminTeam",
   // El idioma se cambia y la sesión se cierra desde cualquier pantalla.
@@ -30,7 +35,13 @@ const SCREEN_OF_SUBMISSION: Partial<Record<PanelPageId, PanelPageId>> = {
 
 // Anuncian cómo salió el envío anterior: al volver de un fallo dirían que se
 // guardó.
-const ONE_TIME_PARAMS = [SAVED_PARAM, NOTICE_PARAM, TEAM_NOTICE_PARAM];
+const ONE_TIME_PARAMS = [
+  SAVED_PARAM,
+  NOTICE_PARAM,
+  TEAM_NOTICE_PARAM,
+  CREATED_PARAM,
+  FAQ_CREATED_PARAM,
+];
 
 function keepScreenSearch(search: string): string {
   const params = new URLSearchParams(search);

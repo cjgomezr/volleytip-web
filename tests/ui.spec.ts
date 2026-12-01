@@ -2009,6 +2009,30 @@ const PANEL_FAQ_VARIANTS: readonly PanelVariant[] = PANEL_FAQ_STATES.flatMap(
     })),
 );
 
+// Las plantillas de respuesta (#168): la lista con datos y vacía, y el editor
+// nuevo, de una existente y con errores, en los dos idiomas. La muestra no usa
+// la base.
+const REPLY_TEMPLATE_STATES = [
+  "lista",
+  "vacia",
+  "nueva",
+  "editor",
+  "errores",
+] as const;
+
+const REPLY_TEMPLATE_VARIANTS: readonly PanelVariant[] =
+  REPLY_TEMPLATE_STATES.flatMap((state) =>
+    [
+      { suffix: "", path: "/dev/plantillas" },
+      { suffix: "-en", path: "/en/dev/plantillas" },
+    ].map(({ suffix, path }) => ({
+      name: `plantillas-${state}${suffix}`,
+      path: `${path}?estado=${state}`,
+      role: undefined,
+      sizes: viewports,
+    })),
+  );
+
 // El equipo del panel (#130): la lista con activos y desactivados, la
 // invitación vacía, con errores y con un correo repetido, la confirmación de
 // desactivar y el rechazo del último admin, en los dos idiomas. La muestra no
@@ -2110,6 +2134,7 @@ const PANEL_VARIANTS: readonly PanelVariant[] = [
   ...AUDIT_LOG_VARIANTS,
   ...MARKETS_VARIANTS,
   ...PANEL_FAQ_VARIANTS,
+  ...REPLY_TEMPLATE_VARIANTS,
   ...TEAM_VARIANTS,
   ...PANEL_TIP_VARIANTS,
   {

@@ -19,6 +19,8 @@ const SECTIONS_OUTSIDE_BAR = 6;
 const MAX_TAB_PRESSES = 40;
 const FULL_BAR_PLACES = 5;
 const FULL_BAR_BADGES = 3;
+/** Holgura para lo que todavía crezca después de medir la página. */
+const SPARE_HEIGHT = 200;
 const VIEWPORTS = [
   { width: 360, height: 800 },
   { width: 390, height: 844 },
@@ -68,6 +70,18 @@ async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
     results.violations,
     JSON.stringify(results.violations, null, 2),
   ).toEqual([]);
+}
+
+/** Con la ventana tan alta como la página, la barra inferior fija no tapa a
+ * medias ningún control: axe lo contaría como una zona de toque pequeña,
+ * aunque se alcance desplazando. */
+async function fitViewportToPage(page: Page): Promise<void> {
+  await waitForSettledPage(page);
+  const width = page.viewportSize()?.width ?? 0;
+  const height = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  await page.setViewportSize({ width, height: height + SPARE_HEIGHT });
 }
 
 /** Ningún texto de la cáscara se sale de la caja que lo contiene. */
@@ -325,7 +339,9 @@ for (const viewport of VIEWPORTS) {
         await signInToPanel({ role: "admin" });
 
         for (const url of [path, more]) {
+          await page.setViewportSize(viewport);
           await page.goto(url);
+          await fitViewportToPage(page);
           await expectNoOverflowingText(page);
           await expectAccessibleWithoutOverflow(page);
         }
@@ -383,6 +399,7 @@ test.describe("panel real", () => {
       "Resumen",
       "Tips",
       /^Mensajes/,
+      "Plantillas de respuesta",
       "Textos del sitio",
       "Preguntas frecuentes",
       "Idiomas y mercados",

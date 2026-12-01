@@ -354,9 +354,12 @@ Los códigos de 6 dígitos y los enlaces de un solo uso los maneja Supabase Auth
 ### `email_log`
 `id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. W11a le suma después cuándo toca el siguiente intento y los estados de entrega que reporta Resend.
 
+### `reply_templates`
+`id`, `name` (hasta 80), `locale` (no cambia después de creada), `subject` (hasta 150), `body` (texto con saltos de línea, hasta 5.000; `{nombre}` se reemplaza por el nombre de quien escribió), `sort_order` (el orden dentro del idioma: `sort_order`, `created_at`, `id`), `is_active`, `created_at`, `updated_at` (FR-064). Nace con cuatro plantillas por idioma. Solo un admin la lee y la escribe, con las funciones `create_reply_template`, `save_reply_template`, `set_reply_template_active` y `move_reply_template`. Una sesión no puede borrar una plantilla: se desactiva.
+
 ### Conversación de un mensaje (W11a)
 
-El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega: las plantillas de respuesta (nombre, idioma, asunto, cuerpo, orden y si está activa); las respuestas y contestaciones de cada mensaje, con su dirección (saliente o entrante), autor, texto y estado; los adjuntos de cada una, guardados en un bucket privado de Supabase Storage; la dirección de respuesta única de cada mensaje; los avisos de Resend ya procesados; y las bajas de los correos de marketing. Una contestación devuelve el mensaje a `new`. Los nombres exactos de tablas y columnas los fija cada ticket y este documento se actualiza con ellos.
+El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega además: las respuestas y contestaciones de cada mensaje, con su dirección (saliente o entrante), autor, texto y estado; los adjuntos de cada una, guardados en un bucket privado de Supabase Storage; la dirección de respuesta única de cada mensaje; los avisos de Resend ya procesados; y las bajas de los correos de marketing. Una contestación devuelve el mensaje a `new`. Los nombres exactos de tablas y columnas los fija cada ticket y este documento se actualiza con ellos.
 
 ### Fase 2
 `galleries` y `gallery_items` quedan definidas en el PRD de W12.
@@ -429,7 +432,7 @@ Cada epic crea solo sus tablas. Las migraciones van en un solo carril a la vez (
 | W2 | `languages`, `markets`, `site_texts`, `catalog_items`, `prices` |
 | W3 | `messages`, `waitlists`, `faqs`, `faq_translations` |
 | W4 | `tips`, `tip_translations`, vista `public_tips`, vistas por día |
-| W11a | `email_log`, plantillas de respuesta, respuestas y contestaciones de un mensaje, sus adjuntos, avisos de Resend procesados, bajas de marketing |
+| W11a | `email_log`, `reply_templates`, respuestas y contestaciones de un mensaje, sus adjuntos, avisos de Resend procesados, bajas de marketing |
 | W15 | `events`, `event_translations`, `tour_attendances` |
 | W5 | `products` y sus tablas, `shipping_zones`, `restock_alerts` |
 | W6a | `carts` |
