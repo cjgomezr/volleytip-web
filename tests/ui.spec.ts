@@ -1953,10 +1953,6 @@ const MESSAGES_STATES = [
   "lista",
   "vacia",
   "sin-resultados",
-  "borradores",
-  "borradores-guardado",
-  "borradores-rechazo",
-  "borradores-publicado",
   "detalle-pedido",
   "detalle-marcas",
 ] as const;

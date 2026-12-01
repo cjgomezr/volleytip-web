@@ -150,8 +150,14 @@ function describeStates(states: readonly PageState[]): void {
 
 test.describe("sin tips publicados", () => {
   test.beforeAll(async () => {
-    // La base local es desechable: no puede quedar ninguno.
-    await database`delete from public.tips`;
+    // La base local es desechable: no puede quedar ninguno a la vista. Los
+    // borradores y los programados no salen en el sitio y son de otras specs
+    // que corren a la vez (admin-tips.spec.ts, admin-tips-classify.spec.ts):
+    // borrarlos les quita la fila a media prueba.
+    await database`
+      delete from public.tips
+      where status = 'published' and published_at <= now()
+    `;
   });
 
   describeStates([
