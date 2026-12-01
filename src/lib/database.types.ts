@@ -781,6 +781,16 @@ export type Database = {
         };
         Returns: boolean;
       };
+      classify_draft_tip: {
+        Args: {
+          p_fundamental?: Database["public"]["Enums"]["tip_fundamental"];
+          p_level?: Database["public"]["Enums"]["tip_level"];
+          p_publish: boolean;
+          p_tip_id: string;
+          p_video?: Json;
+        };
+        Returns: Json;
+      };
       create_faq: { Args: { p_translations: Json }; Returns: Json };
       create_tip: { Args: { p_slug: string; p_title: string }; Returns: Json };
       enroll_waitlist: {

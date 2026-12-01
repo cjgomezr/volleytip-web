@@ -74,7 +74,9 @@ function failNotFound(): never {
   throw data(null, { status: NOT_FOUND_STATUS });
 }
 
-function readRejection(error: {
+/** Por qué la base no aceptó un guardado, o nulo si no es un rechazo que se
+ * pueda explicar. */
+export function readRejection(error: {
   code: string;
   message: string;
 }): WriteRejection | null {
@@ -155,7 +157,7 @@ async function writeTip(
   return saved;
 }
 
-function pickStatus(
+export function pickStatus(
   { before, after }: SavedTip,
   intent: TipIntent,
 ): Exclude<TipSaveOutcome["status"], "invalid"> {

@@ -10,8 +10,10 @@ import {
   SAMPLE_EDITOR_STATES,
   type SampleEditor,
 } from "./sample-tip-editor";
+import { buildSampleDrafts, SAMPLE_DRAFT_STATES } from "./sample-tip-drafts";
 import type {
   TipCreateOutcome,
+  TipListOutcome,
   TipListQuery,
   TipListView,
   TipRowView,
@@ -24,6 +26,7 @@ export const SAMPLE_TIPS_STATES = [
   "lista",
   "vacia",
   "sin-resultados",
+  ...SAMPLE_DRAFT_STATES,
   "nuevo",
   "errores",
   ...SAMPLE_EDITOR_STATES,
@@ -33,7 +36,12 @@ export const SAMPLE_TIPS_STATES = [
 export type SampleTipsState = (typeof SAMPLE_TIPS_STATES)[number];
 
 export type SampleTips =
-  | { readonly screen: "list"; readonly view: TipListView }
+  | {
+      readonly screen: "list";
+      readonly view: TipListView;
+      /** Cómo terminó un envío desde una fila. */
+      readonly outcome?: TipListOutcome;
+    }
   | { readonly screen: "new"; readonly outcome?: TipCreateOutcome }
   | SampleEditor
   | SampleImport;
@@ -146,6 +154,11 @@ export function buildSampleTips(
         search: "zzz",
         state: "retired",
       });
+    case "borradores":
+    case "borradores-guardado":
+    case "borradores-rechazo":
+    case "borradores-publicado":
+      return { screen: "list", ...buildSampleDrafts(state, language) };
     case "nuevo":
       return { screen: "new" };
     case "errores":

@@ -610,6 +610,20 @@ export const panelEs = {
     "El envío llegó incompleto. Recarga la página e intenta de nuevo.",
   "panel.tips.editor.error.changed":
     "El tip cambió mientras se guardaba. Recarga la página e intenta de nuevo.",
+  "panel.tips.classify.legend": "Clasificar: {title}",
+  "panel.tips.classify.save": "Guardar",
+  "panel.tips.classify.saveLabel": "Guardar: {title}",
+  "panel.tips.classify.publishLabel": "Publicar: {title}",
+  "panel.tips.classify.missing": "Para publicar falta: {items}.",
+  "panel.tips.classify.missing.title": "título en español",
+  "panel.tips.classify.missing.fundamental": "fundamento",
+  "panel.tips.classify.missing.level": "nivel",
+  "panel.tips.classify.missing.video": "video listo",
+  "panel.tips.classify.error.needsEditor":
+    "Hay un dato que corregir antes de publicar. Abre el tip para verlo.",
+  "panel.tips.classify.notice.published": "Tip publicado: {title}.",
+  "panel.tips.classify.notice.scheduled": "Tip programado: {title}.",
+  "panel.tips.classify.notice.notDraft": "{title} ya no es un borrador.",
   "panel.tips.import": "Importar de Bunny",
   "panel.tips.import.intro":
     "Estos videos de la librería todavía no son un tip. Los que elijas se crean como borradores.",

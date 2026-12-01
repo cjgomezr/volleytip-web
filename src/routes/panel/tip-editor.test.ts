@@ -860,6 +860,8 @@ describe("editor de tips: retirar", () => {
       "adminTipPublish",
       "adminTipRetire",
       "adminTipFeature",
+      "adminTipClassify",
+      "adminTipListPublish",
     ]);
   });
 });

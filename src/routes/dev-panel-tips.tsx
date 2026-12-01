@@ -21,7 +21,8 @@ import type { Route } from "./+types/dev-panel-tips";
 
 // Pinta la lista, "Nuevo tip", el editor y el importador en cada estado, sin
 // sesión ni base, para capturarlos en Playwright con `?estado=` y uno de:
-// lista, vacia, sin-resultados, nuevo, errores, borrador, editor-errores,
+// lista, vacia, sin-resultados, borradores, borradores-guardado,
+// borradores-rechazo, borradores-publicado, nuevo, errores, borrador, editor-errores,
 // publicado, programado, importar, importar-vacio, importar-error,
 // importar-hecho o importar-sin-elegir. Solo pinta: sus formularios apuntan
 // al panel de verdad. En producción responde 404.
@@ -59,7 +60,7 @@ function SampleScreen({
 }): ReactElement {
   switch (sample.screen) {
     case "list":
-      return <TipListScreen {...sample.view} />;
+      return <TipListScreen {...sample.view} initialOutcome={sample.outcome} />;
     case "new":
       return <TipNewScreen initialOutcome={sample.outcome} />;
     case "import":

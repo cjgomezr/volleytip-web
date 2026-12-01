@@ -160,6 +160,24 @@ export const PANEL_ADMIN_PAGES = [
       en: "admin/tips/:tipId/feature",
     },
   },
+  // Los botones de cada borrador en la lista. Van aparte de los del editor:
+  // reciben solo la clasificación y vuelven a pintar la lista.
+  {
+    id: "adminTipClassify",
+    file: "routes/panel/tip-classify.tsx",
+    path: {
+      es: "admin/tips/:tipId/clasificar",
+      en: "admin/tips/:tipId/classify",
+    },
+  },
+  {
+    id: "adminTipListPublish",
+    file: "routes/panel/tip-list-publish.tsx",
+    path: {
+      es: "admin/tips/:tipId/publicar-desde-lista",
+      en: "admin/tips/:tipId/publish-from-list",
+    },
+  },
   {
     id: "adminFaqs",
     file: "routes/panel/faqs.tsx",

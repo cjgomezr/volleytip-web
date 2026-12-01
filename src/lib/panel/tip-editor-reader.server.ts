@@ -1,9 +1,11 @@
 import { data, type LoaderFunctionArgs } from "react-router";
 
-import type {
-  TipEditorLanguage,
-  TipEditorView,
-  TipTexts,
+import {
+  TIP_TEXT_PARTS,
+  tipTextField,
+  type TipEditorLanguage,
+  type TipEditorView,
+  type TipTexts,
 } from "../admin/tip-editor";
 import type { PanelTipState } from "../admin/tips";
 import { formatDate, toSiteDateTimeInput } from "../i18n/format";
@@ -73,6 +75,37 @@ function buildLanguages(
   }));
 }
 
+// El valor del campo de fecha, en la hora de Colombia, o vacío.
+function toPublishAt({ published_at }: TipRecord): string {
+  return published_at === null
+    ? ""
+    : toSiteDateTimeInput(new Date(published_at));
+}
+
+/** Lo que enviaría el editor sin tocar nada, por nombre de campo. */
+export function buildStoredFields(
+  tip: TipRecord,
+  codes: readonly string[],
+): Record<string, string> {
+  const texts = codes.flatMap((code) => {
+    const values = toTexts(
+      tip.tip_translations.find(({ locale }) => locale === code),
+    );
+    return TIP_TEXT_PARTS.map(
+      (part) => [tipTextField(part, code), values[part]] as const,
+    );
+  });
+  return {
+    ...Object.fromEntries(texts),
+    fundamental: tip.fundamental ?? "",
+    level: tip.level ?? "",
+    tiktokUrl: tip.tiktok_url ?? "",
+    promo: pickPromo(tip) ?? "",
+    slug: tip.slug,
+    publishAt: toPublishAt(tip),
+  };
+}
+
 async function buildTipEditorView(
   client: TypedSupabaseClient,
   tip: TipRecord,
@@ -92,10 +125,7 @@ async function buildTipEditorView(
     level: tip.level,
     tiktokUrl: tip.tiktok_url ?? "",
     promo: pickPromo(tip),
-    publishAt:
-      tip.published_at === null
-        ? ""
-        : toSiteDateTimeInput(new Date(tip.published_at)),
+    publishAt: toPublishAt(tip),
     scheduledFor: describeSchedule(tip, language),
     languages: buildLanguages(languages, tip),
     texts: Object.fromEntries(

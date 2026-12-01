@@ -228,9 +228,11 @@ function readChoices(values: FieldValues): Choices | null {
   return { fundamental, level, promo };
 }
 
-function findMissing(
-  { fundamental, level }: Choices,
-  translations: readonly TranslationRow[],
+/** Los campos que a un tip le faltan para publicarse, cada uno con su
+ * error. El video se confirma aparte. */
+export function findMissing(
+  { fundamental, level }: Pick<Choices, "fundamental" | "level">,
+  translations: readonly Pick<TranslationRow, "locale" | "title">[],
 ): [string, TipFieldError][] {
   const missing: [string, TipFieldError][] = [];
   if (!translations.some(({ locale, title }) => locale === "es" && title)) {

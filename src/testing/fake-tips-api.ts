@@ -95,6 +95,7 @@ const TIP_FUNCTIONS = [
   "create_tip",
   "save_tip",
   "set_featured_tip",
+  "classify_draft_tip",
   "list_imported_video_ids",
   "import_tips",
 ];
@@ -216,7 +217,34 @@ export function stubTipsApi({
   const tipWrites: FakeTipWrite[] = [];
   const imported = new Set(importedVideoIds);
 
+  // Lo justo de `classify_draft_tip`: de un borrador, lo mismo que
+  // `save_tip` sin tocar nada más. Lo que escribe de verdad se prueba en
+  // `src/db/tip-classify.integration.test.ts`.
+  function answerClassify({ args }: FakeTipsCall): Response {
+    if (saveError) return Response.json(saveError, { status: 400 });
+    if (stored === undefined) {
+      return Response.json({ code: "P0002" }, { status: 400 });
+    }
+    if (stored.status !== "draft") return Response.json(null);
+    return Response.json(
+      buildSaveAnswer(stored, {
+        p_publish: args.p_publish,
+        p_slug: stored.slug,
+        p_published_at: stored.published_at,
+        p_fundamental: args.p_fundamental,
+        p_level: args.p_level,
+        p_tiktok_url: stored.tiktok_url,
+        p_promo: stored.promo,
+      }),
+    );
+  }
+
   function matches(url: URL): FakeStoredTip[] {
+    // La lista de borradores pide el video de varios tips a la vez.
+    const ids = url.searchParams.get("id") ?? "";
+    if (ids.startsWith("in.")) {
+      return stored !== undefined && ids.includes(stored.id) ? [stored] : [];
+    }
     const wanted: Readonly<Record<string, unknown>> = { ...stored };
     const isMatch = [...url.searchParams]
       .filter(([, value]) => value.startsWith("eq."))
@@ -258,6 +286,8 @@ export function stubTipsApi({
         return Response.json(importVideos(imported, call.args));
       case "save_tip":
         return answerSave(call);
+      case "classify_draft_tip":
+        return answerClassify(call);
       case "set_featured_tip":
         return saveError
           ? Response.json(saveError, { status: 400 })

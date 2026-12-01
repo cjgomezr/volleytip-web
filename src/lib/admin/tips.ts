@@ -1,5 +1,6 @@
 import type { MessageKey } from "../i18n/translate";
 import { TIP_FUNDAMENTALS, type TipFundamental, type TipLevel } from "../tips";
+import type { TipFieldError, TipFormError } from "./tip-editor";
 
 // Lo que comparten el servidor y las pantallas del módulo "Tips" del panel
 // (FR-060): los filtros que viven en la dirección y lo que sus pantallas
@@ -114,6 +115,25 @@ export function hasTipFilters({
   return search !== "" || state !== null || fundamental !== null;
 }
 
+/** Lo que un tip necesita para publicarse, en el orden en que se nombra. */
+export const TIP_PUBLISH_REQUIREMENTS = [
+  "title",
+  "fundamental",
+  "level",
+  "video",
+] as const;
+
+export type TipPublishRequirement = (typeof TIP_PUBLISH_REQUIREMENTS)[number];
+
+export const TIP_REQUIREMENT_KEYS: Readonly<
+  Record<TipPublishRequirement, MessageKey>
+> = {
+  title: "panel.tips.classify.missing.title",
+  fundamental: "panel.tips.classify.missing.fundamental",
+  level: "panel.tips.classify.missing.level",
+  video: "panel.tips.classify.missing.video",
+};
+
 export interface TipRowView {
   readonly id: string;
   /** El título en español, o nulo si no lo tiene. */
@@ -130,6 +150,11 @@ export interface TipRowView {
   /** La fecha para `<time>`. */
   readonly dateTime: string;
   readonly date: string;
+  /** Solo en la lista de borradores: la fila se clasifica ahí mismo. */
+  readonly classify?: {
+    /** Lo que le falta para publicarse. Vacío: ofrece "Publicar". */
+    readonly missing: readonly TipPublishRequirement[];
+  };
 }
 
 export interface TipListView {
@@ -154,3 +179,35 @@ export interface TipCreateOutcome {
   readonly title: string;
   readonly error: TipTitleError;
 }
+
+/** Lo que se eligió en los selectores de una fila. */
+export interface TipClassifyChoices {
+  readonly fundamental: string;
+  readonly level: string;
+}
+
+/** Por qué no se aceptó un envío desde una fila. `needsEditor`: algo que la
+ * lista no muestra y se corrige en el editor. */
+export type TipRowError =
+  | Extract<TipFieldError, `publishNeeds${string}` | `video${string}`>
+  | TipFormError
+  | "needsEditor";
+
+/** Cómo terminó un botón de una fila. `notDraft`: otra persona ya lo
+ * publicó o lo retiró. */
+export type TipListOutcome = {
+  readonly tipId: string;
+  /** El título en español, o nulo si no lo tiene. */
+  readonly title: string | null;
+} & (
+  | {
+      readonly status:
+        "saved" | "unchanged" | "published" | "scheduled" | "notDraft";
+    }
+  | {
+      readonly status: "invalid";
+      readonly errors: readonly TipRowError[];
+      /** Lo que se envió, para volver a elegirlo. */
+      readonly choices: TipClassifyChoices;
+    }
+);
