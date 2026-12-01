@@ -534,6 +534,7 @@ describeIntegration("enums base", () => {
     `;
 
     expect(enums.map(({ name, labels }) => ({ name, labels }))).toEqual([
+      { name: "email_status", labels: ["queued", "sent", "failed"] },
       {
         name: "item_kind",
         labels: ["physical", "digital", "event_plan", "bundle"],

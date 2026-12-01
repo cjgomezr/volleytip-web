@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   APP_ENVIRONMENTS,
+  HOSTED_SERVER_ENV_VARIABLES,
   parseServerEnv,
   SERVER_ENV_VARIABLES,
   type EnvSource,
@@ -30,6 +31,7 @@ const VALID_SOURCE: EnvSource = {
   BUNNY_STREAM_LIBRARY_ID: "133742",
   BUNNY_STREAM_API_KEY: "llave-de-la-libreria-de-bunny",
   BUNNY_STREAM_CDN_HOST: "videos-de-prueba.b-cdn.net",
+  RESEND_API_KEY: "re_llave-de-resend",
 };
 
 function withOverrides(overrides: EnvSource): EnvSource {
@@ -66,6 +68,7 @@ describe("env del servidor", () => {
         bunnyStreamLibraryId: "133742",
         bunnyStreamApiKey: "llave-de-la-libreria-de-bunny",
         bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
+        emailDelivery: { transport: "resend", apiKey: "re_llave-de-resend" },
       },
     });
   });
@@ -463,4 +466,59 @@ describe("bunny stream: entorno", () => {
     expect(message).toContain("BUNNY_STREAM_CDN_HOST");
     expect(message).not.toContain(host);
   });
+});
+
+describe("entorno: correo", () => {
+  function withKey(appEnv: string, key: string | undefined): EnvSource {
+    return withOverrides({ APP_ENV: appEnv, RESEND_API_KEY: key });
+  }
+
+  it("la llave de Resend es la variable de los entornos alojados", () => {
+    expect(HOSTED_SERVER_ENV_VARIABLES).toEqual(["RESEND_API_KEY"]);
+  });
+
+  it.each(["staging", "production"])(
+    "en %s sin la llave el servidor no arranca y la nombra",
+    (appEnv) => {
+      for (const key of [undefined, "", "   "]) {
+        const message = expectFailure(withKey(appEnv, key));
+
+        expect(message).toContain("Falta RESEND_API_KEY");
+      }
+    },
+  );
+
+  it.each(["local", "test"])(
+    "en %s arranca sin la llave y no envía por Resend",
+    (appEnv) => {
+      const result = parseServerEnv(withKey(appEnv, undefined));
+
+      expect(result).toMatchObject({
+        ok: true,
+        env: { emailDelivery: { transport: "log" } },
+      });
+    },
+  );
+
+  it.each(["local", "test"])(
+    "en %s no envía por Resend aunque haya una llave",
+    (appEnv) => {
+      const result = parseServerEnv(withKey(appEnv, "re_llave-real"));
+
+      expect(result).toMatchObject({
+        ok: true,
+        env: { emailDelivery: { transport: "log" } },
+      });
+    },
+  );
+
+  it.each(["dos palabras", "con\nsalto", "llave-con-tílde"])(
+    "rechaza una RESEND_API_KEY con otra forma (%j) sin imprimirla",
+    (apiKey) => {
+      const message = expectFailure(withOverrides({ RESEND_API_KEY: apiKey }));
+
+      expect(message).toContain("RESEND_API_KEY");
+      expect(message).not.toContain(apiKey);
+    },
+  );
 });

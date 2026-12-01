@@ -6,6 +6,7 @@ import { faqEn } from "./faq-en";
 import { tipsEn } from "./tips-en";
 import { appEn } from "./app-en";
 import { panelEn } from "./panel-en";
+import { emailEn } from "./email-en";
 import { errorsEn } from "./errors";
 
 export const en = {
@@ -100,5 +101,6 @@ export const en = {
   ...tipsEn,
   ...appEn,
   ...panelEn,
+  ...emailEn,
   ...errorsEn,
 } as const satisfies Messages;

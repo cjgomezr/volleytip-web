@@ -81,6 +81,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_log: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          id: string;
+          idempotency_key: string;
+          last_error: string | null;
+          locale: string;
+          provider_id: string | null;
+          related_entity: string | null;
+          related_id: string | null;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["email_status"];
+          template: string;
+          template_data: Json | null;
+          to_email: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key: string;
+          last_error?: string | null;
+          locale: string;
+          provider_id?: string | null;
+          related_entity?: string | null;
+          related_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["email_status"];
+          template: string;
+          template_data?: Json | null;
+          to_email: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string;
+          last_error?: string | null;
+          locale?: string;
+          provider_id?: string | null;
+          related_entity?: string | null;
+          related_id?: string | null;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["email_status"];
+          template?: string;
+          template_data?: Json | null;
+          to_email?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_log_locale_fkey";
+            columns: ["locale"];
+            isOneToOne: false;
+            referencedRelation: "languages";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       faq_translations: {
         Row: {
           answer: string;
@@ -854,6 +917,7 @@ export type Database = {
       };
     };
     Enums: {
+      email_status: "queued" | "sent" | "failed";
       item_kind: "physical" | "digital" | "event_plan" | "bundle";
       message_status: "new" | "answered" | "archived";
       price_mode: "manual";
@@ -990,6 +1054,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      email_status: ["queued", "sent", "failed"],
       item_kind: ["physical", "digital", "event_plan", "bundle"],
       message_status: ["new", "answered", "archived"],
       price_mode: ["manual"],
