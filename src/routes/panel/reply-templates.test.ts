@@ -441,6 +441,18 @@ describe("plantillas de respuesta: dos personas a la vez", () => {
     expect(api.rpcCalls).toEqual([]);
   });
 
+  it("si las dos hicieron el mismo cambio no es un choque", async () => {
+    const api = stubReplyTemplatesApi({ templates: CHANGED });
+
+    const result = await submitEdit(
+      FIRST_ID,
+      fieldsFor({ body: CHANGED_BODY }),
+    );
+
+    expect(readResult(result).body).toEqual({ status: "unchanged" });
+    expect(api.rpcCalls).toEqual([]);
+  });
+
   it("si las dos cambiaron el mismo campo responde 400 y conserva lo escrito", async () => {
     const api = stubReplyTemplatesApi({ templates: CHANGED });
     const fields = fieldsFor({ body: "El mío" });
