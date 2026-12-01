@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useLocation } from "react-router";
 
 import { TIP_FIELD_ERROR_KEYS } from "~/lib/admin/tip-editor";
@@ -14,7 +14,6 @@ import type { MessageKey } from "~/lib/i18n/translate";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
 import { usePanelFetcher } from "~/lib/panel/use-panel-fetcher";
-import { usePreloadSubmission } from "~/lib/panel/use-preload-submission";
 import {
   TIP_FUNDAMENTAL_NAME_KEYS,
   TIP_FUNDAMENTALS,
@@ -25,6 +24,8 @@ import {
 import { Button } from "../../button";
 import { SelectField } from "../../select-field";
 import { UnsentNotice } from "../unsent-notice";
+import { getRowFetcherKey } from "./use-row-answers";
+import { useSyncedSelectors } from "./use-synced-selectors";
 import { useSubmittedRowFocus } from "./use-tip-row-focus";
 
 type Intent = "save" | "publish";
@@ -212,8 +213,9 @@ export interface TipClassifyFormProps {
   readonly row: TipRowView & Required<Pick<TipRowView, "classify">>;
   /** La respuesta de un envío sin JavaScript, si fue de esta fila. */
   readonly initialOutcome?: TipListOutcome;
-  /** Avisa cada respuesta del servidor a un envío hecho desde aquí. */
-  readonly onAnswer: (outcome: TipListOutcome) => void;
+  /** Avisa que se envió desde aquí, para que la lista escuche la respuesta:
+   * la fila puede salir antes de que llegue. */
+  readonly onSend: (tipId: string) => void;
 }
 
 /** El formulario de un borrador en la lista: fundamento, nivel, "Guardar" y,
@@ -221,29 +223,36 @@ export interface TipClassifyFormProps {
 export function TipClassifyForm({
   row,
   initialOutcome,
-  onAnswer,
+  onSend,
 }: TipClassifyFormProps): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
   const { search } = useLocation();
-  const fetcher = usePanelFetcher<TipListOutcome>(initialOutcome);
+  const fetcher = usePanelFetcher<TipListOutcome>(
+    initialOutcome,
+    getRowFetcherKey(row.id),
+  );
   const [intent, setIntent] = useState<Intent>("save");
-  usePreloadSubmission("adminTipClassify");
-  usePreloadSubmission("adminTipListPublish");
   // Los filtros viajan en la dirección: sin JavaScript, la lista vuelve igual
   // y el ancla la deja en esta fila.
   const pathOf = (page: "adminTipClassify" | "adminTipListPublish"): string =>
     `${getPanelPath(page, language, { tipId: row.id })}${search}#tip-${row.id}`;
   const answer = fetcher.outcome;
-  useEffect(() => {
-    if (answer !== undefined && answer !== initialOutcome) onAnswer(answer);
-  }, [answer, initialOutcome, onAnswer]);
   // Mientras envía no se muestra el resultado anterior, así se vuelve a
   // anunciar el nuevo aunque diga lo mismo.
   const outcome = fetcher.isSending || fetcher.isUnsent ? undefined : answer;
   const rowRef = useSubmittedRowFocus(outcome, intent);
   const chosen = answer?.status === "invalid" ? answer.choices : undefined;
   const title = row.title ?? translate("panel.tips.untitled");
+  const stored = {
+    fundamental: row.fundamental ?? "",
+    level: row.level ?? "",
+  };
+  // Lo elegido en un envío que no se aceptó o no llegó se queda como está.
+  useSyncedSelectors(rowRef, {
+    ...stored,
+    isKept: fetcher.isUnsent || chosen !== undefined,
+  });
 
   return (
     <div ref={rowRef}>
@@ -254,16 +263,14 @@ export function TipClassifyForm({
         // llegar a guardarse.
         onSubmit={(event) => {
           if (fetcher.isSending) event.preventDefault();
+          else onSend(row.id);
         }}
       >
         <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
           <legend className="sr-only">
             {translate("panel.tips.classify.legend", { title })}
           </legend>
-          <Selectors
-            fundamental={chosen?.fundamental ?? row.fundamental ?? ""}
-            level={chosen?.level ?? row.level ?? ""}
-          />
+          <Selectors {...(chosen ?? stored)} />
           <Missing missing={row.classify.missing} />
           {fetcher.isUnsent ? <UnsentNotice /> : null}
           {outcome?.status === "invalid" ? (
@@ -274,7 +281,11 @@ export function TipClassifyForm({
             canPublish={row.classify.missing.length === 0}
             publishPath={pathOf("adminTipListPublish")}
             sending={fetcher.isSending ? intent : null}
-            onChoose={setIntent}
+            // Mientras envía, el otro botón no cambia lo que se está
+            // haciendo.
+            onChoose={(next) => {
+              if (!fetcher.isSending) setIntent(next);
+            }}
           />
           <SavedNotice status={outcome?.status} />
         </fieldset>

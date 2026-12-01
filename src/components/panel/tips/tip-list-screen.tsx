@@ -9,15 +9,17 @@ import {
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
+import { usePreloadSubmission } from "~/lib/panel/use-preload-submission";
 
 import { getButtonLinkClassName } from "../../button";
 import { TEXT_LINK_STYLES } from "../messages/message-styles";
 import { PanelPagination } from "../pagination";
 import { PanelHeading } from "../panel-heading";
+import { TipAnswerWatcher } from "./tip-answer-watcher";
 import { TipListFilters } from "./tip-list-filters";
 import { TipListItem } from "./tip-list-item";
 import { TipListNotice } from "./tip-list-notice";
-import { useDepartedTip, type Departure } from "./use-departed-tip";
+import { useRowAnswers, type RowAnswers } from "./use-row-answers";
 
 const EMPTY_CARD_STYLES =
   "mt-4 flex flex-col items-start rounded-card bg-surface-light p-5 md:p-6";
@@ -75,10 +77,10 @@ function Results({
   pageCount,
   previousHref,
   nextHref,
-  onAnswer,
+  onSend,
   initialOutcome,
 }: Omit<TipListView, "query"> & {
-  readonly onAnswer: Departure["onAnswer"];
+  readonly onSend: RowAnswers["onSend"];
   readonly initialOutcome: TipListOutcome | undefined;
 }): ReactElement {
   const translate = useTranslate();
@@ -89,7 +91,7 @@ function Results({
           <TipListItem
             key={row.id}
             row={row}
-            onAnswer={onAnswer}
+            onSend={onSend}
             initialOutcome={
               initialOutcome?.tipId === row.id ? initialOutcome : undefined
             }
@@ -125,10 +127,11 @@ export function TipListScreen({
   initialOutcome,
   ...results
 }: TipListScreenProps): ReactElement {
-  const { departed, listRef, noticeRef, onAnswer } = useDepartedTip(
-    results.rows,
-    initialOutcome,
-  );
+  const { watched, departed, listRef, noticeRef, onSend, onAnswer } =
+    useRowAnswers(results.rows, initialOutcome);
+  // Los botones de las filas envían a otras direcciones.
+  usePreloadSubmission("adminTipClassify");
+  usePreloadSubmission("adminTipListPublish");
   const translate = useTranslate();
   const language = useLanguage();
   const listPath = getPanelPath("adminTips", language);
@@ -173,13 +176,16 @@ export function TipListScreen({
           ? null
           : translate("panel.tips.total", { count: results.total })}
       </p>
+      {watched.map((tipId) => (
+        <TipAnswerWatcher key={tipId} tipId={tipId} onAnswer={onAnswer} />
+      ))}
       <div ref={listRef}>
         {isEmpty ? (
           <NoResults listPath={listPath} />
         ) : (
           <Results
             {...results}
-            onAnswer={onAnswer}
+            onSend={onSend}
             initialOutcome={initialOutcome}
           />
         )}

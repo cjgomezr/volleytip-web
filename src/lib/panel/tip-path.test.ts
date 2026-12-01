@@ -11,6 +11,10 @@ describe("direcciones de los tips del panel", () => {
     `/admin/tips/${ID}`,
     "/en/admin/tips",
     `/en/admin/tips/${ID}`,
+    `/admin/tips/${ID}/clasificar`,
+    `/en/admin/tips/${ID}/classify`,
+    `/admin/tips/${ID}/publicar-desde-lista`,
+    `/en/admin/tips/${ID}/publish-from-list`,
   ])("%s es de los tips", (pathname) => {
     expect(isTipPath(pathname)).toBe(true);
   });

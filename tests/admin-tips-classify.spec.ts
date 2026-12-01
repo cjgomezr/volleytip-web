@@ -7,6 +7,8 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { Page } from "@playwright/test";
+
 import { connectToLocalDatabase, type Database } from "../src/testing/database";
 import { FAKE_BUNNY_VIDEOS } from "../src/testing/fake-bunny-stream.server";
 import {
@@ -194,5 +196,174 @@ test.describe("clasificar desde la lista: la fila que sale", () => {
         .and(page.locator(":focus")),
     ).toHaveCount(1);
     await expect(page).toHaveURL(listPath);
+  });
+});
+
+test.describe("clasificar desde la lista: respuestas que sacan o cambian filas", () => {
+  test.use({ viewport: PHONE });
+
+  async function openList(page: Page, path: string): Promise<void> {
+    await page.goto(path);
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+  }
+
+  /** Detiene la primera petición que cumpla y devuelve cómo soltarla. */
+  async function holdOnce(
+    page: Page,
+    matches: (url: URL, method: string) => boolean,
+  ): Promise<() => void> {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let isTaken = false;
+    await page.route(
+      (url) => url.pathname.startsWith("/admin/tips"),
+      async (route) => {
+        const request = route.request();
+        if (isTaken || !matches(new URL(request.url()), request.method())) {
+          await route.continue();
+          return;
+        }
+        isTaken = true;
+        // El servidor ya hizo el cambio: lo que tarda es la respuesta.
+        const response = await route.fetch();
+        await held;
+        await route.fulfill({ response });
+      },
+    );
+    return release;
+  }
+
+  for (const javaScriptEnabled of [true, false]) {
+    const how = javaScriptEnabled ? "con" : "sin";
+
+    test.describe(`${how} JavaScript`, () => {
+      test.use({ javaScriptEnabled });
+
+      test("una fila guardada que deja de cumplir el filtro se anuncia", async ({
+        page,
+        signInToPanel,
+      }) => {
+        const mark = randomUUID().slice(0, 8);
+        const title = `Filtrado ${mark}`;
+        const tip = await tips.insert({
+          status: "draft",
+          publishedAt: null,
+          fundamental: "serve",
+          translations: { es: { title } },
+        });
+        await signInToPanel({ role: "admin" });
+        await page.goto(
+          `/admin/tips?buscar=${mark}&estado=draft&fundamento=serve`,
+        );
+        if (javaScriptEnabled) await waitForSettledPage(page);
+        if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+        const row = page.locator(`#tip-${tip.id}`);
+        await row.getByLabel("Fundamento").selectOption("block");
+
+        await row.getByRole("button", { name: `Guardar: ${title}` }).click();
+
+        const notice = page.getByRole("status").filter({
+          hasText: `Cambios guardados: ${title}. Ya no está en esta lista.`,
+        });
+        await expect(notice).toBeVisible();
+        await expect(row).toHaveCount(0);
+        if (javaScriptEnabled) await expect(notice).toBeFocused();
+      });
+    });
+  }
+
+  test("pulsar Publicar mientras guarda no dice que está publicando", async ({
+    page,
+    signInToPanel,
+  }) => {
+    const mark = randomUUID().slice(0, 8);
+    const title = `Doble ${mark}`;
+    const tip = await tips.insert({
+      status: "draft",
+      publishedAt: null,
+      translations: { es: { title } },
+    });
+    await signInToPanel({ role: "admin" });
+    await openList(page, `/admin/tips?buscar=${mark}&estado=draft`);
+    const release = await holdOnce(page, (_url, method) => method === "POST");
+    const save = page.getByRole("button", { name: `Guardar: ${title}` });
+    const publish = page.getByRole("button", { name: `Publicar: ${title}` });
+    await save.click();
+    await expect(save).toHaveAttribute("aria-busy", "true");
+
+    await publish.click();
+
+    await expect(publish).not.toHaveAttribute("aria-busy", "true");
+    await expect(save).toHaveAttribute("aria-busy", "true");
+    release();
+    await expect(save).toBeFocused();
+    expect(await readClassification(tip.id)).toMatchObject({
+      status: "draft",
+    });
+  });
+
+  test("dos filas a la vez: cada una que sale se anuncia", async ({
+    page,
+    signInToPanel,
+  }) => {
+    const mark = randomUUID().slice(0, 8);
+    const video = FAKE_BUNNY_VIDEOS.find(({ status }) => status === "ready");
+    if (video === undefined) throw new Error("No hay un video listo");
+    const ready = await tips.insert({
+      status: "draft",
+      publishedAt: daysFromNow(30),
+      bunnyVideoId: video.id,
+      translations: { es: { title: `Primero ${mark}` } },
+    });
+    const other = await seedDraft(`Segundo ${mark}`);
+    await signInToPanel({ role: "admin" });
+    await openList(page, `/admin/tips?buscar=${mark}&estado=draft`);
+    // La respuesta de publicar tarda: la lista que pide el otro guardado ya
+    // no trae la fila.
+    const release = await holdOnce(page, (url) =>
+      url.pathname.includes("publicar-desde-lista"),
+    );
+    await page
+      .getByRole("button", { name: `Publicar: Primero ${mark}` })
+      .click();
+    await expect
+      .poll(async () => await readClassification(ready.id))
+      .toMatchObject({ status: "published" });
+    const row = page.locator(`#tip-${other.id}`);
+    await row.getByLabel("Nivel").selectOption("basic");
+    await row.getByRole("button", { name: `Guardar: Segundo ${mark}` }).click();
+    await expect(row.getByText("Cambios guardados.")).toBeVisible();
+    await expect(page.locator(`#tip-${ready.id}`)).toHaveCount(0);
+
+    release();
+
+    await expect(
+      page.getByRole("status").getByText(`Tip programado: Primero ${mark}.`),
+    ).toBeVisible();
+  });
+
+  test("los selectores siguen lo que otra persona guardó", async ({
+    page,
+    signInToPanel,
+  }) => {
+    const { first, second, titles, listPath } = await seedDrafts();
+    await signInToPanel({ role: "admin" });
+    await openList(page, listPath);
+    await database`
+      update public.tips set fundamental = 'block', level = 'basic'
+      where id = ${second.id}
+    `;
+
+    await page
+      .locator(`#tip-${first.id}`)
+      .getByRole("button", { name: `Guardar: ${titles[0]}` })
+      .click();
+
+    const changed = page.locator(`#tip-${second.id}`);
+    await expect(changed.getByLabel("Fundamento")).toHaveValue("block");
+    await expect(changed.getByLabel("Nivel")).toHaveValue("basic");
   });
 });

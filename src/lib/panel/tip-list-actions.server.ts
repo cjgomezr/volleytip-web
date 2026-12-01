@@ -150,8 +150,7 @@ async function checkPublish(
 ): Promise<PublishCheck> {
   const stored = await findStoredErrors(client, submission);
   const check = await checkVideoForPublish(submission.tip);
-  // El editor solo devuelve errores del video.
-  const videoErrors = "error" in check ? [check.error as TipRowError] : [];
+  const videoErrors = "error" in check ? [check.error] : [];
   const errors = [...new Set([...stored, ...videoErrors])];
   return "video" in check && errors.length === 0 ? check : { errors };
 }

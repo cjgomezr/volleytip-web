@@ -83,10 +83,7 @@ describe("clasificar desde la lista: la fila", () => {
       "es",
       "Para publicar falta: título en español, fundamento, nivel, video listo.",
     ],
-    [
-      "en",
-      "Missing to publish: Spanish title, skill, level, a ready video.",
-    ],
+    ["en", "Missing to publish: Spanish title, skill, level, a ready video."],
   ] as const)("dice qué le falta a la fila (%s)", (language, text) => {
     expect(render("borradores", language)).toContain(text);
   });

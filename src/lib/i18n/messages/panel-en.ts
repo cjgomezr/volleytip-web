@@ -627,6 +627,8 @@ export const panelEn = {
   "panel.tips.classify.notice.published": "Tip published: {title}.",
   "panel.tips.classify.notice.scheduled": "Tip scheduled: {title}.",
   "panel.tips.classify.notice.notDraft": "{title} is no longer a draft.",
+  "panel.tips.classify.notice.saved":
+    "Changes saved: {title}. It is no longer in this list.",
   "panel.tips.import": "Import from Bunny",
   "panel.tips.import.intro":
     "These videos in the library are not a tip yet. The ones you pick are created as drafts.",

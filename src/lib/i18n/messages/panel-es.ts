@@ -624,6 +624,8 @@ export const panelEs = {
   "panel.tips.classify.notice.published": "Tip publicado: {title}.",
   "panel.tips.classify.notice.scheduled": "Tip programado: {title}.",
   "panel.tips.classify.notice.notDraft": "{title} ya no es un borrador.",
+  "panel.tips.classify.notice.saved":
+    "Cambios guardados: {title}. Ya no está en esta lista.",
   "panel.tips.import": "Importar de Bunny",
   "panel.tips.import.intro":
     "Estos videos de la librería todavía no son un tip. Los que elijas se crean como borradores.",

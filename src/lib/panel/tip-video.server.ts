@@ -79,8 +79,11 @@ export type VerifiedVideo = {
   thumbnail_url: string;
 };
 
+/** Los errores que son del video. */
+export type VideoError = Extract<TipFieldError, `video${string}`>;
+
 export type VideoCheck =
-  { readonly video: VerifiedVideo } | { readonly error: TipFieldError };
+  { readonly video: VerifiedVideo } | { readonly error: VideoError };
 
 /** Solo un video que Bunny confirma como listo deja publicar o programar. */
 export async function checkVideoForPublish({

@@ -45,8 +45,10 @@ export function useAnswerOfThisLocation(answer: unknown): unknown {
 export function usePanelFetcher<Outcome = unknown>(
   /** La respuesta de un envío sin JavaScript. */
   initialOutcome?: Outcome,
+  /** Para leer el mismo envío desde otro componente con `useFetcher`. */
+  key?: string,
 ): PanelFetcher<Outcome> {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher({ key });
   const result = useAnswerOfThisLocation(fetcher.data) as
     Outcome | UnsentSubmission | undefined;
   const isSending = fetcher.state !== "idle";
