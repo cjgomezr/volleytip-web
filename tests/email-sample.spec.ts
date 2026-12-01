@@ -118,6 +118,24 @@ for (const width of EMAIL_WIDTHS) {
   }
 }
 
+test("una palabra larguísima no ensancha el correo a 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/dev/correos/vista?plantilla=sample&idioma=es");
+
+  // Lo que pondría una plantilla con un nombre o una dirección sin espacios.
+  await page.evaluate((long) => {
+    for (const element of document.querySelectorAll(
+      "h1, p, a[style*='999px']",
+    )) {
+      element.textContent = long;
+    }
+  }, "a".repeat(120));
+
+  await expectNoOverflow(page);
+});
+
 test("sin imágenes el correo muestra el nombre y se lee completo", async ({
   page,
 }) => {

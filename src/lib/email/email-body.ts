@@ -29,11 +29,28 @@ export interface EmailBody {
   readonly text: string;
 }
 
+const BUTTON_PROTOCOLS: readonly string[] = ["http:", "https:"];
+
+/** Un enlace relativo no abre desde un correo, y otro protocolo no es una
+ * página: la plantilla está mal y el envío debe fallar. */
+function checkButtonUrl({ button }: EmailContent): void {
+  if (button === undefined) return;
+  const parsed = URL.parse(button.url);
+  if (parsed === null || !BUTTON_PROTOCOLS.includes(parsed.protocol)) {
+    throw new Error(
+      // Sin la dirección: el error se guarda en `email_log` y un enlace puede
+      // llevar un dato privado.
+      "La dirección del botón no es una URL http o https completa.",
+    );
+  }
+}
+
 export function renderEmailBody({
   language,
   content,
   siteOrigin,
 }: EmailBodyRequest): EmailBody {
+  checkButtonUrl(content);
   const footer = buildEmailFooter(getTranslate(language));
   return {
     html: renderEmailHtml({ language, content, footer, siteOrigin }),

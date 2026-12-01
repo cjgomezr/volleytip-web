@@ -91,7 +91,7 @@ function BandLinks({ band }: Pick<DevEmailsData, "band">): ReactElement {
 }
 
 // Antes de medir: más o menos lo que ocupa el correo de ejemplo.
-const INITIAL_FRAME_HEIGHT = 480;
+const INITIAL_FRAME_HEIGHT = 600;
 
 /** El correo en un marco del alto de su contenido, que cambia con el ancho. */
 function EmailFrame({
@@ -161,7 +161,7 @@ function EmailSampleCard({
         title={`Correo ${template} en ${languageName}`}
       />
       <details>
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold focused:outline-brand-night hovered:underline pressed:text-brand-indigo">
+        <summary className="cursor-pointer py-3 text-sm font-bold focused:outline-brand-night hovered:underline pressed:text-brand-indigo">
           Ver en texto plano ({languageName})
         </summary>
         <pre

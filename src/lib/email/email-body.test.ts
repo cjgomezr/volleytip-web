@@ -234,6 +234,56 @@ describe("plantilla común: escape", () => {
   });
 });
 
+describe("plantilla común: textos largos y de varias líneas", () => {
+  const LONG = "a".repeat(120);
+
+  it("deja partir una palabra sin espacios en la franja y en el contenido", () => {
+    const { html } = render({
+      band: "lime",
+      title: LONG,
+      paragraphs: [LONG],
+      button: { label: LONG, url: BUTTON.url },
+    });
+
+    const wrappingCells = tagsOf(html, "td").filter((tag) =>
+      tag.includes("overflow-wrap:anywhere;"),
+    );
+    expect(wrappingCells).toHaveLength(2);
+    expect(html).toContain("table-layout:fixed;");
+  });
+
+  it("conserva los saltos de línea de un párrafo en las dos versiones", () => {
+    const { html, text } = render({
+      ...WITHOUT_BUTTON,
+      paragraphs: ["Primera <b>\r\nSegunda\nTercera"],
+    });
+
+    expect(html).toContain("Primera &lt;b&gt;<br>Segunda<br>Tercera</p>");
+    expect(text).toContain("Segunda\nTercera");
+  });
+});
+
+describe("plantilla común: dirección del botón", () => {
+  it.each([
+    "/pedido",
+    "volleytip.com",
+    "javascript:alert(1)",
+    "data:text/html,x",
+  ])("rechaza %s", (url) => {
+    expect(() => render({ ...CONTENT, button: { label: "Ver", url } })).toThrow(
+      /botón/,
+    );
+  });
+
+  it("admite http, que es el de la base local", () => {
+    const url = "http://localhost:3740/";
+
+    expect(
+      render({ ...CONTENT, button: { label: "Ver", url } }).text,
+    ).toContain(url);
+  });
+});
+
 describe("plantilla común: sin botón", () => {
   it("no deja la tabla ni el espacio del botón", () => {
     const withButton = render().html;

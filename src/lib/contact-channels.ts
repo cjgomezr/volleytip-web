@@ -1,8 +1,8 @@
-import { SOCIAL_NETWORKS } from "./social-links";
+import { SOCIAL_NETWORKS, WHATSAPP_NUMBER } from "./social-links";
 
 /** Los canales directos de VolleyTip (FR-003). El formulario los ofrece al
  * lado y cuando rechaza un envío. */
-export const WHATSAPP_DISPLAY_NUMBER = "+57 314 648 6275";
+export const WHATSAPP_DISPLAY_NUMBER = WHATSAPP_NUMBER;
 export const TEAM_EMAIL = "team@volleytip.com";
 export const TEAM_EMAIL_HREF = `mailto:${TEAM_EMAIL}`;
 

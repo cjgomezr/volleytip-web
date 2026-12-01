@@ -363,6 +363,19 @@ describe("correo: destinatario e idioma", () => {
 });
 
 describe("correo: plantilla común", () => {
+  it("si la plantilla no se puede armar, la fila queda fallida", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await sendEmail(
+      { ...REQUEST, template: "sample", data: {} as never },
+      buildDependencies(),
+    );
+
+    expect(result).toMatchObject({ ok: false });
+    expect(onlyRow().status).toBe("failed");
+    expect(delivered).toEqual([]);
+  });
+
   it.each(EMAIL_TEMPLATE_NAMES)(
     "arma con el esqueleto el HTML y el texto de %s",
     async (name) => {

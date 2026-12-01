@@ -83,7 +83,7 @@ function logoRow(siteOrigin: string): string {
 
 function bandRow({ band, title }: EmailContent): string {
   const { background, text } = BAND_COLORS[band];
-  const style = `margin:0;color:${text};font-family:${EMAIL_FONTS.display};font-size:40px;font-weight:400;line-height:1;text-transform:uppercase;`;
+  const style = `margin:0;color:${text};font-family:${EMAIL_FONTS.display};font-size:40px;font-weight:400;line-height:0.95;text-transform:uppercase;`;
   return row(
     background,
     `padding:28px;${WRAP_LONG_WORDS}`,
@@ -93,7 +93,9 @@ function bandRow({ band, title }: EmailContent): string {
 
 function paragraph(text: string, index: number): string {
   const margin = index === 0 ? "0" : "14px 0 0";
-  return `<p style="margin:${margin};">${escapeHtml(text)}</p>`;
+  // Con `<br>`, no todos los clientes respetan `white-space`.
+  const lines = escapeHtml(text).replace(/\r?\n/g, "<br>");
+  return `<p style="margin:${margin};">${lines}</p>`;
 }
 
 /** Va en su propia tabla: así el fondo rojo no ocupa todo el ancho. */
