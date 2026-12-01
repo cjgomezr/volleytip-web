@@ -14,7 +14,13 @@ import {
   type EmailDependencies,
   type EmailRequest,
 } from "./send-email.server";
+import {
+  buildSampleMessage,
+  EMAIL_TEMPLATE_NAMES,
+  renderSampleEmail,
+} from "./templates.server";
 
+const SITE_ORIGIN = "https://sitio-de-prueba.volleytip.test";
 const SENT_AT = new Date("2026-12-01T15:00:00.000Z");
 const PROVIDER_ID = "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794";
 
@@ -41,6 +47,7 @@ function buildDependencies(
     },
     loadActiveLanguages: () => Promise.resolve(ALL_LANGUAGES),
     now: () => SENT_AT,
+    siteOrigin: SITE_ORIGIN,
     ...overrides,
   };
 }
@@ -351,6 +358,25 @@ describe("correo: destinatario e idioma", () => {
 
       expect(onlyRow().entry.language).toBe("es");
       expect(delivered[0]?.subject).toBe("Correo de prueba de VolleyTip");
+    },
+  );
+});
+
+describe("correo: plantilla común", () => {
+  it.each(EMAIL_TEMPLATE_NAMES)(
+    "arma con el esqueleto el HTML y el texto de %s",
+    async (name) => {
+      const options = { language: "es", siteOrigin: SITE_ORIGIN } as const;
+
+      await sendEmail(
+        { ...REQUEST, ...buildSampleMessage(name) },
+        buildDependencies(),
+      );
+
+      expect(delivered).toEqual([
+        expect.objectContaining(renderSampleEmail(name, options)),
+      ]);
+      expect(delivered[0]?.html).toContain(`${SITE_ORIGIN}/brand/wordmark.png`);
     },
   );
 });

@@ -152,6 +152,7 @@ function sendWithLocalDatabase(
       transport: openEmailTransport(buildTestServerEnv()),
       loadActiveLanguages: () => loadActiveLanguages(anon),
       now: () => new Date(),
+      siteOrigin: buildTestServerEnv().siteOrigin,
     },
   );
 }

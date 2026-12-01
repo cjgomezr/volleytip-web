@@ -29,6 +29,9 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.ts"],
     environment: "node",
+    // Los correos leen sus colores de src/app.css (`?raw`); sin esto Vitest
+    // entrega vacío todo CSS.
+    css: { include: [/src\/app\.css/] },
     // El módulo de entorno valida al cargarse. Las pruebas corren con
     // APP_ENV=test y no dependen del .env.local de nadie.
     env: TEST_ENV,

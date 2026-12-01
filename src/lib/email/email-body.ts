@@ -1,14 +1,27 @@
-import type { Language } from "../i18n/languages";
+/**
+ * La plantilla común de los correos (FR-068): arma el HTML y el texto plano de
+ * cualquier contenido. Una plantilla nueva solo declara su contenido en
+ * `templates.server.ts`.
+ */
 
-/** Lo que una plantilla pone dentro del correo. Es texto, nunca HTML. */
-export interface EmailContent {
-  readonly title: string;
-  readonly paragraphs: readonly string[];
-}
+import type { Language } from "../i18n/languages";
+import { getTranslate } from "../i18n/messages.server";
+import type { EmailContent } from "./email-content";
+import { buildEmailFooter } from "./email-footer";
+import { renderEmailHtml } from "./email-html";
+import { renderEmailText } from "./email-text";
+
+export {
+  EMAIL_BAND_VARIANTS,
+  type EmailBandVariant,
+  type EmailContent,
+} from "./email-content";
 
 export interface EmailBodyRequest {
   readonly language: Language;
   readonly content: EmailContent;
+  /** El dominio público (`SITE_ORIGIN`): de ahí sale la dirección del logo. */
+  readonly siteOrigin: string;
 }
 
 export interface EmailBody {
@@ -16,39 +29,14 @@ export interface EmailBody {
   readonly text: string;
 }
 
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-function escapeHtml(text: string): string {
-  return text.replace(
-    /[&<>"']/g,
-    (character) => HTML_ESCAPES[character] ?? character,
-  );
-}
-
-/**
- * El cuerpo de un correo, en HTML y en texto. Es el mínimo: el esqueleto
- * común (logo, franja, botón y pie) entra aquí con #164.
- */
 export function renderEmailBody({
   language,
   content,
+  siteOrigin,
 }: EmailBodyRequest): EmailBody {
-  const { title, paragraphs } = content;
-  const html = [
-    "<!doctype html>",
-    `<html lang="${language}">`,
-    `<head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head>`,
-    "<body>",
-    `<h1>${escapeHtml(title)}</h1>`,
-    ...paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
-    "</body>",
-    "</html>",
-  ].join("\n");
-  return { html, text: [title, ...paragraphs].join("\n\n") };
+  const footer = buildEmailFooter(getTranslate(language));
+  return {
+    html: renderEmailHtml({ language, content, footer, siteOrigin }),
+    text: renderEmailText(content, footer),
+  };
 }
