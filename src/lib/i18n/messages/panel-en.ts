@@ -619,7 +619,7 @@ export const panelEn = {
   "panel.tips.classify.publishLabel": "Publish: {title}",
   "panel.tips.classify.missing": "Missing to publish: {items}.",
   "panel.tips.classify.missing.title": "Spanish title",
-  "panel.tips.classify.missing.fundamental": "fundamental",
+  "panel.tips.classify.missing.fundamental": "skill",
   "panel.tips.classify.missing.level": "level",
   "panel.tips.classify.missing.video": "a ready video",
   "panel.tips.classify.error.needsEditor":
