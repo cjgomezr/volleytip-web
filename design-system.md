@@ -257,6 +257,19 @@ Status badge: `brand-mist` draft, `brand-lime` published, `brand-night` with
 2px border, solid `brand-night` when translated and dashed `ink-subtle` when
 not; the text says which.
 
+**Admin reply templates** (ticket #168;
+`src/components/panel/reply-templates/`; sample at `/dev/plantillas`).
+Content up to 900px. "New template" is the only primary button of the list; the
+empty list offers "Create the first template" instead. One section per
+language, titled with its own name (Anton 28px), even when it is empty. Each
+template is a white card with its position within the language (Anton), its
+status badge (`brand-lime` active, `brand-night` with `brand-mist` text
+inactive, always naming the state), its name and its secondary buttons (edit,
+move up, move down, deactivate or activate), which wrap on narrow screens.
+There is no delete button. The editor is one white card: name, language (a
+select when new, plain text afterwards), subject and a 10-row body, each with
+its limit as help text; the body help explains `{nombre}`.
+
 **Admin tips** (ticket #153; `src/components/panel/tips/`; sample at
 `/dev/tips-panel`). Content up to 900px. "New tip" is the primary button of the list;
 the empty list offers "Create the first tip" instead and shows no filters. The
