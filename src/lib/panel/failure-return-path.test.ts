@@ -66,4 +66,19 @@ describe("a dónde vuelve la pantalla de fallo", () => {
       }),
     ).toBe("/admin/textos");
   });
+
+  it("no repite el aviso de que se creó un registro", () => {
+    expect(
+      getFailureReturnPath({
+        pathname: `/admin/plantillas/${ID}/mover`,
+        search: "",
+      }),
+    ).toBe("/admin/plantillas");
+    expect(
+      getFailureReturnPath({
+        pathname: "/admin/plantillas",
+        search: `?creada=${ID}`,
+      }),
+    ).toBe("/admin/plantillas");
+  });
 });

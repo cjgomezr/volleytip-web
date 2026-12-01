@@ -66,8 +66,8 @@ export default function PanelShellLayout(): ReactElement {
 
 const NOT_FOUND_STATUS = 404;
 
-// El 404 de un mensaje, de una pregunta, de una plantilla, de un tip o de un
-// miembro que no existe. El del panel (quien dejó de ser del equipo) trae sus propios datos.
+// El 404 de un mensaje, de una pregunta, de una plantilla, de un tip o de
+// un miembro que no existe. El del panel (quien dejó de ser del equipo) trae sus propios datos.
 function isMissingRecord(error: unknown): boolean {
   return (
     isRouteErrorResponse(error) &&

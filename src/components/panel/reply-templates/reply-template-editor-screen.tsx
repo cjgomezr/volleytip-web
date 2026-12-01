@@ -1,9 +1,10 @@
-import { useState, type ReactElement } from "react";
-import { Link } from "react-router";
+import { useId, useState, type ReactElement } from "react";
+import { Link, useFetcher } from "react-router";
 
-import type {
-  ReplyTemplateEditorView,
-  ReplyTemplateSaveOutcome,
+import {
+  REPLY_TEMPLATE_FORM_ERROR_KEYS,
+  type ReplyTemplateEditorView,
+  type ReplyTemplateSaveOutcome,
 } from "~/lib/admin/reply-templates";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
@@ -30,7 +31,13 @@ export function ReplyTemplateEditorScreen({
 }: ReplyTemplateEditorScreenProps): ReactElement {
   const translate = useTranslate();
   const language = useLanguage();
-  const fetcher = usePanelFetcher<ReplyTemplateSaveOutcome>(initialOutcome);
+  const fetcherKey = useId();
+  const fetcher = usePanelFetcher<ReplyTemplateSaveOutcome>(
+    initialOutcome,
+    fetcherKey,
+  );
+  // Los campos necesitan saber qué se envió.
+  const { formData } = useFetcher({ key: fetcherKey });
   const { outcome } = fetcher;
   const rejected = outcome?.status === "invalid" ? outcome : undefined;
   const [isEdited, setIsEdited] = useState(false);
@@ -72,7 +79,11 @@ export function ReplyTemplateEditorScreen({
           onInput={() => setIsEdited(true)}
           onSubmit={() => setIsEdited(false)}
         >
-          <ReplyTemplateFields {...view} rejected={rejected} />
+          <ReplyTemplateFields
+            {...view}
+            rejected={rejected}
+            submitted={formData}
+          />
           <SaveBar
             submitLabel={translate(
               isNew
@@ -85,7 +96,7 @@ export function ReplyTemplateEditorScreen({
             isUnsent={fetcher.isUnsent}
             formError={
               rejected?.formError
-                ? translate("panel.replyTemplates.error.malformed")
+                ? translate(REPLY_TEMPLATE_FORM_ERROR_KEYS[rejected.formError])
                 : undefined
             }
           />

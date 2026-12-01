@@ -2,6 +2,8 @@ import { useEffect, useRef, type RefObject } from "react";
 
 import type { FaqListOutcome } from "~/lib/admin/faqs";
 
+import { hasLostFocus } from "../has-lost-focus";
+
 function wantedControls(
   outcome: FaqListOutcome,
 ): readonly ("up" | "down" | "status")[] {
@@ -9,15 +11,6 @@ function wantedControls(
   if (outcome.status !== "moved") return ["status"];
   // En un extremo su botón queda deshabilitado: sirve el contrario.
   return outcome.direction === "up" ? ["up", "down"] : ["down", "up"];
-}
-
-function hasLostFocus(): boolean {
-  const focused = document.activeElement;
-  return (
-    focused === null ||
-    focused === document.body ||
-    focused.matches(":disabled")
-  );
 }
 
 /**

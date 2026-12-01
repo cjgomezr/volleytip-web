@@ -179,6 +179,41 @@ describe("plantillas de respuesta: editor en pantalla", () => {
     );
   });
 
+  it("al editar envía además lo que pintó, para notar un cambio ajeno", () => {
+    for (const name of ["base:name", "base:subject", "base:body"]) {
+      expect(fieldTag(render("editor"), name)).toContain('type="hidden"');
+      expect(render("nueva")).not.toContain(`name="${name}"`);
+    }
+  });
+
+  it("un campo vacío pide completarlo, sin hablar de un idioma", () => {
+    const html = render("errores");
+
+    expect(html).toContain("Completa este campo.");
+    expect(html).toContain("Te pasaste del límite de 80 caracteres.");
+    expect(html).not.toContain("Escribe el texto en español.");
+  });
+
+  it("un choque con otra persona se explica en el formulario", () => {
+    const sample = buildSampleReplyTemplates("editor");
+    if (sample.screen !== "editor") throw new Error("Se esperaba el editor");
+    const html = renderElement(
+      <ReplyTemplateEditorScreen
+        {...sample.view}
+        initialOutcome={{
+          status: "invalid",
+          formError: "stale",
+          fieldErrors: {},
+          values: { body: "El mío", "base:body": "El de antes" },
+        }}
+      />,
+    );
+
+    expect(html).toContain("Otra persona cambió este texto");
+    expect(html).toContain(">El mío</textarea>");
+    expect(html).toContain('name="base:body" value="El de antes"');
+  });
+
   it("el HTML guardado vuelve a los campos como texto", () => {
     const sample = buildSampleReplyTemplates("editor");
     if (sample.screen !== "editor") throw new Error("Se esperaba el editor");

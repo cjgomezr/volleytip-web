@@ -343,7 +343,6 @@ export const panelEn = {
   "panel.siteTexts.saving": "Saving",
   "panel.siteTexts.saved": "Changes saved.",
   "panel.siteTexts.unchanged": "There was nothing to save.",
-  // The modules of the sample page (/dev/panel).
   "panel.module.replyTemplates": "Reply templates",
   "panel.replyTemplates.new": "New template",
   "panel.replyTemplates.empty":
@@ -375,6 +374,11 @@ export const panelEn = {
     "Nothing changed: the template was already like that.",
   "panel.replyTemplates.error.malformed":
     "The form arrived incomplete. Reload the page and try again.",
+  "panel.replyTemplates.error.stale":
+    "Someone else changed this text while you were editing it. Copy what you wrote and open the template again to see what is saved.",
+  "panel.replyTemplates.error.required": "Fill in this field.",
+  "panel.replyTemplates.error.tooLong":
+    "This is over the limit of {max} characters.",
   "panel.replyTemplates.editor.newTitle": "New template",
   "panel.replyTemplates.editor.editTitle": "Edit template",
   "panel.replyTemplates.editor.newIntro":
@@ -394,6 +398,7 @@ export const panelEn = {
   "panel.replyTemplates.editor.back": "Back to templates",
   "panel.replyTemplates.notFound.title": "That template doesn't exist",
   "panel.replyTemplates.notFound.details": "The address may be mistyped.",
+  // The modules of the sample page (/dev/panel).
   "panel.module.faqs": "FAQs",
   "panel.faqs.new": "New question",
   "panel.faqs.empty":

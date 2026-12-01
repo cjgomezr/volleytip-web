@@ -910,12 +910,7 @@ export type Database = {
         Returns: undefined;
       };
       save_reply_template: {
-        Args: {
-          p_body: string;
-          p_id: string;
-          p_name: string;
-          p_subject: string;
-        };
+        Args: { p_changes: Json; p_expected: Json; p_id: string };
         Returns: Json;
       };
       save_tip: {

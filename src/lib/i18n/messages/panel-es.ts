@@ -343,7 +343,6 @@ export const panelEs = {
   "panel.siteTexts.saving": "Guardando",
   "panel.siteTexts.saved": "Cambios guardados.",
   "panel.siteTexts.unchanged": "No había cambios que guardar.",
-  // Los módulos de la página de muestra (/dev/panel).
   "panel.module.replyTemplates": "Plantillas de respuesta",
   "panel.replyTemplates.new": "Nueva plantilla",
   "panel.replyTemplates.empty":
@@ -375,6 +374,11 @@ export const panelEs = {
     "No hubo cambios: la plantilla ya estaba así.",
   "panel.replyTemplates.error.malformed":
     "El envío llegó incompleto. Recarga la página e inténtalo de nuevo.",
+  "panel.replyTemplates.error.stale":
+    "Otra persona cambió este texto mientras lo editabas. Copia lo que escribiste y vuelve a abrir la plantilla para ver lo guardado.",
+  "panel.replyTemplates.error.required": "Completa este campo.",
+  "panel.replyTemplates.error.tooLong":
+    "Te pasaste del límite de {max} caracteres.",
   "panel.replyTemplates.editor.newTitle": "Nueva plantilla",
   "panel.replyTemplates.editor.editTitle": "Editar plantilla",
   "panel.replyTemplates.editor.newIntro":
@@ -395,6 +399,7 @@ export const panelEs = {
   "panel.replyTemplates.notFound.title": "Esa plantilla no existe",
   "panel.replyTemplates.notFound.details":
     "Puede que la dirección esté mal escrita.",
+  // Los módulos de la página de muestra (/dev/panel).
   "panel.module.faqs": "Preguntas frecuentes",
   "panel.faqs.new": "Nueva pregunta",
   "panel.faqs.empty":

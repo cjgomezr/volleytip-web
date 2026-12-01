@@ -109,13 +109,14 @@ begin
 end;
 $$;
 
--- Devuelve el nombre, el asunto y el cuerpo de antes y de después, leídos con
--- la fila bloqueada. El idioma no se toca.
+-- Escribe los campos que llegan en `p_changes` (nombre, asunto o cuerpo).
+-- `p_expected` trae lo que había en ellos cuando se decidió el cambio: si ya
+-- es otra cosa, no escribe. El idioma no se toca. Devuelve los tres textos de
+-- antes y de después, leídos con la fila bloqueada.
 create function public.save_reply_template(
   p_id uuid,
-  p_name text,
-  p_subject text,
-  p_body text
+  p_changes jsonb,
+  p_expected jsonb
 )
 returns jsonb
 language plpgsql
@@ -123,6 +124,7 @@ set search_path = ''
 as $$
 declare
   previous jsonb;
+  saved jsonb;
 begin
   perform public.assert_reply_template_editor();
   select jsonb_build_object('name', name, 'subject', subject, 'body', body)
@@ -132,15 +134,25 @@ begin
     raise exception 'la plantilla % no existe', p_id using errcode = 'P0002';
   end if;
 
-  update public.reply_templates
-  set name = p_name, subject = p_subject, body = p_body
-  where id = p_id;
+  if exists (
+    select 1
+    from jsonb_object_keys(p_changes) as touched (field)
+    where previous ->> touched.field
+      is distinct from p_expected ->> touched.field
+  ) then
+    raise exception 'reply_templates_stale_check: la plantilla cambió'
+      using errcode = '23514';
+  end if;
 
-  return jsonb_build_object(
-    'before', previous,
-    'after',
-    jsonb_build_object('name', p_name, 'subject', p_subject, 'body', p_body)
-  );
+  update public.reply_templates
+  set name = coalesce(p_changes ->> 'name', name),
+      subject = coalesce(p_changes ->> 'subject', subject),
+      body = coalesce(p_changes ->> 'body', body)
+  where id = p_id
+  returning jsonb_build_object('name', name, 'subject', subject, 'body', body)
+  into saved;
+
+  return jsonb_build_object('before', previous, 'after', saved);
 end;
 $$;
 
@@ -237,7 +249,7 @@ $$;
 revoke all on function
   public.assert_reply_template_editor(),
   public.create_reply_template(text, text, text, text),
-  public.save_reply_template(uuid, text, text, text),
+  public.save_reply_template(uuid, jsonb, jsonb),
   public.set_reply_template_active(uuid, boolean),
   public.move_reply_template(uuid, text)
 from public, anon;
@@ -245,7 +257,7 @@ from public, anon;
 grant execute on function
   public.assert_reply_template_editor(),
   public.create_reply_template(text, text, text, text),
-  public.save_reply_template(uuid, text, text, text),
+  public.save_reply_template(uuid, jsonb, jsonb),
   public.set_reply_template_active(uuid, boolean),
   public.move_reply_template(uuid, text)
 to authenticated, service_role;

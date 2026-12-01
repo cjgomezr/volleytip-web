@@ -109,12 +109,28 @@ function submitNew(
   return createTemplate(buildRequestArgs(path, { fields }));
 }
 
+/** Lo que el editor mandó pintado: los textos guardados cuando se abrió. */
+function paintedFields(changes: Fields = {}): Fields {
+  return Object.fromEntries(
+    Object.entries(fieldsFor(changes)).map(([name, value]) => [
+      `base:${name}`,
+      value,
+    ]),
+  );
+}
+
 function submitEdit(
   templateId: string,
   fields: Fields = fieldsFor(),
+  painted: Fields = paintedFields(
+    templateId === ENGLISH_ID ? { name: "Camp information" } : {},
+  ),
 ): ReturnType<typeof updateTemplate> {
   return updateTemplate(
-    buildRequestArgs(`/admin/plantillas/${templateId}`, { fields, templateId }),
+    buildRequestArgs(`/admin/plantillas/${templateId}`, {
+      fields: { ...painted, ...fields },
+      templateId,
+    }),
   );
 }
 
@@ -326,9 +342,8 @@ describe("plantillas de respuesta: crear y editar", () => {
     expect(readResult(result).body).toEqual({ status: "saved" });
     expect(api.rpcCalls[0]?.body).toEqual({
       p_id: FIRST_ID,
-      p_name: "Información de camps",
-      p_subject: "Nuevo asunto",
-      p_body: "Hola {nombre},\n\nGracias.",
+      p_changes: { subject: "Nuevo asunto" },
+      p_expected: { subject: "Los camps" },
     });
   });
 
@@ -390,6 +405,93 @@ describe("plantillas de respuesta: crear y editar", () => {
 
     await expect(submitNew()).rejects.toThrow(/se rompió/);
   });
+});
+
+describe("plantillas de respuesta: dos personas a la vez", () => {
+  // Otra persona guardó otro cuerpo después de que esta abrió el editor.
+  const CHANGED_BODY = "El cuerpo que guardó otra persona";
+  const CHANGED: readonly FakeReplyTemplateRow[] = [
+    row(FIRST_ID, { body: CHANGED_BODY }),
+  ];
+  const SAVED = {
+    save_reply_template: { before: SAVED_BEFORE, after: SAVED_BEFORE },
+  };
+
+  it("guarda solo lo que la persona cambió y no pisa lo ajeno", async () => {
+    const api = stubReplyTemplatesApi({
+      templates: CHANGED,
+      rpcResults: SAVED,
+    });
+
+    await submitEdit(FIRST_ID, fieldsFor({ name: "Otro nombre" }));
+
+    expect(api.rpcCalls[0]?.body).toEqual({
+      p_id: FIRST_ID,
+      p_changes: { name: "Otro nombre" },
+      p_expected: { name: "Información de camps" },
+    });
+  });
+
+  it("guardar sin haber cambiado nada no devuelve lo anterior", async () => {
+    const api = stubReplyTemplatesApi({ templates: CHANGED });
+
+    const result = await submitEdit(FIRST_ID, fieldsFor());
+
+    expect(readResult(result).body).toEqual({ status: "unchanged" });
+    expect(api.rpcCalls).toEqual([]);
+  });
+
+  it("si las dos cambiaron el mismo campo responde 400 y conserva lo escrito", async () => {
+    const api = stubReplyTemplatesApi({ templates: CHANGED });
+    const fields = fieldsFor({ body: "El mío" });
+
+    const { status, body } = readResult(await submitEdit(FIRST_ID, fields));
+
+    expect(status).toBe(400);
+    expect(body).toMatchObject({
+      formError: "stale",
+      fieldErrors: {},
+      values: fields,
+    });
+    expect(api.rpcCalls).toEqual([]);
+    expect(api.auditRows).toEqual([]);
+  });
+
+  it("si la base ve el choque con la fila bloqueada, también responde 400", async () => {
+    const api = stubReplyTemplatesApi({
+      templates: TEMPLATES,
+      rpcFailure: {
+        status: 400,
+        code: "23514",
+        message: "reply_templates_stale_check: la plantilla cambió",
+      },
+    });
+
+    const { status, body } = readResult(
+      await submitEdit(FIRST_ID, fieldsFor({ name: "Otro" })),
+    );
+
+    expect(status).toBe(400);
+    expect(body).toMatchObject({ formError: "stale" });
+    expect(api.auditRows).toEqual([]);
+  });
+
+  it.each(["base:name", "base:subject", "base:body"])(
+    "editar sin %s no se toma por válido",
+    async (missing) => {
+      const api = stubReplyTemplatesApi({ templates: TEMPLATES });
+      const painted = Object.fromEntries(
+        Object.entries(paintedFields()).filter(([name]) => name !== missing),
+      );
+
+      const { body } = readResult(
+        await submitEdit(FIRST_ID, fieldsFor({ name: "Otro" }), painted),
+      );
+
+      expect(body).toMatchObject({ formError: "malformed" });
+      expect(api.rpcCalls).toEqual([]);
+    },
+  );
 });
 
 describe("plantillas de respuesta: validación", () => {

@@ -1,4 +1,6 @@
 import type { MessageKey } from "../i18n/translate";
+import { syncEditedField, type FieldPair, type FieldState } from "./field-sync";
+import { normalizeMultilineText, normalizeText } from "./site-texts";
 
 // Lo que comparten el servidor y las pantallas de "Plantillas de respuesta"
 // (FR-064).
@@ -16,6 +18,45 @@ export const NAME_PLACEHOLDER = "{nombre}";
 export type ReplyTemplateField = keyof typeof REPLY_TEMPLATE_LIMITS;
 
 export type ReplyTemplateFields = Readonly<Record<ReplyTemplateField, string>>;
+
+export const REPLY_TEMPLATE_FIELDS = [
+  "name",
+  "subject",
+  "body",
+] as const satisfies readonly ReplyTemplateField[];
+
+const NORMALIZERS: Readonly<
+  Record<ReplyTemplateField, (text: string) => string>
+> = {
+  name: normalizeText,
+  subject: normalizeText,
+  body: normalizeMultilineText,
+};
+
+/** Un campo como se guardaría. El servidor y el editor usan la misma regla:
+ * así entienden igual qué es no haberlo tocado. */
+export function normalizeReplyTemplateField(
+  field: ReplyTemplateField,
+  text: string,
+): string {
+  return NORMALIZERS[field](text);
+}
+
+/** `syncEditedField` con la limpieza de las plantillas. */
+export function syncReplyTemplateField(
+  field: ReplyTemplateField,
+  state: FieldState,
+): FieldPair {
+  return syncEditedField(
+    (text) => normalizeReplyTemplateField(field, text),
+    state,
+  );
+}
+
+/** El campo oculto con el texto que la pantalla pintó en ese campo. */
+export function replyTemplateBaseField(field: ReplyTemplateField): string {
+  return `base:${field}`;
+}
 
 type ReplyText = Pick<ReplyTemplateFields, "subject" | "body">;
 
@@ -68,6 +109,8 @@ export interface ReplyTemplateEditorView {
 
 export type ReplyTemplateFieldError = "required" | "tooLong";
 
+export type ReplyTemplateFormError = "malformed" | "stale";
+
 export type ReplyTemplateSaveOutcome =
   | { readonly status: "saved" | "unchanged" }
   | {
@@ -77,7 +120,7 @@ export type ReplyTemplateSaveOutcome =
       readonly fieldErrors: Readonly<
         Partial<Record<ReplyTemplateField, ReplyTemplateFieldError>>
       >;
-      readonly formError: "malformed" | null;
+      readonly formError: ReplyTemplateFormError | null;
     };
 
 export type ReplyTemplateDirection = "up" | "down";
@@ -107,6 +150,13 @@ export const REPLY_TEMPLATE_FIELD_LABEL_KEYS: Readonly<
   name: "panel.replyTemplates.field.name",
   subject: "panel.replyTemplates.field.subject",
   body: "panel.replyTemplates.field.body",
+};
+
+export const REPLY_TEMPLATE_FORM_ERROR_KEYS: Readonly<
+  Record<ReplyTemplateFormError, MessageKey>
+> = {
+  malformed: "panel.replyTemplates.error.malformed",
+  stale: "panel.replyTemplates.error.stale",
 };
 
 /** La dirección lleva el id de la plantilla recién creada. */

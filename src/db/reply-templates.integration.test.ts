@@ -244,7 +244,7 @@ describeIntegration("plantillas de respuesta: RLS y siembra", () => {
         (transaction: Parameters<Parameters<typeof runAs>[2]>[0]) =>
           transaction`select public.create_reply_template('es', 'x', 'x', 'x')`,
         (transaction: Parameters<Parameters<typeof runAs>[2]>[0]) =>
-          transaction`select public.save_reply_template(${id}, 'x', 'x', 'x')`,
+          transaction`select public.save_reply_template(${id}, '{}', '{}')`,
         (transaction: Parameters<Parameters<typeof runAs>[2]>[0]) =>
           transaction`select public.set_reply_template_active(${id}, false)`,
         (transaction: Parameters<Parameters<typeof runAs>[2]>[0]) =>
@@ -338,6 +338,9 @@ describeIntegration("plantillas de respuesta: RLS y siembra", () => {
       buildArgs({
         templateId: id,
         fields: {
+          "base:name": `${TEST_MARK} Una`,
+          "base:subject": "Asunto",
+          "base:body": "Hola {nombre}",
           locale: "en",
           name: `${TEST_MARK} Otra`,
           subject: "<b>Asunto</b>",
@@ -352,6 +355,64 @@ describeIntegration("plantillas de respuesta: RLS y siembra", () => {
       subject: "<b>Asunto</b>",
       body: "Línea una\nLínea dos",
     });
+  });
+
+  it("la base no escribe sobre un campo que ya no es el que se vio", async () => {
+    const id = await create("Una");
+    const save = (changes: object, expected: object): Promise<unknown> =>
+      runAs(
+        database,
+        signedIn(admin),
+        (transaction) => transaction`
+          select public.save_reply_template(
+            ${id},
+            ${transaction.json(changes as never)},
+            ${transaction.json(expected as never)}
+          )`,
+      );
+
+    await save({ body: "Primero" }, { body: "Hola {nombre}" });
+
+    await expect(
+      save({ body: "Segundo" }, { body: "Hola {nombre}" }),
+    ).rejects.toThrow("reply_templates_stale_check");
+    await expect(save({ body: "Sin ver" }, {})).rejects.toThrow(
+      "reply_templates_stale_check",
+    );
+    await save({ subject: "Otro" }, { subject: "Asunto" });
+    expect(await readRow(id)).toMatchObject({
+      body: "Primero",
+      subject: "Otro",
+    });
+  });
+
+  it("dos guardados a la vez del mismo campo: uno gana y el otro se entera", async () => {
+    const id = await create("Una");
+    const submit = (body: string): Promise<unknown> => {
+      const painted = {
+        "base:name": `${TEST_MARK} Una`,
+        "base:subject": "Asunto",
+        "base:body": "Hola {nombre}",
+      };
+      return modules.editRoute.action(
+        buildArgs({
+          templateId: id,
+          fields: {
+            ...painted,
+            name: `${TEST_MARK} Una`,
+            subject: "Asunto",
+            body,
+          },
+        }),
+      );
+    };
+
+    const results = await Promise.all([submit("De A"), submit("De B")]);
+
+    const stale = results.filter((result) =>
+      JSON.stringify(result).includes("stale"),
+    );
+    expect(stale).toHaveLength(1);
   });
 
   it("sube y baja solo dentro de su idioma", async () => {
@@ -412,7 +473,14 @@ describeIntegration("plantillas de respuesta: RLS y siembra", () => {
     await modules.editRoute.action(
       buildArgs({
         templateId: id,
-        fields: { name: `${TEST_MARK} Tres`, subject: "A", body: "B" },
+        fields: {
+          "base:name": `${TEST_MARK} Dos`,
+          "base:subject": "Asunto",
+          "base:body": "Hola {nombre}",
+          name: `${TEST_MARK} Tres`,
+          subject: "A",
+          body: "B",
+        },
       }),
     );
     await move(id, "up");

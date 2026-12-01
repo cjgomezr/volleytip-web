@@ -1,20 +1,13 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import { hasLostFocus } from "../has-lost-focus";
+
 /** Los dos lugares de una fila: el del rol y el de dar o quitar el acceso. */
 export type TeamControl = "role" | "access";
 
 export interface SentControl {
   readonly memberId: string;
   readonly control: TeamControl;
-}
-
-function hasLostFocus(): boolean {
-  const focused = document.activeElement;
-  return (
-    focused === null ||
-    focused === document.body ||
-    focused.matches(":disabled")
-  );
 }
 
 /**

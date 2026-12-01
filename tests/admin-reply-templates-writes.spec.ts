@@ -126,6 +126,41 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByLabel("Asunto")).toHaveValue(tooLong);
     });
 
+    test("dos personas a la vez no se pisan", async ({ context, page }) => {
+      await create(page, FIRST);
+      await row(page, FIRST)
+        .getByRole("link", { name: /^Editar la plantilla/ })
+        .click();
+      await expect(page.getByLabel("Cuerpo")).toHaveValue(BODY);
+      if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+      const url = page.url();
+
+      // Otra persona, en otra pestaña, cambia el cuerpo.
+      const other = await context.newPage();
+      await open(other, url);
+      await other.getByLabel("Cuerpo").fill("Lo ajeno");
+      await pressOn(other.getByRole("button", { name: "Guardar plantilla" }));
+      await expect(other.getByText("Cambios guardados.")).toBeVisible();
+
+      await page.getByLabel("Asunto").fill("Mi asunto");
+      await pressOn(page.getByRole("button", { name: "Guardar plantilla" }));
+      await expect(page.getByText("Cambios guardados.")).toBeVisible();
+      await expect(page.getByLabel("Cuerpo")).toHaveValue("Lo ajeno");
+
+      // La otra no ha visto "Mi asunto" y escribe encima.
+      await other.getByLabel("Asunto").fill("Su asunto");
+      await pressOn(other.getByRole("button", { name: "Guardar plantilla" }));
+      await expect(
+        other.getByText("Otra persona cambió este texto"),
+      ).toBeVisible();
+      await expect(other.getByLabel("Asunto")).toHaveValue("Su asunto");
+      await other.close();
+
+      await page.reload();
+      await expect(page.getByLabel("Asunto")).toHaveValue("Mi asunto");
+      await expect(page.getByLabel("Cuerpo")).toHaveValue("Lo ajeno");
+    });
+
     test("sube y baja con el teclado, desactiva y vuelve a activar", async ({
       page,
     }) => {
