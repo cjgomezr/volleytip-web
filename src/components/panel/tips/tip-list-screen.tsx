@@ -127,8 +127,10 @@ export function TipListScreen({
   initialOutcome,
   ...results
 }: TipListScreenProps): ReactElement {
-  const { watched, departed, listRef, noticeRef, onSend, onAnswer } =
-    useRowAnswers(results.rows, initialOutcome);
+  const { watched, listRef, onSend, onAnswer, ...notice } = useRowAnswers(
+    results.rows,
+    initialOutcome,
+  );
   // Los botones de las filas envían a otras direcciones.
   usePreloadSubmission("adminTipClassify");
   usePreloadSubmission("adminTipListPublish");
@@ -166,9 +168,7 @@ export function TipListScreen({
         listPath={listPath}
         canClear={isFiltered && !isEmpty}
       />
-      {query.state === "draft" ? (
-        <TipListNotice departed={departed} noticeRef={noticeRef} />
-      ) : null}
+      {query.state === "draft" ? <TipListNotice {...notice} /> : null}
       {/* La región existe siempre: así un lector de pantalla anuncia cuántos
           quedan al filtrar. */}
       <p role="status" className="mt-5 mb-0 text-[14px] text-ink-subtle">

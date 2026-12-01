@@ -269,8 +269,15 @@ test.describe("clasificar desde la lista: respuestas que sacan o cambian filas",
           hasText: `Cambios guardados: ${title}. Ya no está en esta lista.`,
         });
         await expect(notice).toBeVisible();
-        await expect(row).toHaveCount(0);
-        if (javaScriptEnabled) await expect(notice).toBeFocused();
+        if (javaScriptEnabled) {
+          await expect(row).toHaveCount(0);
+          await expect(notice).toBeFocused();
+        } else {
+          // Sin JavaScript nada se anuncia solo: la página tiene que abrir
+          // donde se ve, por encima de la barra inferior.
+          await expect(notice.getByText(title)).toBeInViewport({ ratio: 1 });
+          await expect(row.getByRole("combobox")).toHaveCount(0);
+        }
       });
     });
   }
@@ -343,6 +350,60 @@ test.describe("clasificar desde la lista: respuestas que sacan o cambian filas",
     await expect(
       page.getByRole("status").getByText(`Tip programado: Primero ${mark}.`),
     ).toBeVisible();
+  });
+
+  test("una fila cuya respuesta se perdió se anuncia al salir", async ({
+    page,
+    signInToPanel,
+  }) => {
+    const { first, second, titles, listPath } = await seedDrafts();
+    await signInToPanel({ role: "admin" });
+    await openList(page, listPath);
+    // El envío llega, el tip sale de los borradores y la respuesta se pierde.
+    await page.route(
+      (url) => url.pathname.includes(`${first.id}/clasificar`),
+      async (route) => {
+        await route.fetch();
+        await database`
+          update public.tips set status = 'retired' where id = ${first.id}
+        `;
+        await route.abort();
+      },
+    );
+    const lost = page.locator(`#tip-${first.id}`);
+    await lost.getByRole("button", { name: `Guardar: ${titles[0]}` }).click();
+    await expect(lost.getByRole("alert")).toContainText("No se pudo enviar");
+
+    await page
+      .locator(`#tip-${second.id}`)
+      .getByRole("button", { name: `Guardar: ${titles[1]}` })
+      .click();
+
+    await expect(lost).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("status")
+        .getByText(`${titles[0]} ya no está en esta lista.`),
+    ).toBeVisible();
+  });
+
+  test("lo elegido mientras guarda no se pierde", async ({
+    page,
+    signInToPanel,
+  }) => {
+    const { first, titles, listPath } = await seedDrafts();
+    await signInToPanel({ role: "admin" });
+    await openList(page, listPath);
+    const release = await holdOnce(page, (_url, method) => method === "POST");
+    const row = page.locator(`#tip-${first.id}`);
+    await row.getByLabel("Nivel").selectOption("intermediate");
+    await row.getByRole("button", { name: `Guardar: ${titles[0]}` }).click();
+    await row.getByLabel("Nivel").selectOption("advanced");
+
+    release();
+
+    await expect(row.getByText("Cambios guardados.")).toBeVisible();
+    await expect(row.getByLabel("Nivel")).toHaveValue("advanced");
   });
 
   test("los selectores siguen lo que otra persona guardó", async ({

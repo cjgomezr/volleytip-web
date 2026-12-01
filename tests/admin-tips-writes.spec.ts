@@ -226,7 +226,9 @@ for (const javaScriptEnabled of [true, false]) {
         .getByRole("status")
         .filter({ hasText: `Tip publicado: ${title}.` });
       await expect(notice).toBeVisible();
-      await expect(row).toHaveCount(0);
+      // La fila ya no está; sin JavaScript su ancla queda en el aviso.
+      await expect(row.getByRole("combobox")).toHaveCount(0);
+      await expect(notice.getByText(title)).toBeInViewport({ ratio: 1 });
       const address = new URL(page.url());
       expect(address.searchParams.get("estado")).toBe("draft");
       expect(address.searchParams.get("buscar")).toBe(mark);

@@ -1,8 +1,9 @@
-import type { ReactElement, RefObject } from "react";
+import type { ReactElement } from "react";
 
-import type { TipListOutcome } from "~/lib/admin/tips";
 import type { MessageKey } from "~/lib/i18n/translate";
 import { useTranslate } from "~/lib/i18n/translations-context";
+
+import type { ListedAnswer, RowAnswers } from "./use-row-answers";
 
 // Un envío rechazado no saca ninguna fila: lo explica la propia fila.
 const NOTICE_KEYS = {
@@ -11,18 +12,20 @@ const NOTICE_KEYS = {
   notDraft: "panel.tips.classify.notice.notDraft",
   saved: "panel.tips.classify.notice.saved",
   unchanged: "panel.tips.classify.notice.saved",
+  unsent: "panel.tips.classify.notice.gone",
   invalid: null,
-} as const satisfies Record<TipListOutcome["status"], MessageKey | null>;
+} as const satisfies Record<ListedAnswer["status"], MessageKey | null>;
 
 /** Lo que pasó con los tips que salieron de la lista. La región existe
  * siempre: así un lector de pantalla anuncia lo que llega. */
 export function TipListNotice({
   departed,
   noticeRef,
-}: {
-  readonly departed: readonly TipListOutcome[];
-  readonly noticeRef: RefObject<HTMLDivElement | null>;
-}): ReactElement {
+  isFromDocument,
+}: Pick<
+  RowAnswers,
+  "departed" | "noticeRef" | "isFromDocument"
+>): ReactElement {
   const translate = useTranslate();
   return (
     <div
@@ -39,7 +42,10 @@ export function TipListNotice({
         return key === null ? null : (
           <p
             key={tipId}
-            className="mt-4 mb-0 inline-flex max-w-full items-start gap-2 rounded-card bg-brand-lime px-4 py-2 text-[15px] leading-[1.5] font-bold [overflow-wrap:anywhere] text-brand-night"
+            // Sin JavaScript el envío vuelve con el ancla de una fila que ya
+            // no está: el aviso la toma y la página abre donde se ve.
+            id={isFromDocument ? `tip-${tipId}` : undefined}
+            className="scroll-mt-4 mt-4 mb-0 inline-flex max-w-full items-start gap-2 rounded-card bg-brand-lime px-4 py-2 text-[15px] leading-[1.5] font-bold [overflow-wrap:anywhere] text-brand-night"
           >
             <span aria-hidden="true">✓</span>
             {translate(key, {

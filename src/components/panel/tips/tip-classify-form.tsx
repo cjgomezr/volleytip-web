@@ -248,11 +248,7 @@ export function TipClassifyForm({
     fundamental: row.fundamental ?? "",
     level: row.level ?? "",
   };
-  // Lo elegido en un envío que no se aceptó o no llegó se queda como está.
-  useSyncedSelectors(rowRef, {
-    ...stored,
-    isKept: fetcher.isUnsent || chosen !== undefined,
-  });
+  useSyncedSelectors(rowRef, stored);
 
   return (
     <div ref={rowRef}>
