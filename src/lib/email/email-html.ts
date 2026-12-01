@@ -113,15 +113,16 @@ function contentRow({ paragraphs, button }: EmailContent): string {
   );
 }
 
-function footerLink(url: string, label: string): string {
-  return `<a href="${escapeHtml(url)}" style="color:${EMAIL_COLORS.mutedText};text-decoration:underline;">${escapeHtml(label)}</a>`;
+function footerLink(url: string, label: string, extraStyle = ""): string {
+  return `<a href="${escapeHtml(url)}" style="color:${EMAIL_COLORS.mutedText};text-decoration:underline;${extraStyle}">${escapeHtml(label)}</a>`;
 }
 
 function footerRow({ help, signature, networks }: EmailFooter): string {
   // La frase se traduce entera y el número se vuelve enlace después.
   const linkedHelp = escapeHtml(help).replace(
     WHATSAPP_NUMBER,
-    footerLink(WHATSAPP_URL, WHATSAPP_NUMBER),
+    // El número no se parte en dos líneas en un celular.
+    footerLink(WHATSAPP_URL, WHATSAPP_NUMBER, "white-space:nowrap;"),
   );
   const links = networks.map(({ url, label }) => footerLink(url, label));
   const signatureLine = [escapeHtml(signature), ...links].join(" · ");

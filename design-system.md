@@ -353,6 +353,21 @@ outlined in `ink-muted`. Title Anton 44px, 56px from 768px, and from 1024px
 768px and 6 from 1024px, each with its number as a tag. Promo: a box with a 2px
 `brand-red` border.
 
+**Emails** (ticket #164; `src/lib/email/`; sample at `/dev/correos`). Drawn in
+`Correos.png`. Table layout with inline styles, so no CSS variables: the colors
+are read from the `@theme` of `src/app.css` (`email-theme.ts`). A white card up
+to 600px, radius 16px, on a `brand-mist` background with 24px above and below
+and 12px at the sides. From top to bottom: the wordmark (22px high) on
+`brand-night`, padding 20px 28px; the title band, padding 28px, title in Anton
+40px uppercase; the content, padding 28px, Archivo 16px with line height 1.6 and
+14px between paragraphs; at most one button, 24px under the text (pill,
+`brand-red`, `brand-night` 700, padding 14px 28px); and the footer on
+`line-light`, `ink-subtle` 13px, with underlined links for WhatsApp, Instagram
+and TikTok. Band variants: lime (`brand-lime`), red (`brand-red`), both with
+`brand-night` text; night (`brand-night` with `brand-mist` text); light
+(`brand-mist` with `brand-night` text). No web fonts are loaded: a client
+without Anton or Archivo shows Impact and Arial.
+
 ## Mandatory component states
 
 Every interactive component ships with ALL of: default, hover, focus-visible

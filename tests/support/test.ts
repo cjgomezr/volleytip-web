@@ -55,6 +55,18 @@ const THUMBNAIL_REQUESTS = "https://miniaturas.prueba.volleytip.test/**";
 // Las de los videos del Bunny Stream simulado.
 const BUNNY_THUMBNAIL_REQUESTS = `https://${TEST_ENV.BUNNY_STREAM_CDN_HOST}/**`;
 
+// El logo de los correos: va con la dirección pública del sitio, que en las
+// pruebas no existe.
+const EMAIL_LOGO_REQUESTS = `${TEST_ENV.SITE_ORIGIN}/brand/wordmark.png`;
+const EMAIL_LOGO = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "public",
+  "brand",
+  "wordmark.png",
+);
+
 // El reproductor de Bunny Stream. Su doble solo dice que cargó.
 const PLAYER_REQUESTS = "https://player.mediadelivery.net/**";
 const PLAYER_STAND_IN = `<!doctype html>
@@ -63,8 +75,8 @@ const PLAYER_STAND_IN = `<!doctype html>
 
 /**
  * Responde desde aquí lo que un contexto pide fuera del sitio: las imágenes
- * del CDN, las miniaturas de los tips, el reproductor de Bunny y el script de
- * Turnstile. El `test` de abajo lo hace solo con el contexto de cada prueba;
+ * del CDN, las miniaturas de los tips, el logo de los correos, el reproductor
+ * de Bunny y el script de Turnstile. El `test` de abajo lo hace solo con el contexto de cada prueba;
  * una prueba que abre el suyo con `browser.newContext()` tiene que llamarlo.
  */
 export async function routeExternalRequests(
@@ -79,6 +91,9 @@ export async function routeExternalRequests(
       route.fulfill({ path: STAND_IN_IMAGE, contentType: "image/jpeg" }),
     );
   }
+  await context.route(EMAIL_LOGO_REQUESTS, (route) =>
+    route.fulfill({ path: EMAIL_LOGO, contentType: "image/png" }),
+  );
   await context.route(PLAYER_REQUESTS, (route) =>
     route.fulfill({ contentType: "text/html", body: PLAYER_STAND_IN }),
   );

@@ -36,6 +36,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { EMAIL_BAND_PARAMS, openEmailSamples } from "./support/email-sample";
 import { waitForSettledPage } from "./support/page-ready";
 import { test } from "./support/panel-session";
 import {
@@ -2266,5 +2267,84 @@ for (const language of CONTACT_PAGE_LANGUAGES) {
         });
       });
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// La plantilla común de los correos (#164): la muestra /dev/correos en cada
+// franja, con los dos idiomas en la misma página, la versión de texto abierta y
+// cada correo solo a 320 px. La muestra no usa la base; axe y el desborde los
+// cubre tests/email-sample.spec.ts.
+// ---------------------------------------------------------------------------
+
+for (const band of EMAIL_BAND_PARAMS) {
+  for (const vp of viewports) {
+    test.describe(`correos ${band} @ ${vp.name}`, () => {
+      test.use({ viewport: { width: vp.width, height: vp.height } });
+
+      test("coincide con la línea base aprobada", async ({ page }) => {
+        await openEmailSamples(page, `?franja=${band}`);
+        const name = `correos-${band}-${vp.name}.png`;
+        await createMissingLocalBaseline(name, () =>
+          page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+        );
+        await expect(page).toHaveScreenshot(name, {
+          ...SCREENSHOT_OPTIONS,
+          fullPage: true,
+          maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+        });
+      });
+    });
+  }
+}
+
+for (const vp of viewports) {
+  test.describe(`correos texto @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("coincide con la línea base aprobada", async ({ page }) => {
+      await openEmailSamples(page, "");
+      for (const summary of await page.locator("summary").all()) {
+        await summary.click();
+      }
+      // El clic deja el foco en el último: la captura va sin anillo.
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, 0);
+      });
+      await page.mouse.move(0, 0);
+      const name = `correos-texto-${vp.name}.png`;
+      await createMissingLocalBaseline(name, () =>
+        page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+      );
+      await expect(page).toHaveScreenshot(name, {
+        ...SCREENSHOT_OPTIONS,
+        fullPage: true,
+        maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+      });
+    });
+  });
+}
+
+for (const language of CONTACT_PAGE_LANGUAGES) {
+  for (const band of EMAIL_BAND_PARAMS) {
+    test(`correo solo ${language.name} ${band} a 320 px coincide con la línea base aprobada`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(
+        `${APP_URL}/dev/correos/vista?plantilla=sample&idioma=${language.name}&franja=${band}`,
+      );
+      await waitForImages(page);
+      const name = `correo-${language.name}-${band}-320.png`;
+      await createMissingLocalBaseline(name, () =>
+        page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+      );
+      await expect(page).toHaveScreenshot(name, {
+        ...SCREENSHOT_OPTIONS,
+        fullPage: true,
+        maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+      });
+    });
   }
 }

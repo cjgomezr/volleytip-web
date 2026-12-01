@@ -100,6 +100,12 @@ describe("plantilla común: esqueleto", () => {
     expect(html).toContain('href="https://www.tiktok.com/@volleytip"');
   });
 
+  it("no parte el número de WhatsApp en dos líneas", () => {
+    expect(render().html).toMatch(
+      /<a [^>]*white-space:nowrap;[^>]*>\+57 314 648 6275<\/a>/,
+    );
+  });
+
   it("sin imágenes el logo se lee por su texto alternativo, visible sobre la noche", () => {
     const [logo] = tagsOf(render().html, "img");
 
