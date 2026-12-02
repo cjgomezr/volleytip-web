@@ -19,6 +19,8 @@ export interface TipData {
   /** La librería de Bunny Stream. No es secreta: va en la dirección del
    * reproductor. La llave de API nunca sale del servidor. */
   readonly libraryId: string;
+  /** La dirección canónica del tip en el idioma de la página. */
+  readonly shareUrl: string;
   readonly meta: MetaDescriptor[];
 }
 
@@ -45,7 +47,7 @@ export async function loader({
     libraryId,
     translate: getTranslate(language),
   });
-  return { tip, language, libraryId, meta };
+  return { tip, language, libraryId, shareUrl: canonical, meta };
 }
 
 export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {
@@ -56,6 +58,13 @@ export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {
 export default function Tip({
   loaderData,
 }: Route.ComponentProps): ReactElement {
-  const { tip, language, libraryId } = loaderData;
-  return <TipPage tip={tip} language={language} libraryId={libraryId} />;
+  const { tip, language, libraryId, shareUrl } = loaderData;
+  return (
+    <TipPage
+      tip={tip}
+      language={language}
+      libraryId={libraryId}
+      shareUrl={shareUrl}
+    />
+  );
 }

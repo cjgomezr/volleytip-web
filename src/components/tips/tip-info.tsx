@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { formatDuration } from "~/lib/i18n/format";
 import { langFor } from "~/lib/i18n/lang-for";
@@ -82,9 +82,13 @@ function TipKeys({ tip, language }: TipPartProps): ReactElement {
   );
 }
 
-/** Los chips, el título, la frase de logro y las claves. Lo que el tip no
+/** Los chips, el título, la frase de logro, las acciones y las claves. Lo que el tip no
  * tiene no se pinta. */
-export function TipInfo({ tip, language }: TipPartProps): ReactElement {
+export function TipInfo({
+  tip,
+  language,
+  actions,
+}: TipPartProps & { readonly actions: ReactNode }): ReactElement {
   const { title, achievement, keys } = tip.text;
   return (
     <div className="min-w-0">
@@ -103,6 +107,7 @@ export function TipInfo({ tip, language }: TipPartProps): ReactElement {
           {achievement}
         </p>
       )}
+      {actions}
       {keys.length === 0 ? null : <TipKeys tip={tip} language={language} />}
     </div>
   );

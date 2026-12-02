@@ -55,6 +55,7 @@ export function buildTipDetail(overrides: Partial<TipDetail> = {}): TipDetail {
     orientation: "vertical",
     durationSeconds: 52,
     thumbnailUrl: "https://miniaturas.prueba.volleytip.test/uno.jpg",
+    tiktokUrl: null,
     fundamental: "reception",
     level: "basic",
     promo: "social",

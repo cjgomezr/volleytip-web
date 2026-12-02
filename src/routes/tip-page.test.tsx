@@ -18,6 +18,8 @@ import {
 
 import { TipPage } from "./tip-page";
 
+const SHARE_URL = "https://volleytip.test/tips/recibe-firme";
+
 function renderInSite(element: ReactElement, at: string): string {
   const language: Language = at.startsWith("/en") ? "en" : "es";
   const Stub = createRoutesStub([
@@ -46,6 +48,7 @@ function render(
       tip={buildTipDetail(overrides)}
       language={language}
       libraryId="100000"
+      shareUrl={SHARE_URL}
     />,
     at,
   );
@@ -71,7 +74,10 @@ function hasLinkWith(html: string, text: string): boolean {
 }
 
 // Un contenedor sin nada dentro dejaría un hueco en la página.
-const EMPTY_ELEMENT = /<(div|p|ol|ul|section|h2)\b[^>]*><\/\1>/;
+// La región de estado del aviso de compartir nace vacía a propósito: un lector
+// de pantalla solo anuncia cambios en regiones que ya conocía.
+const EMPTY_ELEMENT =
+  /<(div|p|ol|ul|section|h2)\b(?![^>]*role="status")[^>]*><\/\1>/;
 
 describe("tip: lectura", () => {
   it("muestra fundamento, nivel, duración, título, frase, claves, error común y práctica", () => {
@@ -176,15 +182,16 @@ describe("tip: anterior y siguiente", () => {
   it("AC-025: en el primero no hay 'Anterior'", () => {
     const html = render({ previousSlug: null, position: 1 });
 
+    // La barra de celular sí lo muestra, deshabilitado; aquí solo cuentan los
+    // enlaces.
     expect(hasLinkWith(html, "Anterior")).toBe(false);
-    expect(textOf(html)).not.toContain("Anterior");
     expect(hasLinkWith(html, "Siguiente")).toBe(true);
   });
 
   it("AC-025: en el último no hay 'Siguiente'", () => {
     const html = render({ nextSlug: null, position: 8 });
 
-    expect(textOf(html)).not.toContain("Siguiente");
+    expect(hasLinkWith(html, "Siguiente")).toBe(false);
     expect(hasLinkWith(html, "Anterior")).toBe(true);
   });
 });
@@ -353,5 +360,110 @@ describe("tip: meta y menú", () => {
     );
     // El menú en línea y el de celular.
     expect(html.match(current)).toHaveLength(2);
+  });
+});
+
+function barOf(html: string): string {
+  const bar = /<nav[^>]*data-tip-bar[\s\S]*?<\/nav>/.exec(html)?.[0];
+  if (bar === undefined) throw new Error("No hay barra fija.");
+  return bar;
+}
+
+describe("compartir tip", () => {
+  it("pinta 'Ver en TikTok' con el enlace, en otra pestaña y con rel seguro", () => {
+    const html = render({
+      tiktokUrl: "https://www.tiktok.com/@volleytip/video/1",
+    });
+    const link = linkWith(html, "Ver en TikTok");
+
+    expect(link).toContain('href="https://www.tiktok.com/@volleytip/video/1"');
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+  });
+
+  it("sin enlace de TikTok no pinta el botón", () => {
+    expect(textOf(render({ tiktokUrl: null }))).not.toContain("Ver en TikTok");
+  });
+
+  it("el primer pintado trae el campo con la dirección, para quien no tiene JavaScript", () => {
+    const html = render();
+
+    expect(html).toMatch(/<noscript>[\s\S]*<input[^>]*readOnly=""/);
+    expect(html).toContain(`value="${SHARE_URL}"`);
+  });
+
+  it("tiene el botón 'Compartir tip' y una región de estado ya presente", () => {
+    const html = render();
+
+    expect(html).toContain("Compartir tip");
+    expect(html).toMatch(/<p[^>]*role="status"/);
+  });
+});
+
+describe("compartir tip: dirección", () => {
+  it("la dirección del campo es la que recibe la página", () => {
+    const enUrl = "https://volleytip.test/en/tips/recibe-firme";
+    const html = renderInSite(
+      <TipPage
+        tip={buildTipDetail()}
+        language="en"
+        libraryId="100000"
+        shareUrl={enUrl}
+      />,
+      "/en/tips/recibe-firme",
+    );
+
+    expect(html).toContain(`value="${enUrl}"`);
+  });
+});
+
+describe("tip en celular: barra", () => {
+  it("Anterior y Siguiente apuntan a los tips correctos", () => {
+    const bar = barOf(render());
+
+    expect(linkWith(bar, "Anterior")).toContain('href="/tips/tip-2"');
+    expect(linkWith(bar, "Siguiente")).toContain('href="/tips/tip-4"');
+    expect(bar).toContain("Compartir tip");
+  });
+
+  it("solo se ve en celular", () => {
+    expect(barOf(render())).toContain("md:hidden");
+  });
+
+  it("en el primer tip Anterior queda deshabilitado y visible (AC-025)", () => {
+    const bar = barOf(render({ previousSlug: null, position: 1 }));
+
+    expect(hasLinkWith(bar, "Anterior")).toBe(false);
+    expect(bar).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Anterior/);
+    expect(hasLinkWith(bar, "Siguiente")).toBe(true);
+  });
+
+  it("en el último tip Siguiente queda deshabilitado y visible (AC-025)", () => {
+    const bar = barOf(render({ nextSlug: null, position: 8 }));
+
+    expect(hasLinkWith(bar, "Siguiente")).toBe(false);
+    expect(bar).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Siguiente/);
+  });
+
+  it("las zonas de toque miden 44 px o más", () => {
+    const bar = barOf(render());
+
+    expect(bar).toContain("min-h-11");
+  });
+});
+
+describe("tip en celular: plegables y carrusel", () => {
+  it("'Error común' y 'Practícalo' son details nativos", () => {
+    const html = render();
+
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html).toMatch(/<summary[^>]*>[\s\S]*?Error común/);
+    expect(html).toMatch(/<summary[^>]*>[\s\S]*?Practícalo/);
+  });
+
+  it("los relacionados van en una lista con desplazamiento horizontal", () => {
+    const html = render();
+
+    expect(html).toMatch(/<ul[^>]*snap-x[^>]*>/);
   });
 });

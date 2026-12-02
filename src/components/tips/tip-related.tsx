@@ -78,9 +78,15 @@ export function TipRelated({
             <span aria-hidden="true">→</span>
           </Link>
         </div>
-        <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 md:grid-cols-5 lg:grid-cols-6">
+        <ul
+          aria-label={translate("tips.related.carousel")}
+          className="-mx-4 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 md:mx-0 md:grid md:grid-cols-5 md:snap-none md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6"
+        >
           {tip.related.map((related) => (
-            <li key={related.id} className="min-w-0">
+            <li
+              key={related.id}
+              className="w-[42%] shrink-0 snap-start md:w-auto md:min-w-0"
+            >
               <RelatedTipCard tip={related} language={language} />
             </li>
           ))}
