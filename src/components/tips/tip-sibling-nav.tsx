@@ -28,7 +28,7 @@ export function TipSiblingNav({
       aria-label={translate("tips.siblings.label", {
         fundamental: fundamental.toLocaleLowerCase(language),
       })}
-      className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+      className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-md:hidden"
     >
       <span className="justify-self-start">
         {previousSlug === null ? null : (

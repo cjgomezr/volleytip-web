@@ -1,12 +1,15 @@
 import type { ReactElement } from "react";
 
+import { TipActions } from "~/components/tips/tip-actions";
 import { TipBreadcrumb } from "~/components/tips/tip-breadcrumb";
 import { TipInfo } from "~/components/tips/tip-info";
+import { TipMobileBar } from "~/components/tips/tip-mobile-bar";
 import { TipNotes } from "~/components/tips/tip-notes";
 import { TipPlayer } from "~/components/tips/tip-player";
 import { TipPromo } from "~/components/tips/tip-promo";
 import { TipRelated } from "~/components/tips/tip-related";
 import { TipSiblingNav } from "~/components/tips/tip-sibling-nav";
+import { useShareTip } from "~/components/tips/use-share-tip";
 import { langFor } from "~/lib/i18n/lang-for";
 import type { Language } from "~/lib/i18n/languages";
 import type { TipDetail } from "~/lib/tip-detail.server";
@@ -42,6 +45,8 @@ interface TipPageProps {
   readonly tip: TipDetail;
   readonly language: Language;
   readonly libraryId: string;
+  /** La dirección canónica del tip, la que se comparte. */
+  readonly shareUrl: string;
 }
 
 /** La página de un tip (FR-014). */
@@ -49,8 +54,10 @@ export function TipPage({
   tip,
   language,
   libraryId,
+  shareUrl,
 }: TipPageProps): ReactElement {
   const styles = LAYOUT_STYLES[tip.orientation];
+  const sharing = useShareTip({ title: tip.text.title, url: shareUrl });
   return (
     <>
       <div className="mx-auto max-w-[1280px] px-4 pb-12 md:px-6 md:pb-[72px]">
@@ -71,13 +78,24 @@ export function TipPage({
             <TipSiblingNav tip={tip} language={language} />
           </div>
           <div className={`min-w-0 ${styles.info}`}>
-            <TipInfo tip={tip} language={language} />
+            <TipInfo
+              tip={tip}
+              language={language}
+              actions={
+                <TipActions
+                  sharing={sharing}
+                  tiktokUrl={tip.tiktokUrl}
+                  shareUrl={shareUrl}
+                />
+              }
+            />
           </div>
           <TipNotes tip={tip} language={language} className={styles.notes} />
         </article>
       </div>
       <TipRelated tip={tip} language={language} />
       <TipPromo promo={tip.promo} />
+      <TipMobileBar tip={tip} language={language} sharing={sharing} />
     </>
   );
 }

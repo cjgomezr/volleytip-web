@@ -95,6 +95,7 @@ function buildSampleTip(language: Language): TipDetail {
     orientation: "vertical",
     durationSeconds: 52,
     thumbnailUrl: SAMPLE_THUMBNAIL,
+    tiktokUrl: "https://www.tiktok.com/@volleytip/video/1",
     fundamental: "reception",
     level: "basic",
     promo: "social",
@@ -145,6 +146,7 @@ export function loader({ request }: Route.LoaderArgs): {
   readonly tip: TipDetail;
   readonly language: Language;
   readonly libraryId: string;
+  readonly shareUrl: string;
 } {
   const language = getRequestLanguage(request);
   const state =
@@ -153,7 +155,12 @@ export function loader({ request }: Route.LoaderArgs): {
   if (serverEnv.appEnv === "production" || tip === undefined) {
     throw data(null, { status: NOT_FOUND_STATUS });
   }
-  return { tip, language, libraryId: serverEnv.bunnyStreamLibraryId };
+  return {
+    tip,
+    language,
+    libraryId: serverEnv.bunnyStreamLibraryId,
+    shareUrl: new URL(request.url).href,
+  };
 }
 
 export default function DevTip({

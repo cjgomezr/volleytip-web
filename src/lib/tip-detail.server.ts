@@ -30,6 +30,7 @@ type ShownTipFields =
   | "orientation"
   | "durationSeconds"
   | "thumbnailUrl"
+  | "tiktokUrl"
   | "fundamental"
   | "level"
   | "publishedAt"
@@ -70,6 +71,7 @@ function toDetail(tip: Tip, neighbours: TipNeighbours): TipDetail {
     orientation: tip.orientation,
     durationSeconds: tip.durationSeconds,
     thumbnailUrl: tip.thumbnailUrl,
+    tiktokUrl: tip.tiktokUrl,
     fundamental: tip.fundamental,
     level: tip.level,
     publishedAt: tip.publishedAt,
