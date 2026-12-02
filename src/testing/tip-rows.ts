@@ -25,6 +25,7 @@ export interface TipSeed {
   readonly isFeatured?: boolean;
   readonly orientation?: Enums["tip_orientation"];
   readonly promo?: "app" | "social" | null;
+  readonly tiktokUrl?: string | null;
   readonly bunnyVideoId?: string | null;
   readonly translations?: Partial<Record<Language, TipTextSeed>>;
 }
@@ -78,6 +79,7 @@ export function createTipRows(database: Database, slugPrefix: string): TipRows {
       isFeatured = false,
       orientation = "vertical",
       promo = null,
+      tiktokUrl = null,
       bunnyVideoId = randomUUID(),
       translations = { es: { title: "Saque flotado" } },
     } = seed;
@@ -86,12 +88,13 @@ export function createTipRows(database: Database, slugPrefix: string): TipRows {
       await database<{ id: string }[]>`
         insert into public.tips (
           slug, bunny_video_id, orientation, duration_seconds, thumbnail_url,
-          fundamental, level, is_featured, status, published_at, promo
+          fundamental, level, is_featured, status, published_at, promo, tiktok_url
         ) values (
           ${slug}, ${bunnyVideoId}, ${orientation}, 42,
           'https://miniaturas.prueba.volleytip.test/uno.jpg',
           ${fundamental}, ${level}, ${isFeatured}, ${status}, ${publishedAt},
-          ${promo === null ? null : database.json({ type: promo })}
+          ${promo === null ? null : database.json({ type: promo })},
+          ${tiktokUrl}
         ) returning id
       `,
       "tips",

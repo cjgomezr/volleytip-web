@@ -35,6 +35,7 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ] as const;
 const PHONE = VIEWPORTS[0];
+const DESKTOP = VIEWPORTS[3];
 // Un celular donde el marco 9:16 no cabe entero.
 const SHORT_PHONE = { width: 390, height: 664 };
 const LANGUAGES = [
@@ -71,10 +72,13 @@ function completeText(title: string): NonNullable<TipSeed["translations"]> {
   };
 }
 
+const TIKTOK_URL = "https://www.tiktok.com/@volleytip/video/1";
+
 const SERIES_SEEDS: Readonly<Record<SeriesName, TipSeed>> = {
-  // Sin frase ni claves.
+  // Sin frase, claves ni enlace de TikTok.
   primero: { translations: { es: { title: "Carrera de ataque" } } },
   vertical: {
+    tiktokUrl: TIKTOK_URL,
     translations: {
       ...completeText("Remate en línea con el brazo extendido"),
       en: {
@@ -240,7 +244,9 @@ function describePlayer(): void {
 
     await expect(playerFrame(page)).toHaveCSS("opacity", "0");
     await expect(page.locator("main article img")).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("Cargando el video");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Cargando el video" }),
+    ).toHaveText("Cargando el video");
   });
 
   for (const reason of ["blockedbyclient", "connectionrefused"] as const) {
@@ -593,6 +599,277 @@ function describeJourney(): void {
   });
 }
 
+type ShareStub = "native" | "cancelled" | "clipboard";
+
+// Simula lo que el navegador ofrece para compartir, antes de que cargue la
+// página. Anota en `window.__shared` lo que recibe cada uno.
+async function stubSharing(page: Page, kind: ShareStub): Promise<void> {
+  await page.addInitScript((stub) => {
+    const calls: unknown[] = [];
+    Object.defineProperty(window, "__shared", { value: calls });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value:
+        stub === "clipboard"
+          ? undefined
+          : (data: unknown) => {
+              calls.push(data);
+              return stub === "cancelled"
+                ? Promise.reject(new DOMException("Cancelado", "AbortError"))
+                : Promise.resolve();
+            },
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          calls.push(text);
+          return Promise.resolve();
+        },
+      },
+    });
+  }, kind);
+}
+
+function sharedCalls(page: Page): Promise<unknown[]> {
+  return page.evaluate(
+    () => (window as unknown as { __shared: unknown[] }).__shared,
+  );
+}
+
+function shareStatus(page: Page): ReturnType<Page["locator"]> {
+  return page.locator("[data-share-status]");
+}
+
+function tipAddress(name: SeriesName): string {
+  return `${TEST_ENV.SITE_ORIGIN}/tips/${find(name).slug}`;
+}
+
+function describeShare(): void {
+  test.describe("compartir @ computador", () => {
+    test.use({ viewport: DESKTOP });
+
+    test("con el menú nativo lo abre con el título y la dirección canónica", async ({
+      page,
+    }) => {
+      await stubSharing(page, "native");
+      await openTip(page, "vertical");
+
+      await page.getByRole("button", { name: "Compartir tip" }).click();
+
+      expect(await sharedCalls(page)).toEqual([
+        {
+          title: "Remate en línea con el brazo extendido",
+          url: tipAddress("vertical"),
+        },
+      ]);
+    });
+
+    test("si la persona cancela el menú no pasa nada ni sale un error", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await stubSharing(page, "cancelled");
+      await openTip(page, "vertical");
+
+      await page.getByRole("button", { name: "Compartir tip" }).click();
+
+      await expect(shareStatus(page)).toHaveText("");
+      expect(await sharedCalls(page)).toHaveLength(1);
+      expect(errors).toEqual([]);
+    });
+
+    test("sin menú nativo copia la dirección y lo anuncia en la región de estado", async ({
+      page,
+    }) => {
+      await stubSharing(page, "clipboard");
+      await openTip(page, "vertical");
+      // La región existe antes de compartir: así el lector anuncia el cambio.
+      await expect(shareStatus(page)).toHaveCount(1);
+
+      await page.getByRole("button", { name: "Compartir tip" }).click();
+
+      await expect(shareStatus(page)).toHaveText("Enlace copiado");
+      expect(await sharedCalls(page)).toEqual([tipAddress("vertical")]);
+    });
+
+    test("no hay barra fija y 'Ver en TikTok' abre en otra pestaña", async ({
+      page,
+    }) => {
+      await openTip(page, "vertical");
+
+      await expect(page.locator("[data-tip-bar]")).toBeHidden();
+      const link = page.getByRole("link", { name: /Ver en TikTok/ });
+      await expect(link).toHaveAttribute("href", TIKTOK_URL);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", /noopener/);
+    });
+
+    test("un tip sin enlace de TikTok no tiene el botón", async ({ page }) => {
+      await openTip(page, "horizontal");
+
+      await expect(
+        page.getByRole("link", { name: /Ver en TikTok/ }),
+      ).toHaveCount(0);
+    });
+  });
+
+  test.describe("compartir sin JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("la dirección del tip está en un campo de texto", async ({ page }) => {
+      await page.goto(`${APP_URL}/tips/${find("vertical").slug}`);
+
+      await expect(page.getByLabel("Dirección del tip")).toHaveValue(
+        tipAddress("vertical"),
+      );
+    });
+  });
+}
+
+function bar(page: Page): ReturnType<Page["locator"]> {
+  return page.locator("[data-tip-bar]");
+}
+
+function describePhone(): void {
+  test.describe("tip en celular", () => {
+    test.use({ viewport: PHONE });
+
+    test("la barra es fija y sus zonas miden 44 px o más", async ({ page }) => {
+      await openTip(page, "vertical");
+
+      await expect(bar(page)).toBeVisible();
+      const position = await bar(page).evaluate(
+        (element) => getComputedStyle(element).position,
+      );
+      expect(["fixed", "sticky"]).toContain(position);
+      for (const control of await bar(page).locator("a, button").all()) {
+        const box = await control.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+        expect(box?.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      }
+    });
+
+    test("Siguiente abre el siguiente tip del fundamento (AC-025)", async ({
+      page,
+    }) => {
+      await openTip(page, "vertical");
+
+      await bar(page).getByRole("link", { name: "Siguiente" }).click();
+
+      await expect(page).toHaveURL(new RegExp(`${find("horizontal").slug}$`));
+    });
+
+    test("en los extremos el botón queda visible y deshabilitado (AC-025)", async ({
+      page,
+    }) => {
+      await openTip(page, "primero");
+      await expect(
+        bar(page).getByRole("button", { name: "Anterior" }),
+      ).toBeDisabled();
+      await expect(
+        bar(page).getByRole("link", { name: "Siguiente" }),
+      ).toBeVisible();
+
+      await openTip(page, "ultimo");
+      await expect(
+        bar(page).getByRole("button", { name: "Siguiente" }),
+      ).toBeDisabled();
+    });
+
+    test("la barra no tapa el final del contenido", async ({ page }) => {
+      await openTip(page, "vertical");
+
+      // La barra ocupa su lugar al final de la página: lo que la precede
+      // termina donde ella empieza.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const barTop = (await bar(page).boundingBox())?.y ?? 0;
+      const lastContent = await bar(page)
+        .locator("xpath=preceding-sibling::*[1]")
+        .boundingBox();
+      expect(
+        (lastContent?.y ?? 0) + (lastContent?.height ?? 0),
+      ).toBeLessThanOrEqual(barTop + 1);
+
+      // Y al llegar al pie, el último enlace queda a la vista, no bajo ella.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const lastLink = page.locator("footer a").last();
+      const isOnTop = await lastLink.evaluate((link) => {
+        const box = link.getBoundingClientRect();
+        const topmost = document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        );
+        return link.contains(topmost);
+      });
+      expect(isOnTop).toBe(true);
+    });
+
+    test("el control con el foco no queda bajo la barra", async ({ page }) => {
+      await openTip(page, "vertical");
+      const lastRelated = page
+        .getByRole("list", { name: "Tips que siguen" })
+        .getByRole("link")
+        .last();
+
+      await lastRelated.focus();
+
+      const barTop = (await bar(page).boundingBox())?.y ?? 0;
+      const box = await lastRelated.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+        barTop + 1,
+      );
+    });
+
+    test("los relacionados se recorren con el teclado dentro del carrusel", async ({
+      page,
+    }) => {
+      await openTip(page, "primero");
+      const list = page.getByRole("list", { name: "Tips que siguen" });
+      const overflowX = await list.evaluate(
+        (element) => getComputedStyle(element).overflowX,
+      );
+      expect(overflowX).toBe("auto");
+
+      const links = list.getByRole("link");
+      await links.first().focus();
+      for (let step = 1; step < (await links.count()); step += 1) {
+        await page.keyboard.press("Tab");
+      }
+
+      await expect(links.last()).toBeFocused();
+      await expect(links.last()).toBeInViewport();
+    });
+
+    test("'Error común' abre y cierra con el toque", async ({ page }) => {
+      await openTip(page, "vertical");
+      const common = page.locator("details", { hasText: "Error común" });
+      await expect(common).not.toHaveAttribute("open", "");
+
+      await common.getByText("Error común").click();
+      await expect(common).toHaveAttribute("open", "");
+      await expect(common.getByText("Doblar los codos")).toBeVisible();
+      await common.getByText("Error común").click();
+
+      await expect(common).not.toHaveAttribute("open", "");
+    });
+  });
+
+  test.describe("tip en celular sin JavaScript", () => {
+    test.use({ viewport: PHONE, javaScriptEnabled: false });
+
+    test("los plegables abren con el toque", async ({ page }) => {
+      await page.goto(`${APP_URL}/tips/${find("vertical").slug}`);
+      const practice = page.locator("details", { hasText: "Practícalo" });
+
+      await practice.getByText("Practícalo").click();
+
+      await expect(practice.getByText("Diez repeticiones")).toBeVisible();
+    });
+  });
+}
+
 export function describeTipPage(): void {
   test.describe("la página de un tip", () => {
     test.beforeAll(async () => {
@@ -611,5 +888,7 @@ export function describeTipPage(): void {
     describeAccessibility();
     describePlayer();
     describeJourney();
+    describeShare();
+    describePhone();
   });
 }

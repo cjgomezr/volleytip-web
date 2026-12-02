@@ -6,7 +6,10 @@ import { useTranslate } from "~/lib/i18n/translations-context";
 import type { ShareNotice } from "./use-share-tip";
 
 const NOTICE_KEYS: Readonly<
-  Record<Exclude<ShareNotice, null>, Extract<MessageKey, `tips.share.${string}`>>
+  Record<
+    Exclude<ShareNotice, null>,
+    Extract<MessageKey, `tips.share.${string}`>
+  >
 > = {
   copied: "tips.share.copied",
   failed: "tips.share.failed",
@@ -24,6 +27,7 @@ export function TipShareStatus({
   return (
     <p
       role="status"
+      data-share-status
       className={
         notice === null
           ? "sr-only"
