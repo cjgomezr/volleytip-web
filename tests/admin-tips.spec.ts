@@ -147,7 +147,9 @@ for (const viewport of VIEWPORTS) {
 
         await page.locator('[data-import-video="ready"] input').first().check();
 
-        await expect(page.getByRole("button", { name: /(1)$/ })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: /\(1\)$/ }),
+        ).toBeVisible();
         await expectTouchTargets(page);
         await expectAccessibleWithoutOverflow(page);
       });

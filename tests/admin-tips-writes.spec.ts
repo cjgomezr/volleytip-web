@@ -339,12 +339,10 @@ for (const javaScriptEnabled of [true, false]) {
         })
         .click();
 
-      const result = page.getByRole("status");
-      await expect(
-        result.getByText(
-          `Se crearon ${String(ready.length)} tips en borrador.`,
-        ),
-      ).toBeVisible();
+      const result = page.getByRole("status").filter({
+        hasText: `Se crearon ${String(ready.length)} tips en borrador.`,
+      });
+      await expect(result).toBeVisible();
       await expect(result).toContainText(
         `${String(unfinishedCount)} videos no se importaron`,
       );
