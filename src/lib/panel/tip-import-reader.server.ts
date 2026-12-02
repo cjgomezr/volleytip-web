@@ -17,7 +17,7 @@ const IMPORT_PAGE_SIZE = 50;
 
 const importedSchema = z.array(z.string());
 
-async function readImportedIds(
+export async function readImportedIds(
   client: TypedSupabaseClient,
 ): Promise<ReadonlySet<string>> {
   const { data, error } = await client.rpc("list_imported_video_ids");

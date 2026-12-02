@@ -621,22 +621,47 @@ describe("importar de bunny: todos", () => {
     expect(sentVideos(api)).toHaveLength(2);
   });
 
-  it("sin videos listos no crea nada y lo rechaza", async () => {
+  it("sin videos listos no crea nada y dice cuántos no se importaron", async () => {
     const api = stubTipsApi();
     stubBunny([video(1, { status: "processing" })]);
 
     const result = await sendAll();
 
-    expect(readResult(result)).toEqual({
-      status: 400,
-      body: { status: "empty" },
+    expect(readResult(result).body).toMatchObject({
+      status: "imported",
+      createdCount: 0,
+      unavailableCount: 1,
     });
-    expect(api.tipCalls).toEqual([]);
+    expect(sentVideos(api)).toEqual([]);
+  });
+
+  it("deja fuera lo que ya es un tip y no lo cuenta como no importado", async () => {
+    const api = stubTipsApi({
+      importedVideoIds: [videoId(1), videoId(2)],
+    });
+    stubBunny([
+      video(1),
+      video(2, { status: "processing" }),
+      video(3),
+      video(4, { status: "failed" }),
+    ]);
+
+    const result = await sendAll();
+
+    expect(readResult(result).body).toEqual({
+      status: "imported",
+      createdCount: 1,
+      alreadyImported: [],
+      unavailableCount: 1,
+    });
+    expect(sentVideos(api).map(({ bunny_video_id: id }) => id)).toEqual([
+      videoId(3),
+    ]);
   });
 });
 
 describe("importar de bunny: todos, repetidos", () => {
-  it("un doble envío crea uno solo por video y nombra los que ya estaban", async () => {
+  it("un doble envío crea uno solo por video", async () => {
     const api = stubTipsApi();
     stubBunny([video(1, { title: "Saque flotado" }), video(2)]);
 
@@ -646,7 +671,7 @@ describe("importar de bunny: todos, repetidos", () => {
     expect(readResult(first).body).toMatchObject({ createdCount: 2 });
     expect(readResult(second).body).toMatchObject({
       createdCount: 0,
-      alreadyImported: ["Saque flotado", "Video 2"],
+      alreadyImported: [],
     });
     expect(api.auditRows).toHaveLength(1);
   });

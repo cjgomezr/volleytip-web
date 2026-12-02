@@ -17,6 +17,7 @@ import { isUuid } from "../is-uuid";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import { buildTipSlug } from "../tip-slug";
 import { readBunnyLibrary } from "./bunny-library.server";
+import { readImportedIds } from "./tip-import-reader.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
 import { panelSessionContext } from "./panel-middleware.server";
 import { describeVideo } from "./tip-video.server";
@@ -119,14 +120,14 @@ function describeChange({ created }: ImportAnswer): Result["change"] {
 }
 
 async function createDrafts(
-  context: ActionFunctionArgs["context"],
+  client: TypedSupabaseClient,
   ready: readonly BunnyVideo[],
   unavailableCount: number,
 ): Promise<Result> {
   const answer =
     ready.length === 0
       ? { created: [], existing: [] }
-      : await insertDrafts(context.get(panelSessionContext).client, ready);
+      : await insertDrafts(client, ready);
   const alreadyThere = new Set(answer.existing);
   return {
     result: {
@@ -158,13 +159,16 @@ export async function importTips({
   if (library === null) {
     return reject<TipImportOutcome>({ status: "bunnyDown" });
   }
-  const wanted = isAll ? library : library.filter(({ id }) => chosen.has(id));
+  const client = context.get(panelSessionContext).client;
+  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip. Una
+  // carrera entre dos admins la resuelve `import_tips`.
+  const imported = isAll ? await readImportedIds(client) : new Set<string>();
+  const wanted = isAll
+    ? library.filter(({ id }) => !imported.has(id))
+    : library.filter(({ id }) => chosen.has(id));
   const ready = wanted.filter(({ status }) => status === "ready");
-  if (isAll && ready.length === 0) {
-    return reject<TipImportOutcome>({ status: "empty" });
-  }
   // Lo elegido que ya no está en la librería también cuenta como no
   // importado.
   const unavailableCount = (isAll ? wanted.length : chosen.size) - ready.length;
-  return createDrafts(context, ready, unavailableCount);
+  return createDrafts(client, ready, unavailableCount);
 }
