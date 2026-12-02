@@ -25,8 +25,13 @@ const NOT_PICKABLE_KEYS: Readonly<
   failed: "panel.tips.import.failed",
 };
 
+// Con tres columnas junto a la barra lateral (de 768 a 1023 px) la tarjeta
+// mide unos 144 px: lleva menos relleno y un título más chico para que una
+// palabra larga no se parta por la mitad.
 const CARD_STYLES =
-  "flex h-full min-w-0 flex-col gap-3 rounded-card border-2 bg-surface-light p-3";
+  "flex h-full min-w-0 flex-col gap-3 rounded-card border-2 bg-surface-light p-3 md:max-lg:p-2";
+const TITLE_STYLES =
+  "max-w-full text-[17px] leading-[24px] font-bold [overflow-wrap:anywhere] md:max-lg:text-[15px] md:max-lg:leading-[22px]";
 // La tarjeta entera marca la casilla y lleva su anillo de foco. El paso por
 // encima no aplica a lo elegido ni a lo presionado: taparía su borde.
 const PICKABLE_STYLES = `cursor-pointer border-transparent not-has-checked:not-active:hovered:border-line-light has-checked:border-brand-night has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brand-night active:border-brand-indigo ${TRANSITION_STYLES}`;
@@ -77,11 +82,13 @@ function Facts({
     },
   ];
   return (
-    <span className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-[1.5]">
+    <span className="flex max-w-full flex-wrap gap-x-4 gap-y-1 text-[14px] leading-[1.5]">
       {facts.map(({ label, value }) => (
-        <span key={label} className="flex gap-1">
+        // En una tarjeta angosta el valor baja entero a la línea siguiente,
+        // en vez de salirse o partirse.
+        <span key={label} className="flex min-w-0 flex-wrap gap-x-1">
           <span className="text-ink-subtle">{label}:</span>
-          <span className="font-bold">{value}</span>
+          <span className="font-bold whitespace-nowrap">{value}</span>
         </span>
       ))}
     </span>
@@ -118,7 +125,7 @@ export function TipImportItem({
   const { id, title, status, thumbnailUrl } = video;
   const isPickable = status === "ready";
   return (
-    <li data-import-video={status}>
+    <li data-import-video={status} className="min-w-0">
       <label
         className={`${CARD_STYLES} ${isPickable ? PICKABLE_STYLES : BLOCKED_STYLES}`}
       >
@@ -135,7 +142,7 @@ export function TipImportItem({
           />
         </span>
         <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <span className="max-w-full text-[17px] leading-[24px] font-bold [overflow-wrap:anywhere]">
+          <span className={TITLE_STYLES}>
             {title ?? translate("panel.tips.import.untitled")}
           </span>
           <Facts {...video} />

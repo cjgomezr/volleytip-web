@@ -402,6 +402,32 @@ test.describe("importar de Bunny: elegir y cuadrícula", () => {
     ).toBeVisible();
   });
 
+  for (const { width } of COLUMNS_BY_WIDTH) {
+    test(`a ${String(width)} px ningún texto se sale de su tarjeta`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openImporter(page);
+
+      const overflowing = await page
+        .locator("[data-import-video]")
+        .evaluateAll((cards) =>
+          cards.flatMap((card) => {
+            const { left, right } = card.getBoundingClientRect();
+            return Array.from(card.querySelectorAll("span"))
+              .filter((piece) => piece.children.length === 0)
+              .filter((piece) => {
+                const box = piece.getBoundingClientRect();
+                return box.left < left - 1 || box.right > right + 1;
+              })
+              .map((piece) => piece.textContent);
+          }),
+        );
+
+      expect(overflowing).toEqual([]);
+    });
+  }
+
   test("ofrece Importar todos con su número", async ({ page }) => {
     await openImporter(page);
 

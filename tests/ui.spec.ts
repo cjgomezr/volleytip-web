@@ -2100,6 +2100,11 @@ const PANEL_TIP_STATES = [
   "importar-sin-elegir",
 ] as const;
 
+// La casilla "Elegir los de esta página" del importador (#192) no lleva
+// `name` y solo se pinta al hidratar: sin esperarla, la captura saldría unas
+// veces con ella y otras sin ella.
+const PICK_PAGE_BOX = 'form input[type="checkbox"]:not([name])';
+
 // El editor se captura ya con sus pestañas, que aparecen al hidratar. Con
 // error, además, el foco va a lo primero que hay que corregir.
 const PANEL_TIP_READY_SELECTORS: Partial<
@@ -2110,6 +2115,8 @@ const PANEL_TIP_READY_SELECTORS: Partial<
   "editor-errores": '[data-invalid="true"]:focus',
   publicado: '[role="tablist"]',
   programado: '[role="tablist"]',
+  importar: PICK_PAGE_BOX,
+  "importar-sin-elegir": PICK_PAGE_BOX,
   // El foco va al resultado de la importación.
   "importar-hecho": '[role="status"]:focus',
 };
@@ -2211,8 +2218,7 @@ for (const { suffix, path } of [
         await expect
           .poll(() =>
             page
-              .locator('form input[type="checkbox"]')
-              .first()
+              .locator(PICK_PAGE_BOX)
               .evaluate((box: HTMLInputElement) => box.indeterminate),
           )
           .toBe(true);
