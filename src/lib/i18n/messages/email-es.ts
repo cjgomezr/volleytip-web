@@ -4,4 +4,8 @@ export const emailEs = {
   "email.sample.title": "Correo de prueba",
   "email.sample.greeting": "Hola, {name}.",
   "email.sample.body": "Este es un correo de prueba de volleytip.com.",
+  "email.sample.button": "Visitar volleytip.com",
+  "email.footer.help":
+    "¿Dudas? Responde este correo o escríbenos por WhatsApp al {phone}.",
+  "email.footer.signature": "VolleyTip · Colombia",
 } as const;

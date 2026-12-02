@@ -62,6 +62,8 @@ export interface EmailDependencies {
   readonly transport: EmailTransport;
   readonly loadActiveLanguages: () => Promise<ActiveLanguages>;
   readonly now: () => Date;
+  /** El dominio público (`SITE_ORIGIN`) que llevan los correos. */
+  readonly siteOrigin: string;
 }
 
 const UNKNOWN_FAILURE = "El envío falló y no quedó anotado por qué.";
@@ -74,6 +76,7 @@ function openDependencies(): EmailDependencies {
     transport: openEmailTransport(serverEnv),
     loadActiveLanguages: () => loadActiveLanguages(),
     now: () => new Date(),
+    siteOrigin: serverEnv.siteOrigin,
   };
 }
 
@@ -115,11 +118,11 @@ interface Delivery {
 
 async function attemptDelivery(
   { request, to, language, record }: Delivery,
-  transport: EmailTransport,
+  { transport, siteOrigin }: EmailDependencies,
 ): Promise<DeliveryResult> {
   try {
     return await transport.deliver({
-      ...renderEmail(request, language),
+      ...renderEmail(request, { language, siteOrigin }),
       from: EMAIL_SENDER,
       to,
       // La fila es el envío: un reintento suyo lleva la misma llave.
@@ -203,7 +206,7 @@ export async function sendEmail(
   }
   const outcome = await attemptDelivery(
     { request, to: entry.to, language: entry.language, record },
-    dependencies.transport,
+    dependencies,
   );
   await recordOutcome(record, outcome, dependencies);
   return outcome.ok

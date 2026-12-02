@@ -6,4 +6,8 @@ export const emailEn = {
   "email.sample.title": "Test email",
   "email.sample.greeting": "Hi {name},",
   "email.sample.body": "This is a test email from volleytip.com.",
+  "email.sample.button": "Visit volleytip.com",
+  "email.footer.help":
+    "Questions? Reply to this email or message us on WhatsApp at {phone}.",
+  "email.footer.signature": "VolleyTip · Colombia",
 } as const satisfies Record<keyof typeof emailEs, string>;

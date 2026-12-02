@@ -111,6 +111,10 @@ export default [
     ".well-known/apple-app-site-association",
     "routes/apple-app-site-association.ts",
   ),
+  // Pinta cada plantilla de correo con datos de ejemplo, y el HTML solo de
+  // cada una. Sin la base. En producción responden 404.
+  route("dev/correos", "routes/dev-emails.tsx"),
+  route("dev/correos/vista", "routes/dev-email-preview.ts"),
   // Página de muestra de los componentes. En producción responde 404.
   route("dev/componentes", "routes/dev-components.tsx"),
   // Falla a propósito para ver las páginas de error. En producción responde

@@ -1,14 +1,16 @@
 /**
  * Las plantillas de correo del sitio. Una plantilla nueva declara sus datos en
- * `EmailTemplateData` y su asunto y contenido en `EMAIL_TEMPLATES`; sus textos
- * van en los archivos de traducción.
+ * `EmailTemplateData` y su asunto, su contenido y sus datos de ejemplo en
+ * `EMAIL_TEMPLATES`; sus textos van en los archivos de traducción. El
+ * esqueleto lo pone `email-body.ts` y `/dev/correos` la muestra sola.
  */
 
-import { getTranslate } from "../i18n/messages.server";
 import type { Language } from "../i18n/languages";
+import { getTranslate } from "../i18n/messages.server";
 import type { Translate } from "../i18n/translate";
 import {
   renderEmailBody,
+  type EmailBandVariant,
   type EmailBody,
   type EmailContent,
 } from "./email-body";
@@ -16,7 +18,7 @@ import {
 /** Los datos de cada plantilla. Se guardan en `email_log`, así que solo llevan
  * valores que caben en JSON (un `type`, no una `interface`). */
 export type EmailTemplateData = {
-  /** Un correo de prueba, el mínimo. */
+  /** Un correo de prueba, con todas las partes del esqueleto. */
   readonly sample: { readonly name: string };
 };
 
@@ -30,25 +32,52 @@ export type EmailMessage = {
   };
 }[EmailTemplateName];
 
+/** Lo que una plantilla tiene a mano además de sus datos. */
+interface TemplateContext {
+  readonly translate: Translate;
+  /** El dominio público (`SITE_ORIGIN`), para los enlaces al sitio. */
+  readonly siteOrigin: string;
+}
+
 interface EmailTemplate<Data> {
-  subject(data: Data, translate: Translate): string;
-  content(data: Data, translate: Translate): EmailContent;
+  /** Con qué se pinta en `/dev/correos`. Son datos inventados. */
+  readonly sampleData: Data;
+  subject(data: Data, context: TemplateContext): string;
+  content(data: Data, context: TemplateContext): EmailContent;
 }
 
 const EMAIL_TEMPLATES: {
   readonly [Name in EmailTemplateName]: EmailTemplate<EmailTemplateData[Name]>;
 } = {
   sample: {
-    subject: (_data, translate) => translate("email.sample.subject"),
-    content: ({ name }, translate) => ({
+    sampleData: { name: "Ana" },
+    subject: (_data, { translate }) => translate("email.sample.subject"),
+    content: ({ name }, { translate, siteOrigin }) => ({
+      band: "lime",
       title: translate("email.sample.title"),
       paragraphs: [
         translate("email.sample.greeting", { name }),
         translate("email.sample.body"),
       ],
+      button: { label: translate("email.sample.button"), url: siteOrigin },
     }),
   },
 };
+
+export const EMAIL_TEMPLATE_NAMES = Object.keys(
+  EMAIL_TEMPLATES,
+) as readonly EmailTemplateName[];
+
+export function isEmailTemplateName(name: string): name is EmailTemplateName {
+  return Object.hasOwn(EMAIL_TEMPLATES, name);
+}
+
+export interface RenderOptions {
+  readonly language: Language;
+  readonly siteOrigin: string;
+  /** Otra franja que la de la plantilla. Solo la usa la muestra. */
+  readonly band?: EmailBandVariant;
+}
 
 export interface RenderedEmail extends EmailBody {
   readonly subject: string;
@@ -57,21 +86,42 @@ export interface RenderedEmail extends EmailBody {
 function fillTemplate<Name extends EmailTemplateName>(
   name: Name,
   data: EmailTemplateData[Name],
-  language: Language,
+  { language, siteOrigin, band }: RenderOptions,
 ): RenderedEmail {
-  const translate = getTranslate(language);
+  const context = { translate: getTranslate(language), siteOrigin };
   const template: EmailTemplate<EmailTemplateData[Name]> =
     EMAIL_TEMPLATES[name];
-  const content = template.content(data, translate);
+  const content = template.content(data, context);
   return {
-    subject: template.subject(data, translate),
-    ...renderEmailBody({ language, content }),
+    subject: template.subject(data, context),
+    ...renderEmailBody({
+      language,
+      siteOrigin,
+      content: band === undefined ? content : { ...content, band },
+    }),
   };
 }
 
 export function renderEmail(
   { template, data }: EmailMessage,
-  language: Language,
+  options: RenderOptions,
 ): RenderedEmail {
-  return fillTemplate(template, data, language);
+  return fillTemplate(template, data, options);
+}
+
+/** Una plantilla con sus datos de ejemplo, como se pediría su envío. */
+export function buildSampleMessage(name: EmailTemplateName): EmailMessage {
+  // El nombre y los datos salen de la misma entrada del registro, pero el tipo
+  // no alcanza a relacionarlos cuando el nombre es la unión de todos.
+  return {
+    template: name,
+    data: EMAIL_TEMPLATES[name].sampleData,
+  } as EmailMessage;
+}
+
+export function renderSampleEmail(
+  name: EmailTemplateName,
+  options: RenderOptions,
+): RenderedEmail {
+  return renderEmail(buildSampleMessage(name), options);
 }
