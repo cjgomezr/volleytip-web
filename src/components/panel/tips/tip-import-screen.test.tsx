@@ -76,12 +76,56 @@ describe("importar de bunny: la entrada", () => {
   );
 });
 
+describe("importar de bunny: todos y elegidos", () => {
+  it("ofrece Importar todos con los videos listos de todas las páginas", () => {
+    const html = render("importar");
+    const button = findTags(html, "button").find((tag) =>
+      tag.includes('name="intent"'),
+    );
+
+    expect(button).toContain('value="all"');
+    expect(button).toContain('type="submit"');
+    expect(html).toContain("Importar todos (98)");
+    expect(render("importar", "en")).toContain("Import all (98)");
+  });
+
+  it("sin videos pendientes no ofrece Importar todos", () => {
+    expect(render("importar-vacio")).not.toContain("Importar todos");
+  });
+
+  it("sin ningún video listo no ofrece Importar todos", () => {
+    const sample = buildSampleTips("importar", "es");
+    if (sample.screen !== "import" || sample.view.status !== "ready") {
+      throw new Error("Se esperaba la lista");
+    }
+    const html = renderInRouter(
+      <TipImportScreen
+        view={{
+          ...sample.view,
+          readyCount: 0,
+          videos: sample.view.videos.slice(2),
+        }}
+      />,
+    );
+
+    expect(html).not.toContain("Importar todos");
+  });
+
+  it("sin elegir nada el botón de elegidos no lleva número", () => {
+    expect(render("importar")).toContain(">Importar elegidos<");
+  });
+
+  it("Elegir los de esta página necesita JavaScript: sin él no se pinta", () => {
+    expect(render("importar")).not.toContain("Elegir los de esta página");
+  });
+});
+
 describe("importar de bunny: la pantalla", () => {
   it("cada video muestra miniatura, título, duración y orientación", () => {
     const [first = ""] = readCards(render("importar"));
 
-    expect(findTags(first, "img")[0]).toMatch(/width="72"/);
-    expect(findTags(first, "img")[0]).toMatch(/height="96"/);
+    expect(findTags(first, "img")[0]).toMatch(/width="270"/);
+    expect(findTags(first, "img")[0]).toMatch(/height="360"/);
     expect(findTags(first, "img")[0]).toMatch(/loading="lazy"/);
     expect(findTags(first, "img")[0]).toMatch(/alt=""/);
     expect(first).toContain("Recepción con desplazamiento");
@@ -123,7 +167,7 @@ describe("importar de bunny: la pantalla", () => {
     const html = render("importar-vacio");
 
     expect(html).toContain("No hay videos pendientes por importar.");
-    expect(html).not.toContain("Importar los elegidos");
+    expect(html).not.toContain("Importar elegidos");
   });
 
   it("con Bunny caído lo dice y deja reintentar", () => {

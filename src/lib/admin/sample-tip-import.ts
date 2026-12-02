@@ -66,6 +66,7 @@ const VIDEOS: readonly TipImportVideoView[] = [
 // Tres páginas, para que la muestra enseñe la paginación.
 const SAMPLE_TOTAL = 105;
 const SAMPLE_PAGE_COUNT = 3;
+const SAMPLE_READY = 98;
 
 function buildList(
   language: Language,
@@ -77,6 +78,7 @@ function buildList(
     status: "ready",
     videos,
     total: hasVideos ? SAMPLE_TOTAL : 0,
+    readyCount: hasVideos ? SAMPLE_READY : 0,
     page: 1,
     pageCount: hasVideos ? SAMPLE_PAGE_COUNT : 1,
     previousHref: null,

@@ -268,7 +268,7 @@ for (const javaScriptEnabled of [true, false]) {
         throw new Error("Faltan videos de muestra");
       }
       const submit = page.getByRole("button", {
-        name: "Importar los elegidos",
+        name: "Importar elegidos",
       });
       const card = (title: string) =>
         page.getByRole("checkbox", { name: title });
@@ -333,7 +333,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole("checkbox", { name: first.title }).check();
       await tips.insert({ bunnyVideoId: first.id, status: "draft" });
 
-      await page.getByRole("button", { name: "Importar los elegidos" }).click();
+      await page.getByRole("button", { name: "Importar elegidos" }).click();
 
       await expect(page.getByText("No se creó ningún tip.")).toBeVisible();
       await expect(page.getByText("Ya estaban importados:")).toBeVisible();
@@ -367,7 +367,7 @@ test.describe("importar de Bunny: sin conexión", () => {
     await checkbox.check();
     await context.setOffline(true);
 
-    await page.getByRole("button", { name: "Importar los elegidos" }).click();
+    await page.getByRole("button", { name: "Importar elegidos" }).click();
 
     await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
     await expect(checkbox).toBeChecked();

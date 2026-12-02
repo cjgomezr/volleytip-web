@@ -11,6 +11,22 @@ export const TIP_IMPORT_FIELD = "video";
 export const PROVISIONAL_TITLE_KEY =
   "panel.tips.import.provisionalTitle" satisfies MessageKey;
 
+/** El botón "Importar todos" envía este campo con este valor: el servidor
+ * decide qué importar leyendo la librería. */
+export const TIP_IMPORT_INTENT_FIELD = "intent";
+export const TIP_IMPORT_ALL = "all";
+
+export type PageSelection = "none" | "some" | "all";
+
+/** Cómo se muestra la casilla "Elegir los de esta página". */
+export function summarizePageSelection(
+  pickedCount: number,
+  pickableCount: number,
+): PageSelection {
+  if (pickedCount === 0) return "none";
+  return pickedCount >= pickableCount ? "all" : "some";
+}
+
 export interface TipImportVideoView {
   readonly id: string;
   /** Nulo si en Bunny no tiene título. */
@@ -29,6 +45,8 @@ export interface TipImportList {
   readonly videos: readonly TipImportVideoView[];
   /** En todas las páginas. */
   readonly total: number;
+  /** De `total`, los que ya terminaron y se pueden importar. */
+  readonly readyCount: number;
   /** Desde 1. */
   readonly page: number;
   readonly pageCount: number;

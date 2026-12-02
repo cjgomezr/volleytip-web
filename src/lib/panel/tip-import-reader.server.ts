@@ -71,6 +71,7 @@ function buildPage(
     status: "ready",
     videos: pending.slice(first, first + IMPORT_PAGE_SIZE).map(buildVideoView),
     total: pending.length,
+    readyCount: pending.filter(({ status }) => status === "ready").length,
     page,
     pageCount,
     previousHref: page > 1 ? buildPageHref(language, page - 1) : null,
