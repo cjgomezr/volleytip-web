@@ -677,6 +677,26 @@ describe("importar de bunny: todos, repetidos", () => {
   });
 });
 
+describe("importar de bunny: todos, carrera", () => {
+  it("dos envíos a la vez crean uno solo por video y el segundo nombra los repetidos", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { title: "Saque flotado" })]);
+
+    const [first, second] = await Promise.all([sendAll(), sendAll()]);
+
+    const created = [first, second].map(
+      (result) =>
+        (readResult(result).body as { createdCount: number }).createdCount,
+    );
+    expect(created.toSorted()).toEqual([0, 1]);
+    expect(api.auditRows).toHaveLength(1);
+    const named = [first, second]
+      .map((result) => readResult(result).body as { alreadyImported: string[] })
+      .flatMap(({ alreadyImported }) => alreadyImported);
+    expect(named).toEqual(["Saque flotado"]);
+  });
+});
+
 describe("importar de bunny: todos, errores", () => {
   it("con Bunny caído lo dice y no crea nada", async () => {
     const api = stubTipsApi();
