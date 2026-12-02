@@ -702,6 +702,9 @@ export const panelEn = {
   "panel.tips.import.failed":
     "Bunny could not process it: it cannot be picked.",
   "panel.tips.import.submit": "Import selected",
+  "panel.tips.import.submitCount": "Import selected ({count})",
+  "panel.tips.import.all": "Import all ({count})",
+  "panel.tips.import.pickPage": "Select all on this page",
   "panel.tips.import.submitting": "Importing…",
   "panel.tips.import.error.empty": "Pick at least one video.",
   "panel.tips.import.error.bunnyDown":

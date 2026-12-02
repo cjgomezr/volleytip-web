@@ -1,8 +1,20 @@
-import type { ReactElement } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type ReactElement,
+  type RefObject,
+} from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 
 import {
+  summarizePageSelection,
+  TIP_IMPORT_ALL,
   TIP_IMPORT_ERROR_KEYS,
+  TIP_IMPORT_FIELD,
+  TIP_IMPORT_INTENT_FIELD,
   type TipImportError,
   type TipImportList,
   type TipImportOutcome,
@@ -93,12 +105,122 @@ function readError({
   return outcome.status === "imported" ? undefined : outcome.status;
 }
 
+interface PageSelectionState {
+  readonly pickedCount: number;
+  readonly pickableCount: number;
+}
+
+function listPickableBoxes(form: HTMLFormElement): HTMLInputElement[] {
+  return Array.from(
+    form.querySelectorAll<HTMLInputElement>(
+      `input[name="${TIP_IMPORT_FIELD}"]:not(:disabled)`,
+    ),
+  );
+}
+
+function readSelection(form: HTMLFormElement): PageSelectionState {
+  const boxes = listPickableBoxes(form);
+  return {
+    pickedCount: boxes.filter(({ checked }) => checked).length,
+    pickableCount: boxes.length,
+  };
+}
+
+const SNAPSHOT_SEPARATOR = "/";
+const NOTHING_PICKED_SNAPSHOT = `0${SNAPSHOT_SEPARATOR}0`;
+
+function parseSelection(snapshot: string): PageSelectionState {
+  const [picked = "0", pickable = "0"] = snapshot.split(SNAPSHOT_SEPARATOR);
+  return { pickedCount: Number(picked), pickableCount: Number(pickable) };
+}
+
+// El conteo sale de las casillas del formulario, que son la única verdad de
+// lo elegido: se lee del documento al marcar y al cambiar la lista, sin
+// copiarlo a un estado propio. El texto es la forma estable de un par de
+// números para `useSyncExternalStore`.
+function useSelection(form: RefObject<HTMLFormElement | null>): {
+  selection: PageSelectionState;
+  refresh: () => void;
+} {
+  const listeners = useRef(new Set<() => void>());
+  const subscribe = useCallback((listener: () => void) => {
+    listeners.current.add(listener);
+    return () => listeners.current.delete(listener);
+  }, []);
+  const getSnapshot = (): string => {
+    if (form.current === null) return NOTHING_PICKED_SNAPSHOT;
+    const { pickedCount, pickableCount } = readSelection(form.current);
+    return `${String(pickedCount)}${SNAPSHOT_SEPARATOR}${String(pickableCount)}`;
+  };
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => NOTHING_PICKED_SNAPSHOT,
+  );
+  return {
+    selection: parseSelection(snapshot),
+    refresh: () => {
+      for (const listener of listeners.current) listener();
+    },
+  };
+}
+
+const subscribeToNothing = (): (() => void) => () => undefined;
+
+/** Lo que hace falta JavaScript para marcar de un golpe: sin él no se pinta. */
+function PickPageBox({
+  form,
+  selection,
+  onChange,
+}: {
+  readonly form: RefObject<HTMLFormElement | null>;
+  readonly selection: PageSelectionState;
+  readonly onChange: () => void;
+}): ReactElement | null {
+  const translate = useTranslate();
+  const box = useRef<HTMLInputElement>(null);
+  const isHydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const summary = summarizePageSelection(
+    selection.pickedCount,
+    selection.pickableCount,
+  );
+  useEffect(() => {
+    if (box.current !== null) box.current.indeterminate = summary === "some";
+  }, [summary, isHydrated]);
+  if (!isHydrated || selection.pickableCount === 0) return null;
+  function pickPage(event: ChangeEvent<HTMLInputElement>): void {
+    if (form.current === null) return;
+    for (const item of listPickableBoxes(form.current)) {
+      item.checked = event.currentTarget.checked;
+    }
+    onChange();
+  }
+  return (
+    <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-[16px] font-bold has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brand-night">
+      <input
+        ref={box}
+        type="checkbox"
+        checked={summary === "all"}
+        onChange={pickPage}
+        className="m-0 size-6 cursor-pointer accent-brand-night focus-visible:outline-none"
+      />
+      {translate("panel.tips.import.pickPage")}
+    </label>
+  );
+}
+
 function Picker({
-  list: { videos, page },
+  list: { videos, page, readyCount },
   fetcher,
   initialOutcome,
 }: PickerProps): ReactElement {
   const translate = useTranslate();
+  const form = useRef<HTMLFormElement>(null);
+  const { selection, refresh } = useSelection(form);
   const language = useLanguage();
   const path = getPanelPath("adminTipImport", language);
   const error = readError(fetcher);
@@ -107,11 +229,16 @@ function Picker({
   // que se acaba de tocar.
   const isFromPageLoad = fetcher.outcome === initialOutcome;
   const notice = error === undefined ? null : <ImportError error={error} />;
+  const submittingLabel = fetcher.isSending
+    ? translate("panel.tips.import.submitting")
+    : undefined;
   return (
     <fetcher.Form
+      ref={form}
       method="post"
       // Sin JavaScript, la respuesta vuelve a pintar la misma página.
       action={page > 1 ? `${path}?${TIP_PARAMS.page}=${String(page)}` : path}
+      onChange={refresh}
       onSubmit={(event) => {
         if (fetcher.isSending) event.preventDefault();
       }}
@@ -119,28 +246,41 @@ function Picker({
       {!isFromPageLoad || notice === null ? null : (
         <div className="mt-3">{notice}</div>
       )}
+      <PickPageBox form={form} selection={selection} onChange={refresh} />
       <ul
         aria-label={translate("panel.tips.import.list")}
-        className="m-0 mt-3 flex list-none flex-col gap-3 p-0"
+        className="m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-4"
       >
         {videos.map((video) => (
           <TipImportItem key={video.id} video={video} />
         ))}
       </ul>
       <div className="mt-5 flex flex-col items-start gap-3">
+        {/* Los dos botones envían el mismo formulario: "todos" lo dice con su
+            nombre y valor, y el servidor lee la librería. */}
         {fetcher.isUnsent ? <UnsentNotice /> : null}
         {isFromPageLoad ? null : notice}
-        <Button
-          type="submit"
-          zone="light"
-          submittingLabel={
-            fetcher.isSending
-              ? translate("panel.tips.import.submitting")
-              : undefined
-          }
-        >
-          {translate("panel.tips.import.submit")}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" zone="light" submittingLabel={submittingLabel}>
+            {selection.pickedCount === 0
+              ? translate("panel.tips.import.submit")
+              : translate("panel.tips.import.submitCount", {
+                  count: selection.pickedCount,
+                })}
+          </Button>
+          {readyCount === 0 ? null : (
+            <Button
+              type="submit"
+              variant="secondary"
+              zone="light"
+              name={TIP_IMPORT_INTENT_FIELD}
+              value={TIP_IMPORT_ALL}
+              submittingLabel={submittingLabel}
+            >
+              {translate("panel.tips.import.all", { count: readyCount })}
+            </Button>
+          )}
+        </div>
       </div>
     </fetcher.Form>
   );
@@ -199,7 +339,7 @@ export function TipImportScreen({
   // El resultado sigue a la vista aunque Bunny deje de responder después.
   const fetcher = usePanelFetcher<TipImportOutcome>(initialOutcome);
   return (
-    <div className="max-w-[900px]">
+    <div>
       <PanelHeading title={translate("panel.tips.import")} />
       <Link
         to={getPanelPath("adminTips", language)}

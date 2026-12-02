@@ -563,3 +563,185 @@ describe("importar de bunny: bitácora", () => {
     ]);
   });
 });
+
+function sendAll(): ReturnType<typeof action> {
+  return action(
+    buildRequestArgs("/admin/tips/importar", { fields: [["intent", "all"]] }),
+  );
+}
+
+describe("importar de bunny: todos", () => {
+  it("la lista dice cuántos videos listos hay en todas las páginas", async () => {
+    stubTipsApi({ importedVideoIds: [videoId(1)] });
+    stubBunny([
+      ...Array.from({ length: 60 }, (_, index) => video(index + 1)),
+      video(70, { status: "processing" }),
+      video(71, { status: "failed" }),
+    ]);
+
+    const view = await listReady();
+
+    expect(view).toMatchObject({ total: 61, readyCount: 59 });
+  });
+
+  it("crea un borrador por cada video listo de toda la librería", async () => {
+    const api = stubTipsApi({ importedVideoIds: [videoId(1)] });
+    stubBunny([
+      ...Array.from({ length: 120 }, (_, index) => video(index + 2)),
+      video(500, { status: "processing" }),
+      video(501, { status: "failed" }),
+    ]);
+
+    const result = await sendAll();
+
+    expect(readResult(result).body).toMatchObject({
+      status: "imported",
+      createdCount: 120,
+      unavailableCount: 2,
+    });
+    expect(sentVideos(api)).toHaveLength(120);
+    expect(sentVideos(api).map(({ bunny_video_id: id }) => id)).not.toContain(
+      videoId(500),
+    );
+  });
+
+  it("no depende de los ids que mande el navegador", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1), video(2)]);
+
+    await action(
+      buildRequestArgs("/admin/tips/importar", {
+        fields: [
+          ["intent", "all"],
+          ["video", videoId(1)],
+        ],
+      }),
+    );
+
+    expect(sentVideos(api)).toHaveLength(2);
+  });
+
+  it("sin videos listos no crea nada y dice cuántos no se importaron", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { status: "processing" })]);
+
+    const result = await sendAll();
+
+    expect(readResult(result).body).toMatchObject({
+      status: "imported",
+      createdCount: 0,
+      unavailableCount: 1,
+    });
+    expect(sentVideos(api)).toEqual([]);
+  });
+
+  it("deja fuera lo que ya es un tip y no lo cuenta como no importado", async () => {
+    const api = stubTipsApi({
+      importedVideoIds: [videoId(1), videoId(2)],
+    });
+    stubBunny([
+      video(1),
+      video(2, { status: "processing" }),
+      video(3),
+      video(4, { status: "failed" }),
+    ]);
+
+    const result = await sendAll();
+
+    expect(readResult(result).body).toEqual({
+      status: "imported",
+      createdCount: 1,
+      alreadyImported: [],
+      unavailableCount: 1,
+    });
+    expect(sentVideos(api).map(({ bunny_video_id: id }) => id)).toEqual([
+      videoId(3),
+    ]);
+  });
+});
+
+describe("importar de bunny: todos, repetidos", () => {
+  // Lo que ya era un tip al llegar el envío no entra en "todos": el segundo
+  // envío no tiene nada que crear y no lista la librería como repetida. Los
+  // repetidos se nombran cuando los dos envíos se cruzan (ver "carrera").
+  it("un segundo envío seguido no crea nada ni nombra lo que ya era un tip", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { title: "Saque flotado" }), video(2)]);
+
+    const first = await sendAll();
+    const second = await sendAll();
+
+    expect(readResult(first).body).toMatchObject({ createdCount: 2 });
+    expect(readResult(second).body).toMatchObject({
+      createdCount: 0,
+      alreadyImported: [],
+    });
+    expect(api.auditRows).toHaveLength(1);
+  });
+});
+
+describe("importar de bunny: todos, carrera", () => {
+  it("dos envíos a la vez crean uno solo por video y el segundo nombra los repetidos", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { title: "Saque flotado" })]);
+
+    const [first, second] = await Promise.all([sendAll(), sendAll()]);
+
+    const created = [first, second].map(
+      (result) =>
+        (readResult(result).body as { createdCount: number }).createdCount,
+    );
+    expect([...created].sort((a, b) => a - b)).toEqual([0, 1]);
+    expect(api.auditRows).toHaveLength(1);
+    const named = [first, second]
+      .map((result) => readResult(result).body as { alreadyImported: string[] })
+      .flatMap(({ alreadyImported }) => alreadyImported);
+    expect(named).toEqual(["Saque flotado"]);
+  });
+});
+
+describe("importar de bunny: todos, errores", () => {
+  it("con Bunny caído lo dice y no crea nada", async () => {
+    const api = stubTipsApi();
+    stubBunnyDown();
+
+    const result = await sendAll();
+
+    expect(readResult(result)).toEqual({
+      status: 400,
+      body: { status: "bunnyDown" },
+    });
+    expect(api.tipCalls).toEqual([]);
+    expect(api.auditRows).toEqual([]);
+  });
+});
+
+describe("importar de bunny: todos, bitácora", () => {
+  it("deja una entrada con cuántos tips creó", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1), video(2), video(3)]);
+
+    await sendAll();
+
+    expect(api.auditRows).toMatchObject([
+      {
+        action: "tip.import",
+        details: { after: { created_count: 3 } },
+      },
+    ]);
+  });
+});
+
+describe("importar de bunny: librería grande", () => {
+  it("con 1000 videos pendientes los crea en una sola tanda", async () => {
+    const api = stubTipsApi();
+    stubBunny(Array.from({ length: 1000 }, (_, index) => video(index + 1)));
+
+    const result = await sendAll();
+
+    expect(readResult(result).body).toMatchObject({ createdCount: 1000 });
+    expect(
+      api.tipCalls.filter(({ name }) => name === "import_tips"),
+    ).toHaveLength(1);
+  });
+});

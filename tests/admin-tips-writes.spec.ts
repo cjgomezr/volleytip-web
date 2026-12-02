@@ -268,7 +268,7 @@ for (const javaScriptEnabled of [true, false]) {
         throw new Error("Faltan videos de muestra");
       }
       const submit = page.getByRole("button", {
-        name: "Importar los elegidos",
+        name: "Importar elegidos",
       });
       const card = (title: string) =>
         page.getByRole("checkbox", { name: title });
@@ -321,6 +321,45 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole("link", { name: first.title })).toBeVisible();
     });
 
+    test("Importar todos crea un borrador por cada video listo y dice cuántos quedaron fuera", async ({
+      page,
+      signInToPanel,
+    }) => {
+      const ready = FAKE_BUNNY_VIDEOS.filter(
+        ({ status }) => status === "ready",
+      );
+      const unfinishedCount = FAKE_BUNNY_VIDEOS.length - ready.length;
+      await signInToPanel({ role: "admin" });
+      await page.goto("/admin/tips/importar");
+      if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+
+      await page
+        .getByRole("button", {
+          name: `Importar todos (${String(ready.length)})`,
+        })
+        .click();
+
+      const result = page.getByRole("status").filter({
+        hasText: `Se crearon ${String(ready.length)} tips en borrador.`,
+      });
+      await expect(result).toBeVisible();
+      await expect(result).toContainText(
+        `${String(unfinishedCount)} videos no se importaron`,
+      );
+      // Sin videos listos ya no hay nada que importar de un golpe.
+      await expect(
+        page.getByRole("button", { name: /^Importar todos/ }),
+      ).toHaveCount(0);
+      const imported = await database<{ bunny_video_id: string }[]>`
+        select bunny_video_id from public.tips
+        where bunny_video_id in ${database(FAKE_BUNNY_VIDEOS.map(({ id }) => id))}
+        order by bunny_video_id
+      `;
+      expect(imported.map(({ bunny_video_id: id }) => id)).toEqual(
+        ready.map(({ id }) => id).sort(),
+      );
+    });
+
     test("un video que otro admin importó mientras tanto no se duplica", async ({
       page,
       signInToPanel,
@@ -333,7 +372,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole("checkbox", { name: first.title }).check();
       await tips.insert({ bunnyVideoId: first.id, status: "draft" });
 
-      await page.getByRole("button", { name: "Importar los elegidos" }).click();
+      await page.getByRole("button", { name: "Importar elegidos" }).click();
 
       await expect(page.getByText("No se creó ningún tip.")).toBeVisible();
       await expect(page.getByText("Ya estaban importados:")).toBeVisible();
@@ -367,7 +406,7 @@ test.describe("importar de Bunny: sin conexión", () => {
     await checkbox.check();
     await context.setOffline(true);
 
-    await page.getByRole("button", { name: "Importar los elegidos" }).click();
+    await page.getByRole("button", { name: "Importar elegidos" }).click();
 
     await expect(page.getByRole("alert")).toContainText("No se pudo enviar");
     await expect(checkbox).toBeChecked();

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { normalizeText } from "../admin/site-texts";
 import {
   PROVISIONAL_TITLE_KEY,
+  TIP_IMPORT_ALL,
   TIP_IMPORT_FIELD,
+  TIP_IMPORT_INTENT_FIELD,
   type TipImportOutcome,
 } from "../admin/tip-import";
 import { MAX_TIP_TITLE_LENGTH } from "../admin/tips";
@@ -17,6 +19,7 @@ import { buildTipSlug } from "../tip-slug";
 import { readBunnyLibrary } from "./bunny-library.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
 import { panelSessionContext } from "./panel-middleware.server";
+import { readImportedIds } from "./tip-import-reader.server";
 import { describeVideo } from "./tip-video.server";
 
 // Importar videos de Bunny como borradores. La base escribe toda la tanda en
@@ -116,25 +119,15 @@ function describeChange({ created }: ImportAnswer): Result["change"] {
   };
 }
 
-/** Crea un borrador por cada video elegido que Bunny tenga listo. Lo que
- * manda el navegador solo dice cuáles: sus datos se leen de Bunny. */
-export async function importTips({
-  request,
-  context,
-}: ActionFunctionArgs): Promise<Result> {
-  const chosen = readChosenIds(await request.formData());
-  if (chosen.size === 0) return reject<TipImportOutcome>({ status: "empty" });
-  const library = await readBunnyLibrary();
-  if (library === null) {
-    return reject<TipImportOutcome>({ status: "bunnyDown" });
-  }
-  const ready = library.filter(
-    ({ id, status }) => chosen.has(id) && status === "ready",
-  );
+async function createDrafts(
+  client: TypedSupabaseClient,
+  ready: readonly BunnyVideo[],
+  unavailableCount: number,
+): Promise<Result> {
   const answer =
     ready.length === 0
       ? { created: [], existing: [] }
-      : await insertDrafts(context.get(panelSessionContext).client, ready);
+      : await insertDrafts(client, ready);
   const alreadyThere = new Set(answer.existing);
   return {
     result: {
@@ -143,8 +136,42 @@ export async function importTips({
       alreadyImported: ready
         .filter(({ id }) => alreadyThere.has(id))
         .map(buildTitle),
-      unavailableCount: chosen.size - ready.length,
+      unavailableCount,
     },
     change: describeChange(answer),
   };
+}
+
+/** Crea un borrador por cada video listo de la librería, o solo por los
+ * elegidos. Lo que manda el navegador solo dice cuáles (o "todos"): los datos
+ * se leen de Bunny. */
+export async function importTips({
+  request,
+  context,
+}: ActionFunctionArgs): Promise<Result> {
+  const form = await request.formData();
+  const isAll = form.get(TIP_IMPORT_INTENT_FIELD) === TIP_IMPORT_ALL;
+  const chosen = readChosenIds(form);
+  if (!isAll && chosen.size === 0) {
+    return reject<TipImportOutcome>({ status: "empty" });
+  }
+  const library = await readBunnyLibrary();
+  if (library === null) {
+    return reject<TipImportOutcome>({ status: "bunnyDown" });
+  }
+  const client = context.get(panelSessionContext).client;
+  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip. Por
+  // eso un segundo envío seguido no crea nada ni nombra repetidos: nombrarlos
+  // sería listar la librería entera cada vez. Solo se nombran los que otro
+  // envío creó entre esta lectura y la escritura, que los resuelve
+  // `import_tips`.
+  const imported = isAll ? await readImportedIds(client) : new Set<string>();
+  const wanted = isAll
+    ? library.filter(({ id }) => !imported.has(id))
+    : library.filter(({ id }) => chosen.has(id));
+  const ready = wanted.filter(({ status }) => status === "ready");
+  // Lo elegido que ya no está en la librería también cuenta como no
+  // importado.
+  const unavailableCount = (isAll ? wanted.length : chosen.size) - ready.length;
+  return createDrafts(client, ready, unavailableCount);
 }

@@ -38,6 +38,10 @@ export interface ActionTarget extends SharedTarget {
   /** En un botón de envío, la dirección a la que va en vez de la del
    * formulario. */
   readonly formAction?: string;
+  /** En un botón de envío, el campo que agrega al formulario: dice cuál de
+   * varios botones lo envió. */
+  readonly name?: string;
+  readonly value?: string;
   /**
    * Presente mientras la acción está en curso. El botón queda deshabilitado
    * y este texto se anuncia a lectores de pantalla.
@@ -102,6 +106,8 @@ function PressableAction({
   type = "button",
   onClick,
   formAction,
+  name,
+  value,
   submittingLabel,
   isDisabled = false,
   previewState,
@@ -138,6 +144,8 @@ function PressableAction({
         data-preview={previewState}
         onClick={handleClick}
         formAction={formAction}
+        name={name}
+        value={value}
         className={className}
       >
         {children}

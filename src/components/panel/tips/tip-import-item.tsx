@@ -13,9 +13,10 @@ import { useTranslate } from "~/lib/i18n/translations-context";
 
 import { TRANSITION_STYLES } from "../../pressable-styles";
 
-const THUMBNAIL_WIDTH = 72;
-const THUMBNAIL_HEIGHT = 96;
-const THUMBNAIL_STYLES = "h-24 w-[72px] shrink-0 rounded-control";
+// Proporción vertical 3:4, como los videos de los tips.
+const THUMBNAIL_WIDTH = 270;
+const THUMBNAIL_HEIGHT = 360;
+const THUMBNAIL_STYLES = "aspect-[3/4] w-full rounded-control";
 
 const NOT_PICKABLE_KEYS: Readonly<
   Record<Exclude<TipImportVideoView["status"], "ready">, MessageKey>
@@ -24,8 +25,13 @@ const NOT_PICKABLE_KEYS: Readonly<
   failed: "panel.tips.import.failed",
 };
 
+// Con tres columnas junto a la barra lateral (de 768 a 1023 px) la tarjeta
+// mide unos 144 px: lleva menos relleno y un título más chico para que una
+// palabra larga no se parta por la mitad.
 const CARD_STYLES =
-  "flex min-w-0 items-start gap-3 rounded-card border-2 bg-surface-light p-4 md:gap-4 md:p-5";
+  "flex h-full min-w-0 flex-col gap-3 rounded-card border-2 bg-surface-light p-3 md:max-lg:p-2";
+const TITLE_STYLES =
+  "max-w-full text-[17px] leading-[24px] font-bold [overflow-wrap:anywhere] md:max-lg:text-[15px] md:max-lg:leading-[22px]";
 // La tarjeta entera marca la casilla y lleva su anillo de foco. El paso por
 // encima no aplica a lo elegido ni a lo presionado: taparía su borde.
 const PICKABLE_STYLES = `cursor-pointer border-transparent not-has-checked:not-active:hovered:border-line-light has-checked:border-brand-night has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brand-night active:border-brand-indigo ${TRANSITION_STYLES}`;
@@ -50,7 +56,7 @@ function Thumbnail({ url }: { readonly url: string | null }): ReactElement {
       width={THUMBNAIL_WIDTH}
       height={THUMBNAIL_HEIGHT}
       loading="lazy"
-      className={`bg-brand-indigo object-cover ${THUMBNAIL_STYLES}`}
+      className={`block bg-brand-indigo object-cover ${THUMBNAIL_STYLES}`}
     />
   );
 }
@@ -76,11 +82,13 @@ function Facts({
     },
   ];
   return (
-    <span className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] leading-[1.5]">
+    <span className="flex max-w-full flex-wrap gap-x-4 gap-y-1 text-[14px] leading-[1.5]">
       {facts.map(({ label, value }) => (
-        <span key={label} className="flex gap-1">
+        // En una tarjeta angosta el valor baja entero a la línea siguiente,
+        // en vez de salirse o partirse.
+        <span key={label} className="flex min-w-0 flex-wrap gap-x-1">
           <span className="text-ink-subtle">{label}:</span>
-          <span className="font-bold">{value}</span>
+          <span className="font-bold whitespace-nowrap">{value}</span>
         </span>
       ))}
     </span>
@@ -117,22 +125,24 @@ export function TipImportItem({
   const { id, title, status, thumbnailUrl } = video;
   const isPickable = status === "ready";
   return (
-    <li data-import-video={status}>
+    <li data-import-video={status} className="min-w-0">
       <label
         className={`${CARD_STYLES} ${isPickable ? PICKABLE_STYLES : BLOCKED_STYLES}`}
       >
-        {/* Casilla nativa: funciona con teclado y sin JavaScript. Va a la
-            mitad de la miniatura, mida lo que mida la tarjeta. */}
-        <input
-          type="checkbox"
-          name={TIP_IMPORT_FIELD}
-          value={id}
-          disabled={!isPickable}
-          className="mx-0 mt-[38px] mb-0 size-5 shrink-0 cursor-pointer accent-brand-night focus-visible:outline-none disabled:cursor-not-allowed"
-        />
-        <Thumbnail url={thumbnailUrl} />
+        {/* Casilla nativa: funciona con teclado y sin JavaScript. Va sobre la
+            esquina de la miniatura; la tarjeta entera es la zona de toque. */}
+        <span className="relative block">
+          <Thumbnail url={thumbnailUrl} />
+          <input
+            type="checkbox"
+            name={TIP_IMPORT_FIELD}
+            value={id}
+            disabled={!isPickable}
+            className="absolute top-2 left-2 m-0 size-6 cursor-pointer accent-brand-night focus-visible:outline-none disabled:cursor-not-allowed"
+          />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <span className="max-w-full text-[17px] leading-[24px] font-bold [overflow-wrap:anywhere]">
+          <span className={TITLE_STYLES}>
             {title ?? translate("panel.tips.import.untitled")}
           </span>
           <Facts {...video} />
