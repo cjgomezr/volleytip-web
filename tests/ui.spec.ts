@@ -2189,6 +2189,52 @@ for (const variant of PANEL_VARIANTS) {
   }
 }
 
+// El importador con una selección parcial (#192): un video elegido de los dos
+// listos de la muestra, con la casilla de la página a medias y el botón
+// contando. La selección vive en las casillas, así que se marca antes de
+// capturar en vez de pedirle un estado más a la muestra.
+for (const { suffix, path } of [
+  { suffix: "", path: "/dev/tips-panel" },
+  { suffix: "-en", path: "/en/dev/tips-panel" },
+]) {
+  for (const vp of viewports) {
+    test.describe(`panel tips-importar-parcial${suffix} @ ${vp.name}`, () => {
+      test.use({ viewport: { width: vp.width, height: vp.height } });
+
+      test("coincide con la línea base aprobada", async ({ page }) => {
+        await page.goto(`${APP_URL}${path}?estado=importar`);
+        await waitForSettledPage(page);
+        const ready = page.locator('[data-import-video="ready"] input');
+        await ready.first().check();
+        await expect(ready.last()).not.toBeChecked();
+        // La casilla de la página se pone a medias en un efecto.
+        await expect
+          .poll(() =>
+            page
+              .locator('form input[type="checkbox"]')
+              .first()
+              .evaluate((box: HTMLInputElement) => box.indeterminate),
+          )
+          .toBe(true);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        await waitForImages(page);
+        const name = `panel-tips-importar-parcial${suffix}-${vp.name}.png`;
+        await createMissingLocalBaseline(name, () =>
+          page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+        );
+        await expect(page).toHaveScreenshot(name, {
+          ...SCREENSHOT_OPTIONS,
+          fullPage: true,
+          maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+        });
+      });
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Listado de tips (#158). Los estados se ven en /dev/tips, que no toca la
 // base; axe, el desborde y el comportamiento, con tips sembrados, los cubre

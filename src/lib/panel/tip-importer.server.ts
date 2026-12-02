@@ -17,9 +17,9 @@ import { isUuid } from "../is-uuid";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import { buildTipSlug } from "../tip-slug";
 import { readBunnyLibrary } from "./bunny-library.server";
-import { readImportedIds } from "./tip-import-reader.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
 import { panelSessionContext } from "./panel-middleware.server";
+import { readImportedIds } from "./tip-import-reader.server";
 import { describeVideo } from "./tip-video.server";
 
 // Importar videos de Bunny como borradores. La base escribe toda la tanda en
@@ -160,8 +160,11 @@ export async function importTips({
     return reject<TipImportOutcome>({ status: "bunnyDown" });
   }
   const client = context.get(panelSessionContext).client;
-  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip. Una
-  // carrera entre dos admins la resuelve `import_tips`.
+  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip. Por
+  // eso un segundo envío seguido no crea nada ni nombra repetidos: nombrarlos
+  // sería listar la librería entera cada vez. Solo se nombran los que otro
+  // envío creó entre esta lectura y la escritura, que los resuelve
+  // `import_tips`.
   const imported = isAll ? await readImportedIds(client) : new Set<string>();
   const wanted = isAll
     ? library.filter(({ id }) => !imported.has(id))

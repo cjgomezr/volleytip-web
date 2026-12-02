@@ -137,6 +137,22 @@ for (const viewport of VIEWPORTS) {
       }
     }
 
+    for (const path of ["/dev/tips-panel", "/en/dev/tips-panel"]) {
+      test(`${path} con una selección parcial es accesible`, async ({
+        page,
+      }) => {
+        await page.goto(`${path}?estado=importar`);
+        await waitForSettledPage(page);
+        await page.waitForLoadState("networkidle");
+
+        await page.locator('[data-import-video="ready"] input').first().check();
+
+        await expect(page.getByRole("button", { name: /(1)$/ })).toBeVisible();
+        await expectTouchTargets(page);
+        await expectAccessibleWithoutOverflow(page);
+      });
+    }
+
     test("un admin llega a la lista desde el menú", async ({
       page,
       signInToPanel,

@@ -661,7 +661,10 @@ describe("importar de bunny: todos", () => {
 });
 
 describe("importar de bunny: todos, repetidos", () => {
-  it("un doble envío crea uno solo por video", async () => {
+  // Lo que ya era un tip al llegar el envío no entra en "todos": el segundo
+  // envío no tiene nada que crear y no lista la librería como repetida. Los
+  // repetidos se nombran cuando los dos envíos se cruzan (ver "carrera").
+  it("un segundo envío seguido no crea nada ni nombra lo que ya era un tip", async () => {
     const api = stubTipsApi();
     stubBunny([video(1, { title: "Saque flotado" }), video(2)]);
 
