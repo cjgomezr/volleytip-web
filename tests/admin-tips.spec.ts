@@ -408,21 +408,22 @@ test.describe("importar de Bunny: elegir y cuadrícula", () => {
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await openImporter(page);
+      const cards = page.locator("[data-import-video]");
+      // Sin tarjetas no habría nada que medir y la prueba pasaría en falso.
+      await expect(cards.first()).toBeVisible();
 
-      const overflowing = await page
-        .locator("[data-import-video]")
-        .evaluateAll((cards) =>
-          cards.flatMap((card) => {
-            const { left, right } = card.getBoundingClientRect();
-            return Array.from(card.querySelectorAll("span"))
-              .filter((piece) => piece.children.length === 0)
-              .filter((piece) => {
-                const box = piece.getBoundingClientRect();
-                return box.left < left - 1 || box.right > right + 1;
-              })
-              .map((piece) => piece.textContent);
-          }),
-        );
+      const overflowing = await cards.evaluateAll((cards) =>
+        cards.flatMap((card) => {
+          const { left, right } = card.getBoundingClientRect();
+          return Array.from(card.querySelectorAll("span"))
+            .filter((piece) => piece.children.length === 0)
+            .filter((piece) => {
+              const box = piece.getBoundingClientRect();
+              return box.left < left - 1 || box.right > right + 1;
+            })
+            .map((piece) => piece.textContent);
+        }),
+      );
 
       expect(overflowing).toEqual([]);
     });
