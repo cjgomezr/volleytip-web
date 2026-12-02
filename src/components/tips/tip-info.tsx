@@ -82,8 +82,8 @@ function TipKeys({ tip, language }: TipPartProps): ReactElement {
   );
 }
 
-/** Los chips, el título, la frase de logro, las acciones y las claves. Lo que el tip no
- * tiene no se pinta. */
+/** Los chips, el título, la frase de logro, las acciones y las claves. Lo
+ * que el tip no tiene no se pinta. */
 export function TipInfo({
   tip,
   language,

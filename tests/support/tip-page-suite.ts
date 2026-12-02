@@ -694,6 +694,21 @@ function describeShare(): void {
       expect(await sharedCalls(page)).toEqual([tipAddress("vertical")]);
     });
 
+    test("el aviso de enlace copiado se quita solo y vuelve a anunciarse", async ({
+      page,
+    }) => {
+      await stubSharing(page, "clipboard");
+      await openTip(page, "vertical");
+      const share = page.getByRole("button", { name: "Compartir tip" });
+
+      await share.click();
+      await expect(shareStatus(page)).toHaveText("Enlace copiado");
+      await expect(shareStatus(page)).toHaveText("", { timeout: 8000 });
+
+      await share.click();
+      await expect(shareStatus(page)).toHaveText("Enlace copiado");
+    });
+
     test("no hay barra fija y 'Ver en TikTok' abre en otra pestaña", async ({
       page,
     }) => {

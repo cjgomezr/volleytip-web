@@ -10,9 +10,9 @@ import { DISABLED_STYLES, TRANSITION_STYLES } from "../pressable-styles";
 
 import type { TipSharing } from "./use-share-tip";
 
-const ACTION_STYLES = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border-2 px-4 text-[15px] font-bold no-underline ${TRANSITION_STYLES}`;
-const NEIGHBOUR_STYLES = `${ACTION_STYLES} border-brand-mist text-brand-mist active:bg-brand-mist active:text-brand-night`;
-const SHARE_STYLES = `${ACTION_STYLES} border-brand-red bg-brand-red px-5 text-brand-night active:bg-brand-mist active:border-brand-mist`;
+const ACTION_STYLES = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-pill border-2 text-[15px] font-bold no-underline ${TRANSITION_STYLES}`;
+const NEIGHBOUR_STYLES = `${ACTION_STYLES} size-11 shrink-0 border-brand-mist text-brand-mist active:bg-brand-mist active:text-brand-night`;
+const SHARE_STYLES = `${ACTION_STYLES} whitespace-nowrap border-brand-red bg-brand-red px-5 text-brand-night active:bg-brand-mist active:border-brand-mist`;
 
 type Direction = "previous" | "next";
 
@@ -29,9 +29,10 @@ function Neighbour({
   const isPrevious = direction === "previous";
   const label: ReactNode = (
     <>
-      {isPrevious ? <span aria-hidden="true">←</span> : null}
-      {translate(`tips.siblings.${direction}`)}
-      {isPrevious ? null : <span aria-hidden="true">→</span>}
+      <span aria-hidden="true" className="text-[20px]">
+        {isPrevious ? "←" : "→"}
+      </span>
+      <span className="sr-only">{translate(`tips.siblings.${direction}`)}</span>
     </>
   );
   // En el extremo el botón sigue a la vista, apagado, y lo anuncia como
