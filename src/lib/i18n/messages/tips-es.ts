@@ -64,7 +64,7 @@ export const tipsEs = {
   "tips.practice": "Practícalo",
   "tips.share.button": "Compartir tip",
   "tips.share.copied": "Enlace copiado",
-  "tips.share.failed": "No se pudo copiar el enlace. Cópialo del campo.",
+  "tips.share.failed": "No se pudo copiar el enlace. Inténtalo de nuevo.",
   "tips.share.fieldLabel": "Dirección del tip",
   "tips.tiktok.button": "Ver en TikTok",
   "tips.tiktok.newTab": "(se abre en otra pestaña)",

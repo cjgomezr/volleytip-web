@@ -69,7 +69,7 @@ export const tipsEn = {
   "tips.practice": "Practice it",
   "tips.share.button": "Share tip",
   "tips.share.copied": "Link copied",
-  "tips.share.failed": "We could not copy the link. Copy it from the field.",
+  "tips.share.failed": "We could not copy the link. Try again.",
   "tips.share.fieldLabel": "Tip address",
   "tips.tiktok.button": "Watch on TikTok",
   "tips.tiktok.newTab": "(opens in a new tab)",
