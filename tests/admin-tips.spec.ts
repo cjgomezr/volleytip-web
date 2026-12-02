@@ -287,6 +287,112 @@ test.describe("importar de Bunny: el borde de las tarjetas", () => {
   });
 });
 
+test.describe("importar de Bunny: elegir y cuadrícula", () => {
+  const COLUMNS_BY_WIDTH = [
+    { width: 360, columns: 2 },
+    { width: 390, columns: 2 },
+    { width: 768, columns: 3 },
+    { width: 1440, columns: 4 },
+  ] as const;
+
+  async function openImporter(page: Page): Promise<void> {
+    await page.goto("/dev/tips-panel?estado=importar");
+    await waitForSettledPage(page);
+    await page.waitForLoadState("networkidle");
+  }
+
+  for (const { width, columns } of COLUMNS_BY_WIDTH) {
+    test(`a ${String(width)} px los videos van en ${String(columns)} columnas`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openImporter(page);
+
+      const lefts = await page
+        .locator("[data-import-video]")
+        .evaluateAll((items) =>
+          items.map((item) => Math.round(item.getBoundingClientRect().left)),
+        );
+
+      expect(new Set(lefts).size).toBe(columns);
+    });
+  }
+
+  test("la casilla de la página marca los listos, queda a medias y los cuenta", async ({
+    page,
+  }) => {
+    await openImporter(page);
+    const pickPage = page.getByRole("checkbox", {
+      name: "Elegir los de esta página",
+    });
+    const ready = page.locator('[data-import-video="ready"] input');
+    const blocked = page.locator(
+      '[data-import-video]:not([data-import-video="ready"]) input',
+    );
+    await expect(
+      page.getByRole("button", { name: "Importar elegidos", exact: true }),
+    ).toBeVisible();
+
+    await pickPage.check();
+
+    await expect(ready.first()).toBeChecked();
+    await expect(ready.last()).toBeChecked();
+    await expect(blocked.first()).not.toBeChecked();
+    await expect(
+      page.getByRole("button", { name: "Importar elegidos (2)" }),
+    ).toBeVisible();
+
+    await ready.first().uncheck();
+
+    expect(
+      await pickPage.evaluate((box: HTMLInputElement) => box.indeterminate),
+    ).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "Importar elegidos (1)" }),
+    ).toBeVisible();
+
+    await pickPage.check();
+    await pickPage.uncheck();
+
+    await expect(ready.first()).not.toBeChecked();
+    await expect(
+      page.getByRole("button", { name: "Importar elegidos", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("con el teclado se llega a la casilla de la página y a cada tarjeta y se marcan con Espacio", async ({
+    page,
+  }) => {
+    await openImporter(page);
+    const pickPage = page.getByRole("checkbox", {
+      name: "Elegir los de esta página",
+    });
+
+    await pickPage.focus();
+    await page.keyboard.press("Space");
+    await expect(pickPage).toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(pickPage).not.toBeChecked();
+
+    await page.keyboard.press("Tab");
+    const first = page.locator('[data-import-video="ready"] input').first();
+    await expect(first).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(first).toBeChecked();
+    await expect(
+      page.getByRole("button", { name: "Importar elegidos (1)" }),
+    ).toBeVisible();
+  });
+
+  test("ofrece Importar todos con su número", async ({ page }) => {
+    await openImporter(page);
+
+    await expect(
+      page.getByRole("button", { name: "Importar todos (98)" }),
+    ).toBeVisible();
+  });
+});
+
 test.describe("importar de Bunny: reintentar", () => {
   /** Abre la pantalla con Bunny caído y retiene la navegación siguiente. */
   async function openAndHoldNavigation(page: Page): Promise<void> {
