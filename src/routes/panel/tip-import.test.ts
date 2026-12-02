@@ -688,7 +688,7 @@ describe("importar de bunny: todos, carrera", () => {
       (result) =>
         (readResult(result).body as { createdCount: number }).createdCount,
     );
-    expect(created.toSorted()).toEqual([0, 1]);
+    expect([...created].sort((a, b) => a - b)).toEqual([0, 1]);
     expect(api.auditRows).toHaveLength(1);
     const named = [first, second]
       .map((result) => readResult(result).body as { alreadyImported: string[] })
