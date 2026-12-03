@@ -34,6 +34,8 @@ const MAX_REASON_LENGTH = 1_000;
 // Un aviso real pesa unos pocos KB. La ruta no pide sesión: sin tope, un
 // cuerpo enorme se guardaría entero en memoria antes de mirar la firma.
 const MAX_BODY_BYTES = 256 * 1024;
+// El identificador lo escribe quien llama: no llena el registro.
+const MAX_LOGGED_ID_LENGTH = 64;
 const VERIFICATION_ERROR = "WebhookVerificationError";
 // El cliente exige una llave para construirse, pero verificar una firma no la
 // usa ni sale a la red. En `local` y `test` no hay llave de verdad.
@@ -111,6 +113,8 @@ async function readLimitedBody(request: Request): Promise<string | null> {
     if (done) return Buffer.concat(chunks).toString("utf8");
     size += value.byteLength;
     if (size > MAX_BODY_BYTES) {
+      // En el servidor real cancelar cierra la conexión, así que quien envía
+      // puede ver el corte en vez del 413.
       await reader.cancel();
       return null;
     }
@@ -144,7 +148,9 @@ export async function readResendWebhook(
     if (!(error instanceof Error) || error.name !== VERIFICATION_ERROR) {
       throw error;
     }
-    console.warn(`Aviso de Resend ${id} rechazado: ${error.message}`);
+    console.warn(
+      `Aviso de Resend ${id.slice(0, MAX_LOGGED_ID_LENGTH)} rechazado: ${error.message}`,
+    );
     return { kind: "unsigned" };
   }
   return interpret(verified, id);

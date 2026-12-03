@@ -192,6 +192,19 @@ describe("avisos de Resend: lectura", () => {
     });
   });
 
+  it("corta un motivo largo sin partir un emoji", async () => {
+    const kept = `${"a".repeat(999)}😀`;
+    const event = buildResendEvent("email.failed", "re-1", {
+      failed: { reason: `${kept}resto` },
+    });
+
+    const { record } = await receive(buildSignedRequest(event));
+
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: kept }),
+    );
+  });
+
   it("responde 400 a un aviso firmado que no tiene la forma esperada", async () => {
     const { status, record } = await receive(
       buildSignedRequest({ type: "email.delivered", data: {} }),
