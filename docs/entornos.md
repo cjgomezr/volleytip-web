@@ -143,11 +143,12 @@ Se ponen en la pestaña Variables del servicio. Ninguna llave ni secreto se repi
 | `BUNNY_STREAM_API_KEY`      | De la librería de pruebas       | De la librería real                           |
 | `BUNNY_STREAM_CDN_HOST`     | De la librería de pruebas       | De la librería real                           |
 | `RESEND_API_KEY`            | Llave de envío de staging       | Llave de envío de producción                  |
+| `RESEND_WEBHOOK_SECRET`     | Uno inventado para pruebas      | El del destino de avisos de Resend            |
 
 De dónde sale cada valor está arriba, en "Variables de la aplicación", y abajo, en "Protección de formularios", "Imágenes", "Videos (Bunny Stream)", "Correos (Resend)" y "Dirección pública del sitio".
 
 - **`SUPABASE_SERVICE_ROLE_KEY` va sellada** (menú de la variable, Seal). Sellada no se puede leer desde el panel ni desde la API de Railway; el servidor la recibe igual. No se puede quitar el sello: para cambiarla se reemplaza el valor. El original sigue en el gestor de contraseñas.
-- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET`, `BUNNY_STREAM_API_KEY` y `RESEND_API_KEY` también van selladas.**
+- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET`, `BUNNY_STREAM_API_KEY`, `RESEND_API_KEY` y `RESEND_WEBHOOK_SECRET` también van selladas.**
 - **`PORT` no se pone.** Railway la define sola y `npm run start` la lee.
 - **Si falta una variable, el servidor no arranca.** El despliegue falla y el registro nombra la variable, sin imprimir ningún valor.
 
@@ -496,6 +497,41 @@ Los nombres de los menús pueden cambiar un poco entre versiones del panel.
 - **Sin la llave, el servidor de `staging` o `production` no arranca** y el registro nombra la variable. Hay que ponerla antes de desplegar.
 - **En `local` y `test`** la fila queda en `email_log` como "enviado" con un identificador que empieza por `log-`. El contenido queda en la memoria del proceso: las pruebas lo leen con `readLoggedEmails`.
 - **Cada intento queda en `email_log`.** Solo un admin la lee. Si Resend rechaza el correo o no responde en 5 segundos, la fila queda como `failed` con el error.
+
+### Avisos de entrega
+
+Resend avisa lo que pasó con cada correo (#165) en `POST /webhooks/resend`. El sitio comprueba la firma y anota el estado en `email_log`.
+
+| Variable                | Qué es                                                 | Dónde se obtiene                               |
+| ----------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| `RESEND_WEBHOOK_SECRET` | Secreto de firma, empieza por `whsec_`. **Es secreto** | Resend, Webhooks, el destino, "Signing Secret" |
+
+- **Es opcional para arrancar.** Sin él la ruta responde 503 y deja una línea en el registro; Resend reintenta durante unas horas.
+- **Uno por entorno.** Un aviso firmado con el secreto de otro entorno se rechaza con 401.
+- **El plan gratis permite un solo destino de avisos,** y es el de producción. Staging se prueba con peticiones firmadas a mano.
+- **En pruebas** el secreto es inventado y está en `tests/support/test-env.ts`.
+
+Crear el destino de producción:
+
+1. Resend, Webhooks, "Add Webhook".
+2. Endpoint: el `SITE_ORIGIN` de producción seguido de `/webhooks/resend`.
+3. Eventos: `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained` y `email.failed`.
+4. Copiar el "Signing Secret" a `RESEND_WEBHOOK_SECRET` del servicio `production` en Railway, sellada.
+5. Enviar un correo de prueba y comprobar que su fila pasa a `delivered`.
+
+Firmar un aviso a mano (staging o local), en Git Bash, una línea a la vez. En staging, `RESEND_WEBHOOK_SECRET` es un valor propio generado con `node -e "console.log('whsec_' + require('crypto').randomBytes(32).toString('base64'))"`.
+
+```
+read -rsp "Secreto de firma: " SECRET && echo
+BODY='{"type":"email.delivered","created_at":"2026-12-03T15:00:00Z","data":{"email_id":"<provider_id de la fila>"}}'
+ID="msg_manual_$(date +%s)"; TS="$(date +%s)"
+KEY="$(printf '%s' "${SECRET#whsec_}" | base64 -d | od -An -tx1 | tr -d ' \n')"
+SIG="$(printf '%s.%s.%s' "$ID" "$TS" "$BODY" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$KEY" -binary | base64)"
+curl -i https://staging.volleytip.com/webhooks/resend -H "svix-id: $ID" -H "svix-timestamp: $TS" -H "svix-signature: v1,$SIG" --data-raw "$BODY"
+unset SECRET KEY
+```
+
+La respuesta es 200 aunque el `email_id` no exista. La firma vale cinco minutos.
 
 ## Dirección pública del sitio
 

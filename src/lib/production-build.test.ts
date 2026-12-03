@@ -73,6 +73,7 @@ const SENTINEL_ENV = {
   BUNNY_STREAM_API_KEY: "centinela-llave-de-bunny-stream-6c0a95",
   BUNNY_STREAM_CDN_HOST: "videos-de-prueba.b-cdn.net",
   RESEND_API_KEY: "centinela-llave-de-resend-8b27d4",
+  RESEND_WEBHOOK_SECRET: "whsec_Y2VudGluZWxhLXNlY3JldG8tZGUtYXZpc29z",
 } as const;
 const SECRET_SENTINELS = [
   SENTINEL_ENV.SUPABASE_URL,
@@ -82,6 +83,7 @@ const SECRET_SENTINELS = [
   SENTINEL_ENV.FORM_PROTECTION_SECRET,
   SENTINEL_ENV.BUNNY_STREAM_API_KEY,
   SENTINEL_ENV.RESEND_API_KEY,
+  SENTINEL_ENV.RESEND_WEBHOOK_SECRET,
 ];
 
 interface ClientAsset {
@@ -590,6 +592,24 @@ function submitBehindProxy(
   }
   return Number(status);
 }
+
+describe("avisos de Resend en el servidor construido", () => {
+  it(
+    "un POST sin sesión y de otro origen llega hasta la firma",
+    () => {
+      const status = submitBehindProxy(
+        "staging.volleytip.com",
+        "https://sitio-ajeno.test",
+        { pathname: "/webhooks/resend" },
+      );
+
+      // 401 y no 400: lo rechaza la falta de firma, no la comprobación de
+      // origen de los formularios.
+      expect(status).toBe(401);
+    },
+    REACHES_ACTION_TEST_TIMEOUT_MS,
+  );
+});
 
 describe("envíos de formulario detrás del proxy", () => {
   it.each([

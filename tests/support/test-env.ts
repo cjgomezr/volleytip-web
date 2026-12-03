@@ -38,4 +38,7 @@ export const TEST_ENV = {
   BUNNY_STREAM_LIBRARY_ID: "100000",
   BUNNY_STREAM_API_KEY: "llave-de-bunny-stream-de-prueba",
   BUNNY_STREAM_CDN_HOST: "videos-de-prueba.b-cdn.net",
+  // Secreto de firma inventado: las pruebas firman sus propios avisos.
+  RESEND_WEBHOOK_SECRET:
+    "whsec_c2VjcmV0by1kZS1hdmlzb3Mtc29sby1wYXJhLXBydWViYXM=",
 } as const;

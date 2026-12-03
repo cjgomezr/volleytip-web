@@ -69,6 +69,7 @@ describe("env del servidor", () => {
         bunnyStreamApiKey: "llave-de-la-libreria-de-bunny",
         bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
         emailDelivery: { transport: "resend", apiKey: "re_llave-de-resend" },
+        resendWebhookSecret: null,
       },
     });
   });
@@ -519,6 +520,42 @@ describe("entorno: correo", () => {
 
       expect(message).toContain("RESEND_API_KEY");
       expect(message).not.toContain(apiKey);
+    },
+  );
+});
+
+describe("entorno: secreto de los avisos de Resend", () => {
+  it("es opcional: sin él el servidor arranca y no acepta avisos", () => {
+    const result = parseServerEnv(
+      withOverrides({ RESEND_WEBHOOK_SECRET: undefined }),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      env: { resendWebhookSecret: null },
+    });
+  });
+
+  it("lo entrega tal cual cuando tiene la forma de Svix", () => {
+    const result = parseServerEnv(
+      withOverrides({ RESEND_WEBHOOK_SECRET: "whsec_YWJj+/==" }),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      env: { resendWebhookSecret: "whsec_YWJj+/==" },
+    });
+  });
+
+  it.each(["sin-prefijo-valido", "whsec_secreto con espacio"])(
+    "rechaza %j sin imprimirlo",
+    (secret) => {
+      const message = expectFailure(
+        withOverrides({ RESEND_WEBHOOK_SECRET: secret }),
+      );
+
+      expect(message).toContain("RESEND_WEBHOOK_SECRET no es");
+      expect(message).not.toContain(secret);
     },
   );
 });

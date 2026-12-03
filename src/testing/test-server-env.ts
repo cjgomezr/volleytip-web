@@ -21,6 +21,7 @@ const TEST_SERVER_ENV: ServerEnv = {
   bunnyStreamApiKey: "llave-de-bunny-stream-falsa",
   bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
   emailDelivery: { transport: "log" },
+  resendWebhookSecret: null,
 };
 
 /**

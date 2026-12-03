@@ -273,6 +273,34 @@ describe("correo: idempotencia", () => {
     ]);
   });
 
+  it.each([
+    ["delivered", true],
+    ["delayed", true],
+    ["complained", true],
+    ["bounced", false],
+  ] as const)(
+    "repetir la llave de un correo %s no lo reenvía (ok: %s)",
+    async (status, isOk) => {
+      await sendEmail(KEYED, buildDependencies());
+      const { queue } = log;
+      const afterWebhook: EmailDependencies["log"] = {
+        ...log,
+        queue: async (entry) => {
+          const queued = await queue(entry);
+          return { ...queued, record: { ...queued.record, status } };
+        },
+      };
+
+      const result = await sendEmail(
+        KEYED,
+        buildDependencies({ log: afterWebhook }),
+      );
+
+      expect(result.ok).toBe(isOk);
+      expect(delivered).toHaveLength(1);
+    },
+  );
+
   it("repetir una llave cuyo envío falló devuelve el fallo sin reenviar", async () => {
     await sendEmail(
       KEYED,
