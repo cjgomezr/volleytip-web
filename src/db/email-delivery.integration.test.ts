@@ -142,6 +142,36 @@ describeIntegration("avisos de Resend: estados", () => {
   });
 });
 
+describeIntegration("avisos de Resend: motivo y orden de estados", () => {
+  it("pedir otra vez un envío rebotado devuelve el motivo", async () => {
+    const email = await seedSentEmail();
+    await notify(email, "email.bounced");
+    const [row] = await database<{ idempotency_key: string }[]>`
+      select idempotency_key from public.email_log where to_email = ${email.to}
+    `;
+
+    const { record } = await createEmailLog(service).queue({
+      idempotencyKey: row?.idempotency_key ?? "",
+      template: "sample",
+      to: email.to,
+      language: "es",
+      data: {},
+      related: null,
+    });
+
+    expect(record.lastError).toBe("Permanent, General: no existe");
+  });
+
+  it("todo estado del enum tiene su lugar en el orden", async () => {
+    const unranked = await database`
+      select status from unnest(enum_range(null::public.email_status)) as status
+      where public.email_status_rank(status) is null
+    `;
+
+    expect(unranked).toHaveLength(0);
+  });
+});
+
 describeIntegration("avisos de Resend: repetidos", () => {
   it("el mismo aviso dos veces cambia una sola vez", async () => {
     const email = await seedSentEmail();

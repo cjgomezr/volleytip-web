@@ -46,6 +46,7 @@ function postRaw(body: string, headers: HeadersInit): Request {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -118,6 +119,42 @@ describe("avisos de Resend: firma", () => {
   });
 });
 
+describe("avisos de Resend: límites y fallos de lectura", () => {
+  it("responde 413 a un cuerpo enorme sin escribir nada", async () => {
+    const body = "x".repeat(256 * 1024 + 1);
+
+    const { status, record } = await receive(
+      postRaw(body, signResendBody(body)),
+    );
+
+    expect(status).toBe(413);
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it("un secreto mal pegado responde 500 y queda en el registro", async () => {
+    const { status } = await receive(
+      buildSignedRequest(EVENT),
+      buildDependencies("whsec_A"),
+    );
+
+    expect(status).toBe(500);
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it("deja en el registro por qué rechazó una firma, sin el secreto", async () => {
+    await receive(
+      buildSignedRequest(EVENT, {
+        eventId: "msg_2",
+        secret: OTHER_ENVIRONMENT_SECRET,
+      }),
+    );
+
+    expect(console.warn).toHaveBeenCalledWith(
+      "Aviso de Resend msg_2 rechazado: No matching signature found",
+    );
+  });
+});
+
 describe("avisos de Resend: lectura", () => {
   const bounce = {
     type: "Permanent",
@@ -183,6 +220,21 @@ describe("avisos de Resend: lectura", () => {
 });
 
 describe("avisos de Resend: desconocidos", () => {
+  it("deja en el registro el aviso de un correo desconocido", async () => {
+    const dependencies = buildDependencies();
+    dependencies.events.record.mockResolvedValue("unknown_email");
+
+    const { status } = await receive(
+      buildSignedRequest(EVENT, { eventId: "msg_9" }),
+      dependencies,
+    );
+
+    expect(status).toBe(200);
+    expect(console.warn).toHaveBeenCalledWith(
+      "Aviso de Resend msg_9 (email.delivered) de un correo desconocido: re-1",
+    );
+  });
+
   it.each([
     "email.opened",
     "email.clicked",

@@ -57,7 +57,8 @@ export interface EmailLog {
 
 type EmailLogChanges = Database["public"]["Tables"]["email_log"]["Update"];
 
-const RECORD_COLUMNS = "id, template, to_email, status, attempts, last_error";
+const RECORD_COLUMNS =
+  "id, template, to_email, status, attempts, last_error, delivery_reason";
 const UNIQUE_VIOLATION = "23505";
 // Quien envía está esperando: una base que no contesta no lo deja colgado.
 const QUERY_TIMEOUT_MS = 3_000;
@@ -69,10 +70,17 @@ interface RecordRow {
   readonly status: EmailStatus;
   readonly attempts: number;
   readonly last_error: string | null;
+  readonly delivery_reason: string | null;
 }
 
-function toRecord({ to_email, last_error, ...row }: RecordRow): EmailLogRecord {
-  return { ...row, to: to_email, lastError: last_error };
+function toRecord({
+  to_email,
+  last_error,
+  delivery_reason,
+  ...row
+}: RecordRow): EmailLogRecord {
+  // Un fallo o un rebote que avisó Resend deja su motivo en otra columna.
+  return { ...row, to: to_email, lastError: last_error ?? delivery_reason };
 }
 
 /** Solo el código y el mensaje: el error entero de la base repite la fila,

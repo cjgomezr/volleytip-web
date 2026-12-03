@@ -78,7 +78,7 @@ erDiagram
 | `attendance_status`   | `confirmed`, `pending_review`, `cancelled`, `deleted`                                                                  |
 | `message_status`      | `new`, `answered`, `archived`                                                                                          |
 | `settlement_status`   | `open`, `pending_payment`, `paid`                                                                                      |
-| `email_status`        | `queued`, `sent`, `failed`                                                                                             |
+| `email_status`        | `queued`, `sent`, `failed`, `delayed`, `delivered`, `bounced`, `complained`                                            |
 
 ## 4. Configuración y cuentas (W1, W2, W10a)
 

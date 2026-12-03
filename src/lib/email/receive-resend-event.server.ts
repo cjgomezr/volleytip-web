@@ -10,7 +10,10 @@ import {
   type DeliveryEvent,
   type DeliveryEvents,
 } from "./delivery-events.server";
-import { readResendWebhook } from "./resend-webhook.server";
+import {
+  readResendWebhook,
+  type ResendWebhookReading,
+} from "./resend-webhook.server";
 
 export interface ResendEventDependencies {
   /** `null` cuando el entorno no tiene destino de avisos configurado. */
@@ -21,6 +24,7 @@ export interface ResendEventDependencies {
 const OK = 200;
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
+const CONTENT_TOO_LARGE = 413;
 const SERVER_ERROR = 500;
 const UNAVAILABLE = 503;
 
@@ -40,7 +44,14 @@ async function record(
   events: DeliveryEvents,
 ): Promise<Response> {
   try {
-    await events.record(event);
+    const outcome = await events.record(event);
+    if (outcome === "unknown_email") {
+      // Se responde bien y Resend no insiste: esta línea es lo único que
+      // permite reenviarlo a mano desde su panel.
+      console.warn(
+        `Aviso de Resend ${event.eventId} (${event.type}) de un correo desconocido: ${event.providerId}`,
+      );
+    }
     return respond(OK);
   } catch (error) {
     console.error("No se pudo anotar un aviso de Resend", error);
@@ -58,8 +69,21 @@ export async function receiveResendEvent(
     );
     return respond(UNAVAILABLE);
   }
-  const reading = await readResendWebhook(request, secret);
+  try {
+    return await answer(await readResendWebhook(request, secret), events);
+  } catch (error) {
+    console.error("No se pudo leer un aviso de Resend", error);
+    return respond(SERVER_ERROR);
+  }
+}
+
+function answer(
+  reading: ResendWebhookReading,
+  events: DeliveryEvents,
+): Response | Promise<Response> {
   switch (reading.kind) {
+    case "too_large":
+      return respond(CONTENT_TOO_LARGE);
     case "unsigned":
       return respond(UNAUTHORIZED);
     case "malformed":
