@@ -36,6 +36,8 @@ export const MAINTENANCE_MODE_SETTING: SettingDefinition<MaintenanceMode> = {
 const EXEMPT_PREFIXES = [
   "/healthz",
   "/.well-known",
+  // Los avisos de entrega siguen llegando de correos ya enviados.
+  "/webhooks/resend",
   // El panel y su entrada, en cada idioma (FR-056).
   "/admin",
   "/en/admin",

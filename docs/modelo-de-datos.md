@@ -78,7 +78,7 @@ erDiagram
 | `attendance_status` | `confirmed`, `pending_review`, `cancelled`, `deleted` |
 | `message_status` | `new`, `answered`, `archived` |
 | `settlement_status` | `open`, `pending_payment`, `paid` |
-| `email_status` | `queued`, `sent`, `failed` |
+| `email_status` | `queued`, `sent`, `failed`, `delayed`, `delivered`, `bounced`, `complained` |
 
 ## 4. Configuración y cuentas (W1, W2, W10a)
 
@@ -352,14 +352,19 @@ Los códigos de 6 dígitos y los enlaces de un solo uso los maneja Supabase Auth
 `faqs`: `id`, `sort_order`, `status` (`publish_status`). `faq_translations`: `question`, `answer`. Página de preguntas frecuentes editable desde el admin (FR-137). El sitio y el panel las ordenan por `sort_order`, `created_at` e `id`. El panel escribe con las funciones `create_faq`, `save_faq`, `set_faq_status` y `move_faq`, que solo corren para un admin. Ellas impiden publicar sin el idioma por defecto (no es una restricción de la tabla; el sitio omite una pregunta sin español). Una sesión no puede borrar preguntas: se retiran.
 
 ### `email_log`
-`id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. W11a le suma después cuándo toca el siguiente intento y los estados de entrega que reporta Resend.
+
+`id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. Lo que Resend avisa de cada correo cambia `status` (suma `delayed`, `delivered`, `bounced` y `complained`) y llena `delivery_at`, `delivery_reason` y `retry_blocked` (rebotado o spam: no se reintenta). El estado solo avanza, según `email_status_rank`. W11a le suma después cuándo toca el siguiente intento.
+
+### `resend_events`
+
+`event_id` (la cabecera `svix-id`), `type`, `occurred_at`, `processed_at`. Los avisos de Resend ya procesados (DR-005). La escribe el servidor con `record_email_event`, que anota el aviso y cambia el correo en una transacción. Nadie la usa desde el navegador.
 
 ### `reply_templates`
 `id`, `name` (hasta 80), `locale` (no cambia después de creada), `subject` (hasta 150), `body` (texto con saltos de línea, hasta 5.000; `{nombre}` se reemplaza por el nombre de quien escribió), `sort_order` (el orden dentro del idioma: `sort_order`, `created_at`, `id`), `is_active`, `created_at`, `updated_at` (FR-064). Nace con cuatro plantillas por idioma. Solo un admin la lee y la escribe, con las funciones `create_reply_template`, `save_reply_template`, `set_reply_template_active` y `move_reply_template`. Una sesión no puede borrar una plantilla: se desactiva.
 
 ### Conversación de un mensaje (W11a)
 
-El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega además: las respuestas y contestaciones de cada mensaje, con su dirección (saliente o entrante), autor, texto y estado; los adjuntos de cada una, guardados en un bucket privado de Supabase Storage; la dirección de respuesta única de cada mensaje; los avisos de Resend ya procesados; y las bajas de los correos de marketing. Una contestación devuelve el mensaje a `new`. Los nombres exactos de tablas y columnas los fija cada ticket y este documento se actualiza con ellos.
+El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega además: las respuestas y contestaciones de cada mensaje, con su dirección (saliente o entrante), autor, texto y estado; los adjuntos de cada una, guardados en un bucket privado de Supabase Storage; la dirección de respuesta única de cada mensaje; y las bajas de los correos de marketing. Una contestación devuelve el mensaje a `new`. Los nombres exactos de tablas y columnas los fija cada ticket y este documento se actualiza con ellos.
 
 ### Fase 2
 `galleries` y `gallery_items` quedan definidas en el PRD de W12.

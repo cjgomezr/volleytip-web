@@ -66,6 +66,7 @@ export interface EmailDependencies {
   readonly siteOrigin: string;
 }
 
+const UNDELIVERED = "El correo no se pudo entregar.";
 const UNKNOWN_FAILURE = "El envío falló y no quedó anotado por qué.";
 const REUSED_KEY =
   "La llave de idempotencia ya es de un envío con otro destinatario u otra plantilla.";
@@ -104,9 +105,20 @@ function describeExisting(
     console.error(`${REUSED_KEY} Fila ${id}.`);
     return { ok: false, emailLogId: null, error: REUSED_KEY };
   }
-  return status === "failed"
-    ? { ok: false, emailLogId: id, error: lastError ?? UNKNOWN_FAILURE }
-    : { ok: true, status, emailLogId: id };
+  if (status === "failed" || status === "bounced") {
+    return {
+      ok: false,
+      emailLogId: id,
+      error:
+        lastError ?? (status === "bounced" ? UNDELIVERED : UNKNOWN_FAILURE),
+    };
+  }
+  // Los demás estados de entrega son de un correo que sí salió.
+  return {
+    ok: true,
+    status: status === "queued" ? "queued" : "sent",
+    emailLogId: id,
+  };
 }
 
 interface Delivery {

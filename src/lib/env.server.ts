@@ -41,6 +41,7 @@ export const SERVER_ENV_VARIABLES = [
 /** Sin ellas el servidor arranca igual: lo que encienden queda apagado. */
 export const OPTIONAL_SERVER_ENV_VARIABLES = [
   "GOOGLE_SIGN_IN_ENABLED",
+  "RESEND_WEBHOOK_SECRET",
 ] as const;
 
 /** Obligatorias solo en los entornos alojados (staging y producción). En
@@ -88,6 +89,9 @@ export interface ServerEnv {
   readonly bunnyStreamCdnHost: string;
   /** Cómo se envían los correos. Lleva la llave de Resend, que es secreta. */
   readonly emailDelivery: EmailDelivery;
+  /** Secreto de firma del destino de avisos de Resend de este entorno.
+   * `null` si no tiene: los avisos no se aceptan. */
+  readonly resendWebhookSecret: string | null;
 }
 
 export type EnvSource = Readonly<Record<string, string | undefined>>;
@@ -105,6 +109,8 @@ const FLAG_ON = "true";
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
 // Hasta tres cifras: sobra para una cadena de proxies.
 const POSITIVE_INTEGER = /^[1-9]\d{0,2}$/;
+// La forma de los secretos de Svix: el prefijo y la llave en base64.
+const WEBHOOK_SECRET = /^whsec_[A-Za-z0-9+/]+={0,2}$/;
 const BUNNY_LIBRARY_ID = /^[1-9]\d*$/;
 // Signos ASCII visibles, sin espacios: lo que cabe en un encabezado HTTP.
 // Bunny no documenta la forma de sus llaves, así que no se exige más.
@@ -271,13 +277,19 @@ function findInvalidBunnyStreamValues(values: PresentValues): string[] {
 }
 
 function findInvalidResendValues(values: PresentValues): string[] {
-  const { RESEND_API_KEY: apiKey } = values;
-  if (apiKey === undefined || VISIBLE_ASCII.test(apiKey)) {
-    return [];
+  const { RESEND_API_KEY: apiKey, RESEND_WEBHOOK_SECRET: secret } = values;
+  const invalid: string[] = [];
+  if (apiKey !== undefined && !VISIBLE_ASCII.test(apiKey)) {
+    invalid.push(
+      "RESEND_API_KEY no es una llave de API: no lleva espacios ni tildes.",
+    );
   }
-  return [
-    "RESEND_API_KEY no es una llave de API: no lleva espacios ni tildes.",
-  ];
+  if (secret !== undefined && !WEBHOOK_SECRET.test(secret)) {
+    invalid.push(
+      "RESEND_WEBHOOK_SECRET no es un secreto de firma: empieza por whsec_ y sigue en base64.",
+    );
+  }
+  return invalid;
 }
 
 function findMissingValues(values: PresentValues): string[] {
@@ -360,6 +372,7 @@ function buildServerEnv(values: CompleteValues): ServerEnv | undefined {
     bunnyStreamApiKey: values.BUNNY_STREAM_API_KEY,
     bunnyStreamCdnHost: values.BUNNY_STREAM_CDN_HOST,
     emailDelivery,
+    resendWebhookSecret: values.RESEND_WEBHOOK_SECRET ?? null,
   };
 }
 

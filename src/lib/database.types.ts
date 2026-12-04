@@ -85,6 +85,8 @@ export type Database = {
         Row: {
           attempts: number;
           created_at: string;
+          delivery_at: string | null;
+          delivery_reason: string | null;
           id: string;
           idempotency_key: string;
           last_error: string | null;
@@ -92,6 +94,7 @@ export type Database = {
           provider_id: string | null;
           related_entity: string | null;
           related_id: string | null;
+          retry_blocked: boolean;
           sent_at: string | null;
           status: Database["public"]["Enums"]["email_status"];
           template: string;
@@ -103,6 +106,8 @@ export type Database = {
         Insert: {
           attempts?: number;
           created_at?: string;
+          delivery_at?: string | null;
+          delivery_reason?: string | null;
           id?: string;
           idempotency_key: string;
           last_error?: string | null;
@@ -110,6 +115,7 @@ export type Database = {
           provider_id?: string | null;
           related_entity?: string | null;
           related_id?: string | null;
+          retry_blocked?: boolean;
           sent_at?: string | null;
           status?: Database["public"]["Enums"]["email_status"];
           template: string;
@@ -120,6 +126,8 @@ export type Database = {
         Update: {
           attempts?: number;
           created_at?: string;
+          delivery_at?: string | null;
+          delivery_reason?: string | null;
           id?: string;
           idempotency_key?: string;
           last_error?: string | null;
@@ -127,6 +135,7 @@ export type Database = {
           provider_id?: string | null;
           related_entity?: string | null;
           related_id?: string | null;
+          retry_blocked?: boolean;
           sent_at?: string | null;
           status?: Database["public"]["Enums"]["email_status"];
           template?: string;
@@ -521,6 +530,28 @@ export type Database = {
           },
         ];
       };
+      resend_events: {
+        Row: {
+          event_id: string;
+          occurred_at: string;
+          processed_at: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          occurred_at: string;
+          processed_at?: string;
+          type: string;
+        };
+        Update: {
+          event_id?: string;
+          occurred_at?: string;
+          processed_at?: string;
+          type?: string;
+        };
+        Relationships: [];
+      };
       settings: {
         Row: {
           created_at: string;
@@ -851,6 +882,10 @@ export type Database = {
         Returns: Json;
       };
       create_tip: { Args: { p_slug: string; p_title: string }; Returns: Json };
+      email_status_rank: {
+        Args: { p_status: Database["public"]["Enums"]["email_status"] };
+        Returns: number;
+      };
       enroll_waitlist: {
         Args: {
           p_city?: string;
@@ -881,6 +916,17 @@ export type Database = {
       purge_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      record_email_event: {
+        Args: {
+          p_event_id: string;
+          p_occurred_at: string;
+          p_provider_id: string;
+          p_reason: string;
+          p_status: Database["public"]["Enums"]["email_status"];
+          p_type: string;
+        };
+        Returns: string;
       };
       record_form_rejection: {
         Args: { p_form: string; p_reason: string };
@@ -997,7 +1043,14 @@ export type Database = {
       };
     };
     Enums: {
-      email_status: "queued" | "sent" | "failed";
+      email_status:
+        | "queued"
+        | "sent"
+        | "failed"
+        | "delayed"
+        | "delivered"
+        | "bounced"
+        | "complained";
       item_kind: "physical" | "digital" | "event_plan" | "bundle";
       message_status: "new" | "answered" | "archived";
       price_mode: "manual";
@@ -1134,7 +1187,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      email_status: ["queued", "sent", "failed"],
+      email_status: [
+        "queued",
+        "sent",
+        "failed",
+        "delayed",
+        "delivered",
+        "bounced",
+        "complained",
+      ],
       item_kind: ["physical", "digital", "event_plan", "bundle"],
       message_status: ["new", "answered", "archived"],
       price_mode: ["manual"],
