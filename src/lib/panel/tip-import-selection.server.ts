@@ -13,12 +13,16 @@ const titleCollator = new Intl.Collator("es", {
   numeric: true,
 });
 
+// Las marcas que deja la descomposición, menos la virgulilla de la eñe: en
+// español es otra letra, no una ene con tilde.
+const ACCENTS = /(?!(?<=n)̃)\p{M}/gu;
+
 /** Sin mayúsculas ni tildes, para comparar lo escrito con el título. */
 function foldText(text: string): string {
   return normalizeText(text)
+    .toLowerCase()
     .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+    .replace(ACCENTS, "");
 }
 
 /** Lo que falta va al final, se ordene hacia donde se ordene. */

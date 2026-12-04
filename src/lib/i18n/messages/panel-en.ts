@@ -689,11 +689,11 @@ export const panelEn = {
   "panel.tips.import.intro":
     "These videos in the library are not a tip yet. The ones you pick are created as drafts.",
   "panel.tips.import.pending": "Videos to import: {count}",
-  "panel.tips.import.matching": "{matching} of {total} videos match",
+  "panel.tips.import.matching": "Matching videos: {matching} of {total}",
   "panel.tips.import.noMatches": "No videos match the filters.",
   "panel.tips.import.uploaded": "Uploaded",
   "panel.tips.import.filters.label": "Filter the videos",
-  "panel.tips.import.filters.allOrientations": "All orientations",
+  "panel.tips.import.filters.allOrientations": "All",
   "panel.tips.import.order.label": "Sort by",
   "panel.tips.import.order.newest": "Newest first",
   "panel.tips.import.order.oldest": "Oldest first",

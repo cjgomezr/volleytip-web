@@ -376,7 +376,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole("button", { name: "Filtrar" }).click();
       await expect(page).toHaveURL(/buscar=recepcion/);
       await expect(
-        page.getByText(`1 de ${total} videos coinciden`),
+        page.getByText(`Videos que coinciden: 1 de ${total}`),
       ).toBeVisible();
       await expect(
         page.getByRole("checkbox", { name: second.title }),

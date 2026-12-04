@@ -959,3 +959,13 @@ describe("importar de bunny: todos con filtro", () => {
     expect(sentVideos(api)).toHaveLength(1);
   });
 });
+
+describe("importar de bunny: buscar con eñe", () => {
+  it("la eñe no es una ene con tilde", async () => {
+    stubTipsApi();
+    stubBunny([video(1, { title: "Año nuevo" }), video(2, { title: "Ano" })]);
+
+    expect(await listTitles("?buscar=ano")).toEqual(["Ano"]);
+    expect(await listTitles("?buscar=A%C3%91O")).toEqual(["Año nuevo"]);
+  });
+});

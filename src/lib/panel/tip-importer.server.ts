@@ -163,10 +163,10 @@ export async function importTips({
   }
   const client = context.get(panelSessionContext).client;
   // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip y
-  // cumple los filtros. Por eso un segundo envío seguido no crea nada ni nombra repetidos: nombrarlos
-  // sería listar la librería entera cada vez. Solo se nombran los que otro
-  // envío creó entre esta lectura y la escritura, que los resuelve
-  // `import_tips`.
+  // cumple los filtros. Por eso un segundo envío seguido no crea nada ni
+  // nombra repetidos: nombrarlos sería listar la librería entera cada vez.
+  // Solo se nombran los que otro envío creó entre esta lectura y la
+  // escritura, que los resuelve `import_tips`.
   const imported = isAll ? await readImportedIds(client) : new Set<string>();
   const wanted = isAll
     ? selectVideos(

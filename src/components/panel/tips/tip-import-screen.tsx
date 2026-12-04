@@ -336,6 +336,11 @@ function PendingVideos(props: PickerProps): ReactElement {
   const { query, total, matching } = props.list;
   const translate = useTranslate();
   const importPath = getPanelPath("adminTipImport", useLanguage());
+  // Quitar los filtros deja el orden: no deja ningún video por fuera.
+  const clearPath = `${importPath}${buildTipImportSearch({
+    ...parseTipImportQuery(new URLSearchParams()),
+    order: query.order,
+  })}`;
   if (total === 0) {
     return (
       <EmptyCard>
@@ -349,7 +354,7 @@ function PendingVideos(props: PickerProps): ReactElement {
       <TipImportFilters
         query={query}
         importPath={importPath}
-        canClear={isFiltered && matching > 0}
+        clearPath={isFiltered && matching > 0 ? clearPath : null}
       />
       <p className="mt-4 mb-0 text-[14px] text-ink-subtle">
         {isFiltered
@@ -361,7 +366,7 @@ function PendingVideos(props: PickerProps): ReactElement {
           <p className={NOTICE_STYLES}>
             {translate("panel.tips.import.noMatches")}
           </p>
-          <Link to={importPath} className={TEXT_LINK_STYLES}>
+          <Link to={clearPath} className={TEXT_LINK_STYLES}>
             {translate("panel.tips.filters.clear")}
           </Link>
         </EmptyCard>

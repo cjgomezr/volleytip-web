@@ -249,7 +249,7 @@ describe("importar de bunny: buscador y filtros", () => {
       tag.includes('method="post"'),
     );
 
-    expect(html).toContain("2 de 105 videos coinciden");
+    expect(html).toContain("Videos que coinciden: 2 de 105");
     expect(html).toContain("Quitar los filtros");
     expect(html).toContain("Importar todos (2)");
     expect(post).toContain(
@@ -283,5 +283,22 @@ describe("importar de bunny: buscador y filtros", () => {
     expect(html).toContain('name="buscar" value="saque"');
     expect(html).toContain('name="orden" value="title"');
     expect(html).toContain('name="pagina" value="2"');
+  });
+});
+
+describe("importar de bunny: quitar los filtros", () => {
+  it("conserva el orden elegido, que no es un filtro", () => {
+    const sample = buildSampleTips("importar-filtrado", "es");
+    if (sample.screen !== "import" || sample.view.status !== "ready") {
+      throw new Error("Se esperaba la lista");
+    }
+    const { view } = sample;
+    const html = renderInRouter(
+      <TipImportScreen
+        view={{ ...view, query: { ...view.query, order: "title" } }}
+      />,
+    );
+
+    expect(html).toContain('href="/admin/tips/importar?orden=title"');
   });
 });

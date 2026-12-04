@@ -28,8 +28,8 @@ interface TipImportFiltersProps {
   readonly query: TipImportQuery;
   /** La dirección de la pantalla sin filtros. */
   readonly importPath: string;
-  /** Si ofrece quitar los filtros aquí. */
-  readonly canClear: boolean;
+  /** A dónde lleva "Quitar los filtros". Nulo: no se ofrece aquí. */
+  readonly clearPath: string | null;
 }
 
 /** El buscador, los filtros y el orden. Es un formulario GET: quedan en la
@@ -38,7 +38,7 @@ interface TipImportFiltersProps {
 export function TipImportFilters({
   query,
   importPath,
-  canClear,
+  clearPath,
 }: TipImportFiltersProps): ReactElement {
   const offline = useOfflineGuard();
   const translate = useTranslate();
@@ -127,8 +127,8 @@ export function TipImportFilters({
           </Button>
         </div>
       </div>
-      {canClear ? (
-        <Link to={importPath} className={`mt-2 ${TEXT_LINK_STYLES}`}>
+      {clearPath !== null ? (
+        <Link to={clearPath} className={`mt-2 ${TEXT_LINK_STYLES}`}>
           {translate("panel.tips.filters.clear")}
         </Link>
       ) : null}
