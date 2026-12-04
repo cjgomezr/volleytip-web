@@ -285,8 +285,7 @@ state. "New tip" is up to 640px wide.
 
 **Bunny import** (ticket #155; sample at `/dev/tips-panel?estado=importar`,
 `importar-vacio`, `importar-error`, `importar-hecho`, `importar-sin-elegir`,
-`importar-filtrado` and `importar-sin-resultados`). Up to 900px. Over the
-list, a white filter card like the tip list's (search, orientation, status,
+`importar-filtrado` and `importar-sin-resultados`). Over the list, a white filter card like the tip list's (search, orientation, status,
 order) and a count line. Each video also shows its upload date, when Bunny
 gives one (ticket #193). With filters and no match, a white card says so and
 offers to clear them. The tip list offers "Import from Bunny"

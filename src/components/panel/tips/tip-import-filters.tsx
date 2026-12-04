@@ -84,7 +84,7 @@ export function TipImportFilters({
       ) : null}
       <div
         ref={fields}
-        className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.6fr_1.2fr_1fr_1fr_auto] xl:items-end"
+        className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.6fr_0.9fr_1.25fr_1.1fr_auto] xl:items-end"
       >
         <TextField
           zone="light"

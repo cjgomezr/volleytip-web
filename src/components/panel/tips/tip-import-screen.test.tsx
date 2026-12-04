@@ -287,18 +287,21 @@ describe("importar de bunny: buscador y filtros", () => {
 });
 
 describe("importar de bunny: quitar los filtros", () => {
-  it("conserva el orden elegido, que no es un filtro", () => {
-    const sample = buildSampleTips("importar-filtrado", "es");
-    if (sample.screen !== "import" || sample.view.status !== "ready") {
-      throw new Error("Se esperaba la lista");
-    }
-    const { view } = sample;
-    const html = renderInRouter(
-      <TipImportScreen
-        view={{ ...view, query: { ...view.query, order: "title" } }}
-      />,
-    );
+  it.each(["importar-filtrado", "importar-sin-resultados"] as const)(
+    "en %s conserva el orden elegido, que no es un filtro",
+    (state) => {
+      const sample = buildSampleTips(state, "es");
+      if (sample.screen !== "import" || sample.view.status !== "ready") {
+        throw new Error("Se esperaba la lista");
+      }
+      const { view } = sample;
+      const html = renderInRouter(
+        <TipImportScreen
+          view={{ ...view, query: { ...view.query, order: "title" } }}
+        />,
+      );
 
-    expect(html).toContain('href="/admin/tips/importar?orden=title"');
-  });
+      expect(html).toContain('href="/admin/tips/importar?orden=title"');
+    },
+  );
 });
