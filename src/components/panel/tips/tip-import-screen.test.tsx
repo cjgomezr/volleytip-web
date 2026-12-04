@@ -233,6 +233,8 @@ describe("importar de bunny: buscador y filtros", () => {
     expect(html).toContain('name="orientacion"');
     expect(html).toContain('name="estado"');
     expect(html).toContain('name="orden"');
+    // Sin campo de página: cambiar un filtro vuelve a la primera.
+    expect(html).not.toContain('name="pagina"');
     expect(html).not.toContain("Quitar los filtros");
   });
 
