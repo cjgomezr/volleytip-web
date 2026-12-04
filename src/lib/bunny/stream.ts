@@ -15,6 +15,9 @@ export interface BunnyVideo {
   readonly durationSeconds: number;
   readonly orientation: VideoOrientation;
   readonly status: VideoStatus;
+  /** Como `2026-03-05T14:08:09.123Z`. `null` si Bunny no la dice o no se
+   * entiende. */
+  readonly uploadedAt: string | null;
   /** `null` mientras Bunny no tenga una. */
   readonly thumbnailUrl: string | null;
 }

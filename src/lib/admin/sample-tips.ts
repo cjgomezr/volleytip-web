@@ -176,6 +176,8 @@ export function buildSampleTips(
     case "importar-error":
     case "importar-hecho":
     case "importar-sin-elegir":
+    case "importar-filtrado":
+    case "importar-sin-resultados":
       return buildSampleImport(state, language);
   }
 }

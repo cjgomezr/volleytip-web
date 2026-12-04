@@ -21,6 +21,7 @@ const BUNNY_VIDEO = {
   status: 4,
   thumbnailFileName: "thumbnail.jpg",
   views: 12,
+  dateUploaded: "2026-03-05T14:08:09.123",
 };
 
 const TRANSLATED_VIDEO = {
@@ -29,6 +30,7 @@ const TRANSLATED_VIDEO = {
   durationSeconds: 47,
   orientation: "vertical",
   status: "ready",
+  uploadedAt: "2026-03-05T14:08:09.123Z",
   thumbnailUrl: `https://${CDN_HOST}/${VIDEO_ID}/thumbnail.jpg`,
 };
 

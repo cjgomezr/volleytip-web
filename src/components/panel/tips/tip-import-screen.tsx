@@ -5,11 +5,16 @@ import {
   useSyncExternalStore,
   type ChangeEvent,
   type ReactElement,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 
 import {
+  buildTipImportSearch,
+  hasTipImportFilters,
+  listTipImportParams,
+  parseTipImportQuery,
   summarizePageSelection,
   TIP_IMPORT_ALL,
   TIP_IMPORT_ERROR_KEYS,
@@ -20,7 +25,6 @@ import {
   type TipImportOutcome,
   type TipImportView,
 } from "~/lib/admin/tip-import";
-import { TIP_PARAMS } from "~/lib/admin/tips";
 import { getPanelPath } from "~/lib/i18n/panel-pages";
 import { useTranslate } from "~/lib/i18n/translations-context";
 import { useLanguage } from "~/lib/i18n/use-language";
@@ -32,6 +36,7 @@ import { CARD_STYLES, TEXT_LINK_STYLES } from "../messages/message-styles";
 import { PanelPagination } from "../pagination";
 import { PanelHeading } from "../panel-heading";
 import { UnsentNotice } from "../unsent-notice";
+import { TipImportFilters } from "./tip-import-filters";
 import { TipImportItem } from "./tip-import-item";
 import { TipImportResult } from "./tip-import-result";
 
@@ -62,7 +67,9 @@ function BunnyUnavailable(): ReactElement {
   // igual: el botón dice que se está intentando. Solo cuando se navega a esta
   // misma pantalla: irse a otra no es reintentar.
   const isRetrying = useNavigation().location?.pathname === pathname;
-  const page = new URLSearchParams(search).get(TIP_PARAMS.page);
+  const kept = listTipImportParams(
+    parseTipImportQuery(new URLSearchParams(search)),
+  );
   return (
     <Form
       method="get"
@@ -74,9 +81,9 @@ function BunnyUnavailable(): ReactElement {
         {translate("panel.tips.import.unavailable")}
       </p>
       {offline.isBlocked ? <UnsentNotice /> : null}
-      {page === null ? null : (
-        <input type="hidden" name={TIP_PARAMS.page} value={page} />
-      )}
+      {kept.map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <Button
         type="submit"
         zone="light"
@@ -214,7 +221,7 @@ function PickPageBox({
 }
 
 function Picker({
-  list: { videos, page, readyCount },
+  list: { videos, query, readyCount },
   fetcher,
   initialOutcome,
 }: PickerProps): ReactElement {
@@ -236,8 +243,9 @@ function Picker({
     <fetcher.Form
       ref={form}
       method="post"
-      // Sin JavaScript, la respuesta vuelve a pintar la misma página.
-      action={page > 1 ? `${path}?${TIP_PARAMS.page}=${String(page)}` : path}
+      // Sin JavaScript, la respuesta vuelve a pintar la misma página. De la
+      // dirección sale también qué es "todos" cuando hay filtros.
+      action={`${path}${buildTipImportSearch(query)}`}
       onChange={refresh}
       onSubmit={(event) => {
         if (fetcher.isSending) event.preventDefault();
@@ -286,31 +294,33 @@ function Picker({
   );
 }
 
-function PendingVideos(props: PickerProps): ReactElement {
-  const { list } = props;
+function EmptyCard({
+  children,
+}: {
+  readonly children: ReactNode;
+}): ReactElement {
+  return (
+    <div className={`mt-4 flex flex-col items-start gap-3 ${CARD_STYLES}`}>
+      {children}
+    </div>
+  );
+}
+
+function Matches(props: PickerProps): ReactElement {
+  const { query, matching, page, pageCount, previousHref, nextHref } =
+    props.list;
   const translate = useTranslate();
-  const { total, page, pageCount, previousHref, nextHref } = list;
-  if (total === 0) {
-    return (
-      <div className={`mt-4 ${CARD_STYLES}`}>
-        <p className={NOTICE_STYLES}>{translate("panel.tips.import.empty")}</p>
-      </div>
-    );
-  }
   return (
     <>
-      <p className="mt-4 mb-0 text-[14px] text-ink-subtle">
-        {translate("panel.tips.import.pending", { count: total })}
-      </p>
-      {/* Cambiar de página empieza sin nada elegido. */}
-      <Picker key={page} {...props} />
+      {/* Cambiar de página o de filtro empieza sin nada elegido. */}
+      <Picker key={buildTipImportSearch(query)} {...props} />
       {pageCount > 1 ? (
         <PanelPagination
           label={translate("panel.tips.import.pages.label")}
           status={translate("panel.tips.import.pages.current", {
             page,
             pageCount,
-            total,
+            total: matching,
           })}
           previousLabel={translate("panel.tips.pages.previous")}
           nextLabel={translate("panel.tips.pages.next")}
@@ -318,6 +328,46 @@ function PendingVideos(props: PickerProps): ReactElement {
           nextHref={nextHref}
         />
       ) : null}
+    </>
+  );
+}
+
+function PendingVideos(props: PickerProps): ReactElement {
+  const { query, total, matching } = props.list;
+  const translate = useTranslate();
+  const importPath = getPanelPath("adminTipImport", useLanguage());
+  if (total === 0) {
+    return (
+      <EmptyCard>
+        <p className={NOTICE_STYLES}>{translate("panel.tips.import.empty")}</p>
+      </EmptyCard>
+    );
+  }
+  const isFiltered = hasTipImportFilters(query);
+  return (
+    <>
+      <TipImportFilters
+        query={query}
+        importPath={importPath}
+        canClear={isFiltered && matching > 0}
+      />
+      <p className="mt-4 mb-0 text-[14px] text-ink-subtle">
+        {isFiltered
+          ? translate("panel.tips.import.matching", { matching, total })
+          : translate("panel.tips.import.pending", { count: total })}
+      </p>
+      {matching === 0 ? (
+        <EmptyCard>
+          <p className={NOTICE_STYLES}>
+            {translate("panel.tips.import.noMatches")}
+          </p>
+          <Link to={importPath} className={TEXT_LINK_STYLES}>
+            {translate("panel.tips.filters.clear")}
+          </Link>
+        </EmptyCard>
+      ) : (
+        <Matches {...props} />
+      )}
     </>
   );
 }

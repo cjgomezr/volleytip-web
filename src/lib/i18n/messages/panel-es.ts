@@ -687,6 +687,15 @@ export const panelEs = {
   "panel.tips.import.intro":
     "Estos videos de la librería todavía no son un tip. Los que elijas se crean como borradores.",
   "panel.tips.import.pending": "Videos por importar: {count}",
+  "panel.tips.import.matching": "{matching} de {total} videos coinciden",
+  "panel.tips.import.noMatches": "Ningún video coincide con los filtros.",
+  "panel.tips.import.uploaded": "Subido",
+  "panel.tips.import.filters.label": "Filtrar los videos",
+  "panel.tips.import.filters.allOrientations": "Todas las orientaciones",
+  "panel.tips.import.order.label": "Ordenar por",
+  "panel.tips.import.order.newest": "Más recientes",
+  "panel.tips.import.order.oldest": "Más antiguos",
+  "panel.tips.import.order.title": "Título",
   "panel.tips.import.list": "Videos por importar",
   "panel.tips.import.empty": "No hay videos pendientes por importar.",
   "panel.tips.import.unavailable":

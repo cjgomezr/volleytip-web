@@ -54,6 +54,8 @@ const STATES = [
   "importar-error",
   "importar-hecho",
   "importar-sin-elegir",
+  "importar-filtrado",
+  "importar-sin-resultados",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {

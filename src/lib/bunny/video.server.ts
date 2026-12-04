@@ -4,6 +4,8 @@
  * Campos y estados según la documentación de Bunny, consultada el 28 de
  * noviembre de 2026:
  * https://bunny.net/docs/reference/video_getvideo
+ * `dateUploaded` se consultó el 4 de diciembre de 2026: es `date-time` y la
+ * documentación no dice la zona. Sin zona se lee como UTC.
  * Miniatura: https://bunny.net/docs/stream/storage-structure.md
  */
 
@@ -14,6 +16,29 @@ const FINISHED_STATUS = 4;
 const FAILED_STATUSES: readonly number[] = [5, 6];
 const HALF_TURN_DEGREES = 180;
 const QUARTER_TURN_DEGREES = 90;
+
+// Fecha y hora, fracciones de segundo y zona; las dos últimas pueden faltar.
+const DATE_TIME =
+  /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
+// El punto y tres cifras: Bunny puede mandar más de las que `Date` entiende.
+const MILLISECONDS_LENGTH = 4;
+
+/** `dateUploaded` como instante ISO, o `null` si no es una fecha que
+ * exista. */
+function readUploadDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const [, local, fraction = "", zone = "Z"] = DATE_TIME.exec(value) ?? [];
+  if (local === undefined) return null;
+  const asUtc = new Date(`${local}Z`);
+  // Un 30 de febrero se correría al mes siguiente.
+  if (Number.isNaN(asUtc.getTime()) || !asUtc.toISOString().startsWith(local)) {
+    return null;
+  }
+  const date = new Date(
+    `${local}${fraction.slice(0, MILLISECONDS_LENGTH)}${zone}`,
+  );
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
 
 export interface VideoSize {
   readonly width?: unknown;
@@ -98,6 +123,7 @@ export function readVideo(body: unknown, cdnHost: string): BunnyVideo | null {
     durationSeconds: length,
     orientation: readOrientation(body),
     status: readStatus(status),
+    uploadedAt: readUploadDate(body.dateUploaded),
     thumbnailUrl: buildThumbnailUrl(cdnHost, id, body.thumbnailFileName),
   };
 }

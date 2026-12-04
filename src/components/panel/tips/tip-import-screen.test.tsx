@@ -31,6 +31,7 @@ function buildScreen(state: SampleTipsState, language: Language): ReactElement {
 function renderInRouter(
   element: ReactElement,
   language: Language = "es",
+  search = "",
 ): string {
   const Stub = createRoutesStub([
     {
@@ -47,7 +48,7 @@ function renderInRouter(
   ]);
   const path =
     language === "es" ? "/admin/tips/importar" : "/en/admin/tips/import";
-  return renderToStaticMarkup(<Stub initialEntries={[path]} />);
+  return renderToStaticMarkup(<Stub initialEntries={[`${path}${search}`]} />);
 }
 
 function render(state: SampleTipsState, language: Language = "es"): string {
@@ -160,7 +161,7 @@ describe("importar de bunny: la pantalla", () => {
 
     expect(html).toContain('href="/admin/tips/importar?pagina=2"');
     expect(html).toContain("Página 1 de 3");
-    expect(findTags(html, "form")[0]).toContain('method="post"');
+    expect(findTags(html, "form")[1]).toContain('method="post"');
   });
 
   it("sin videos pendientes lo dice y no ofrece importar", () => {
@@ -216,5 +217,71 @@ describe("importar de bunny: la pantalla", () => {
       html.indexOf("<li data-import-video"),
     );
     expect(html.split("Elige al menos un video.")).toHaveLength(2);
+  });
+});
+
+describe("importar de bunny: buscador y filtros", () => {
+  it("es un formulario GET con buscador, orientación, estado y orden", () => {
+    const html = render("importar");
+    const form = findTags(html, "form").find((tag) =>
+      tag.includes('role="search"'),
+    );
+
+    expect(form).toContain('method="get"');
+    expect(form).toContain('action="/admin/tips/importar"');
+    expect(html).toContain('name="buscar"');
+    expect(html).toContain('name="orientacion"');
+    expect(html).toContain('name="estado"');
+    expect(html).toContain('name="orden"');
+    expect(html).not.toContain("Quitar los filtros");
+  });
+
+  it("cada tarjeta muestra su fecha de subida, salvo la que no tiene", () => {
+    const cards = readCards(render("importar"));
+
+    expect(cards[0]).toMatch(/<time dateTime="[^"]+"/i);
+    expect(cards[3]).not.toContain("<time");
+  });
+
+  it("con filtro cuenta coincidencias y pendientes, y envía con el filtro", () => {
+    const html = render("importar-filtrado");
+    const post = findTags(html, "form").find((tag) =>
+      tag.includes('method="post"'),
+    );
+
+    expect(html).toContain("2 de 105 videos coinciden");
+    expect(html).toContain("Quitar los filtros");
+    expect(html).toContain("Importar todos (2)");
+    expect(post).toContain(
+      'action="/admin/tips/importar?buscar=con&amp;estado=ready"',
+    );
+  });
+
+  it("sin resultados lo dice y ofrece quitar los filtros", () => {
+    const html = render("importar-sin-resultados");
+
+    expect(html).toContain("Ningún video coincide con los filtros.");
+    expect(html).not.toContain("No hay videos pendientes por importar.");
+    expect(html).toMatch(
+      /<a[^>]*href="\/admin\/tips\/importar"[^>]*>Quitar los filtros<\/a>/,
+    );
+    expect(html).not.toContain("Importar todos");
+    expect(render("importar-sin-resultados", "en")).toContain(
+      "No videos match the filters.",
+    );
+  });
+
+  it("con Bunny caído, reintentar conserva los filtros", () => {
+    const sample = buildSampleTips("importar-error", "es");
+    if (sample.screen !== "import") throw new Error("Se esperaba importar");
+    const html = renderInRouter(
+      <TipImportScreen view={sample.view} />,
+      "es",
+      "?buscar=saque&orden=title&pagina=2",
+    );
+
+    expect(html).toContain('name="buscar" value="saque"');
+    expect(html).toContain('name="orden" value="title"');
+    expect(html).toContain('name="pagina" value="2"');
   });
 });
