@@ -285,11 +285,12 @@ state. "New tip" is up to 640px wide.
 
 **Bunny import** (ticket #155; sample at `/dev/tips-panel?estado=importar`,
 `importar-vacio`, `importar-error`, `importar-hecho`, `importar-sin-elegir`,
-`importar-filtrado` and `importar-sin-resultados`). Over the list, a white filter card like the tip list's (search, orientation, status,
-order) and a count line. Each video also shows its upload date, when Bunny
-gives one (ticket #193). With filters and no match, a white card says so and
-offers to clear them. The tip list offers "Import from Bunny"
-as a secondary button next to "New tip" (and next to "Create the first tip").
+`importar-filtrado` and `importar-sin-resultados`). Over the list, a white
+filter card like the tip list's (search, orientation, status, order) and a
+count line. Each video also shows its upload date, when Bunny gives one
+(ticket #193). With filters and no match, a white card says so and offers to
+clear them. The tip list offers "Import from Bunny" as a secondary button
+next to "New tip" (and next to "Create the first tip").
 Each video is a white card that is one big checkbox label: native 20px
 checkbox, 72x96px thumbnail, title, duration and orientation. A card has a 2px
 border: transparent, `line-light` on hover, `brand-indigo` while pressed,
