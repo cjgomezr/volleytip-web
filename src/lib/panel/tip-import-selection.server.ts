@@ -15,7 +15,7 @@ const titleCollator = new Intl.Collator("es", {
 
 // Las marcas que deja la descomposición, menos la virgulilla de la eñe: en
 // español es otra letra, no una ene con tilde.
-const ACCENTS = /(?!(?<=n)0303)p{M}/gu;
+const ACCENTS = /(?!(?<=n)\u0303)\p{M}/gu;
 
 /** Sin mayúsculas ni tildes, para comparar lo escrito con el título. */
 function foldText(text: string): string {
