@@ -18,6 +18,7 @@ export const FAKE_BUNNY_VIDEOS: readonly SampleVideo[] = [
     durationSeconds: 47,
     orientation: "vertical",
     status: "ready",
+    uploadedAt: "2026-11-28T15:00:00.000Z",
   },
   {
     id: "2b7a1d63-9e4f-4c8b-8d22-3a6f9b5e7c02",
@@ -25,6 +26,7 @@ export const FAKE_BUNNY_VIDEOS: readonly SampleVideo[] = [
     durationSeconds: 62,
     orientation: "vertical",
     status: "ready",
+    uploadedAt: "2026-11-20T15:00:00.000Z",
   },
   {
     id: "3c8b2e74-af50-4d9c-9e33-4b7a0c6f8d03",
@@ -32,6 +34,7 @@ export const FAKE_BUNNY_VIDEOS: readonly SampleVideo[] = [
     durationSeconds: 128,
     orientation: "horizontal",
     status: "ready",
+    uploadedAt: "2026-11-12T15:00:00.000Z",
   },
   {
     id: "4d9c3f85-b061-4ead-af44-5c8b1d709e04",
@@ -39,6 +42,7 @@ export const FAKE_BUNNY_VIDEOS: readonly SampleVideo[] = [
     durationSeconds: 0,
     orientation: "vertical",
     status: "processing",
+    uploadedAt: "2026-11-30T15:00:00.000Z",
   },
   {
     id: "5ead4096-c172-4fbe-b055-6d9c2e81af05",
@@ -46,6 +50,7 @@ export const FAKE_BUNNY_VIDEOS: readonly SampleVideo[] = [
     durationSeconds: 0,
     orientation: "horizontal",
     status: "failed",
+    uploadedAt: "2026-11-05T15:00:00.000Z",
   },
 ];
 
@@ -73,6 +78,7 @@ function createEmptyVideo(title: string): BunnyVideo {
     durationSeconds: 0,
     orientation: "horizontal",
     status: "processing",
+    uploadedAt: new Date().toISOString(),
     thumbnailUrl: null,
   };
 }

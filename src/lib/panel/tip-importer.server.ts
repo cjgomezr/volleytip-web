@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { normalizeText } from "../admin/site-texts";
 import {
+  parseTipImportQuery,
   PROVISIONAL_TITLE_KEY,
   TIP_IMPORT_ALL,
   TIP_IMPORT_FIELD,
@@ -20,6 +21,7 @@ import { readBunnyLibrary } from "./bunny-library.server";
 import { reject, type SaveOutcome } from "./editor-input.server";
 import { panelSessionContext } from "./panel-middleware.server";
 import { readImportedIds } from "./tip-import-reader.server";
+import { selectVideos } from "./tip-import-selection.server";
 import { describeVideo } from "./tip-video.server";
 
 // Importar videos de Bunny como borradores. La base escribe toda la tanda en
@@ -142,9 +144,9 @@ async function createDrafts(
   };
 }
 
-/** Crea un borrador por cada video listo de la librería, o solo por los
- * elegidos. Lo que manda el navegador solo dice cuáles (o "todos"): los datos
- * se leen de Bunny. */
+/** Crea un borrador por cada video listo que cumple los filtros de la
+ * dirección, o solo por los elegidos. Lo que manda el navegador solo dice
+ * cuáles (o "todos" y con qué filtros): los datos se leen de Bunny. */
 export async function importTips({
   request,
   context,
@@ -160,14 +162,17 @@ export async function importTips({
     return reject<TipImportOutcome>({ status: "bunnyDown" });
   }
   const client = context.get(panelSessionContext).client;
-  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip. Por
-  // eso un segundo envío seguido no crea nada ni nombra repetidos: nombrarlos
-  // sería listar la librería entera cada vez. Solo se nombran los que otro
-  // envío creó entre esta lectura y la escritura, que los resuelve
-  // `import_tips`.
+  // "Todos" es lo que la pantalla muestra: lo que todavía no es un tip y
+  // cumple los filtros. Por eso un segundo envío seguido no crea nada ni
+  // nombra repetidos: nombrarlos sería listar la librería entera cada vez.
+  // Solo se nombran los que otro envío creó entre esta lectura y la
+  // escritura, que los resuelve `import_tips`.
   const imported = isAll ? await readImportedIds(client) : new Set<string>();
   const wanted = isAll
-    ? library.filter(({ id }) => !imported.has(id))
+    ? selectVideos(
+        library.filter(({ id }) => !imported.has(id)),
+        parseTipImportQuery(new URL(request.url).searchParams),
+      )
     : library.filter(({ id }) => chosen.has(id));
   const ready = wanted.filter(({ status }) => status === "ready");
   // Lo elegido que ya no está en la librería también cuenta como no

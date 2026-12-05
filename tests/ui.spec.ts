@@ -2098,6 +2098,8 @@ const PANEL_TIP_STATES = [
   "importar-error",
   "importar-hecho",
   "importar-sin-elegir",
+  "importar-filtrado",
+  "importar-sin-resultados",
 ] as const;
 
 // La casilla "Elegir los de esta página" del importador (#192) no lleva
@@ -2117,6 +2119,7 @@ const PANEL_TIP_READY_SELECTORS: Partial<
   programado: '[role="tablist"]',
   importar: PICK_PAGE_BOX,
   "importar-sin-elegir": PICK_PAGE_BOX,
+  "importar-filtrado": PICK_PAGE_BOX,
   // El foco va al resultado de la importación.
   "importar-hecho": '[role="status"]:focus',
 };

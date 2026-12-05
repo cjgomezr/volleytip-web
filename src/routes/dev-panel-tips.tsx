@@ -24,7 +24,8 @@ import type { Route } from "./+types/dev-panel-tips";
 // lista, vacia, sin-resultados, borradores, borradores-guardado,
 // borradores-rechazo, borradores-publicado, nuevo, errores, borrador, editor-errores,
 // publicado, programado, importar, importar-vacio, importar-error,
-// importar-hecho o importar-sin-elegir. Solo pinta: sus formularios apuntan
+// importar-hecho, importar-sin-elegir, importar-filtrado o
+// importar-sin-resultados. Solo pinta: sus formularios apuntan
 // al panel de verdad. En producción responde 404.
 const NOT_FOUND_STATUS = 404;
 const STATE_PARAM = "estado";

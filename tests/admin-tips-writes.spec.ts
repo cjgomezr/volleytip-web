@@ -360,6 +360,42 @@ for (const javaScriptEnabled of [true, false]) {
       );
     });
 
+    test("filtra, importa solo lo que coincide y conserva el filtro", async ({
+      page,
+      signInToPanel,
+    }) => {
+      const [first, second] = FAKE_BUNNY_VIDEOS;
+      if (first === undefined || second === undefined) {
+        throw new Error("Faltan videos de muestra");
+      }
+      const total = String(FAKE_BUNNY_VIDEOS.length);
+      await signInToPanel({ role: "admin" });
+      await page.goto("/admin/tips/importar");
+      if (javaScriptEnabled) await page.waitForLoadState("networkidle");
+      await page.getByLabel("Buscar por título").fill("recepcion");
+      await page.getByRole("button", { name: "Filtrar" }).click();
+      await expect(page).toHaveURL(/buscar=recepcion/);
+      await expect(
+        page.getByText(`Videos que coinciden: 1 de ${total}`),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("checkbox", { name: second.title }),
+      ).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Importar todos (1)" }).click();
+
+      await expect(page.getByText("Se creó 1 tip en borrador.")).toBeVisible();
+      await expect(
+        page.getByText("Ningún video coincide con los filtros."),
+      ).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("buscar")).toBe("recepcion");
+      const imported = await database<{ bunny_video_id: string }[]>`
+        select bunny_video_id from public.tips
+        where bunny_video_id in ${database(FAKE_BUNNY_VIDEOS.map(({ id }) => id))}
+      `;
+      expect(imported.map(({ bunny_video_id: id }) => id)).toEqual([first.id]);
+    });
+
     test("un video que otro admin importó mientras tanto no se duplica", async ({
       page,
       signInToPanel,

@@ -33,6 +33,7 @@ function video(index: number, changes: Partial<BunnyVideo> = {}): BunnyVideo {
     durationSeconds: 47,
     orientation: "vertical",
     status: "ready",
+    uploadedAt: null,
     thumbnailUrl: `https://videos-de-prueba.b-cdn.net/${videoId(index)}/thumbnail.jpg`,
     ...changes,
   };
@@ -167,6 +168,7 @@ describe("importar de bunny: lista", () => {
         orientation: "horizontal",
         status: "ready",
         thumbnailUrl: video(1).thumbnailUrl,
+        uploaded: null,
       },
     ]);
   });
@@ -743,5 +745,227 @@ describe("importar de bunny: librería grande", () => {
     expect(
       api.tipCalls.filter(({ name }) => name === "import_tips"),
     ).toHaveLength(1);
+  });
+});
+
+const IMPORT_PATH = "/admin/tips/importar";
+
+async function listTitles(search: string): Promise<(string | null)[]> {
+  const view = await listReady(`${IMPORT_PATH}${search}`);
+  return view.videos.map(({ title }) => title);
+}
+
+function sendAllFiltered(search: string): ReturnType<typeof action> {
+  return action(
+    buildRequestArgs(`${IMPORT_PATH}${search}`, {
+      fields: [["intent", "all"]],
+    }),
+  );
+}
+
+function stubSearchLibrary(): void {
+  stubTipsApi();
+  stubBunny([
+    video(1, { title: "Recepción baja" }),
+    video(2, { title: "Saque flotado" }),
+    video(3, { title: "RECEPCION alta" }),
+    video(4, { title: "" }),
+  ]);
+}
+
+describe("importar de bunny: buscar", () => {
+  it.each(["recepcion", "RECEPCIÓN", "  Recepción  "])(
+    "buscar %j no distingue mayúsculas ni tildes",
+    async (search) => {
+      stubSearchLibrary();
+
+      expect(await listTitles(`?buscar=${encodeURIComponent(search)}`)).toEqual(
+        ["Recepción baja", "RECEPCION alta"],
+      );
+    },
+  );
+
+  it("una búsqueda vacía muestra todo", async () => {
+    stubSearchLibrary();
+
+    expect(await listTitles("?buscar=%20")).toHaveLength(4);
+  });
+
+  it("una búsqueda de más de 100 caracteres se recorta", async () => {
+    stubTipsApi();
+    stubBunny([video(1, { title: "a".repeat(100) })]);
+
+    const view = await listReady(`${IMPORT_PATH}?buscar=${"a".repeat(5000)}`);
+
+    expect(view.videos).toHaveLength(1);
+    expect(view.query.search).toBe("a".repeat(100));
+  });
+
+  it("el contador distingue los que coinciden de los pendientes", async () => {
+    stubSearchLibrary();
+
+    const view = await listReady(`${IMPORT_PATH}?buscar=saque`);
+
+    expect(view).toMatchObject({ matching: 1, total: 4 });
+  });
+});
+
+function stubFilterLibrary(): void {
+  stubTipsApi();
+  stubBunny([
+    video(1, { title: "Saque uno" }),
+    video(2, { title: "Saque dos", orientation: "horizontal" }),
+    video(3, { title: "Bloqueo", orientation: "horizontal" }),
+    video(4, { title: "Saque tres", status: "processing" }),
+    video(5, { title: "Saque cuatro", status: "failed", durationSeconds: 0 }),
+  ]);
+}
+
+describe("importar de bunny: filtrar", () => {
+  it.each([
+    ["?orientacion=vertical", ["Saque uno", "Saque tres"]],
+    ["?orientacion=horizontal", ["Saque dos", "Bloqueo"]],
+    ["?estado=ready", ["Saque uno", "Saque dos", "Bloqueo"]],
+    ["?estado=processing", ["Saque tres"]],
+    ["?estado=failed", ["Saque cuatro"]],
+    ["?buscar=saque&estado=ready&orientacion=horizontal", ["Saque dos"]],
+  ])("con %s deja solo los que coinciden", async (search, expected) => {
+    stubFilterLibrary();
+
+    expect(await listTitles(search)).toEqual(expected);
+  });
+
+  it("el número de listos es el de los que coinciden", async () => {
+    stubFilterLibrary();
+
+    const view = await listReady(`${IMPORT_PATH}?buscar=saque`);
+
+    expect(view).toMatchObject({ matching: 4, readyCount: 2 });
+  });
+});
+
+function stubDatedLibrary(): void {
+  stubTipsApi();
+  stubBunny([
+    video(1, { title: "Beta", uploadedAt: "2026-01-02T10:00:00.000Z" }),
+    video(2, { title: "Sin fecha" }),
+    video(3, { title: "álamo", uploadedAt: "2026-03-05T10:00:00.000Z" }),
+    video(4, { title: "", uploadedAt: "2026-02-01T10:00:00.000Z" }),
+  ]);
+}
+
+describe("importar de bunny: ordenar", () => {
+  it.each([
+    ["", ["álamo", null, "Beta", "Sin fecha"]],
+    ["?orden=oldest", ["Beta", null, "álamo", "Sin fecha"]],
+    ["?orden=title", ["álamo", "Beta", "Sin fecha", null]],
+  ])("con %j el orden es el esperado", async (search, expected) => {
+    stubDatedLibrary();
+
+    expect(await listTitles(search)).toEqual(expected);
+  });
+
+  it("la tarjeta lleva la fecha en el idioma, en la hora de Colombia", async () => {
+    stubTipsApi();
+    stubBunny([video(1, { uploadedAt: "2026-03-05T02:00:00.000Z" })]);
+
+    const spanish = await listReady();
+    const english = await listReady("/en/admin/tips/import");
+
+    expect(spanish.videos[0]?.uploaded).toEqual({
+      dateTime: "2026-03-05T02:00:00.000Z",
+      date: "4 de marzo de 2026",
+    });
+    expect(english.videos[0]?.uploaded?.date).toBe("March 4, 2026");
+  });
+});
+
+describe("importar de bunny: dirección", () => {
+  it("los enlaces de paginación conservan búsqueda, filtros y orden", async () => {
+    stubTipsApi();
+    stubBunny(Array.from({ length: 53 }, (_, index) => video(index + 1)));
+    const filters =
+      "buscar=video&orientacion=vertical&estado=ready&orden=title";
+
+    const first = await listReady(`${IMPORT_PATH}?${filters}`);
+    const second = await listReady(`${IMPORT_PATH}?${filters}&pagina=2`);
+
+    expect(first.nextHref).toBe(`${IMPORT_PATH}?${filters}&pagina=2`);
+    expect(second.previousHref).toBe(`${IMPORT_PATH}?${filters}`);
+  });
+
+  it("los valores que no existen se ignoran", async () => {
+    stubFilterLibrary();
+
+    const view = await listReady(
+      `${IMPORT_PATH}?orientacion=diagonal&estado=draft&orden=azar&pagina=x`,
+    );
+
+    expect(view.query).toEqual({
+      search: "",
+      orientation: null,
+      status: null,
+      order: "newest",
+      page: 1,
+    });
+    expect(view.videos).toHaveLength(5);
+  });
+});
+
+describe("importar de bunny: sin resultados", () => {
+  it("distingue nada coincide de nada pendiente", async () => {
+    stubFilterLibrary();
+    const noMatch = await listReady(`${IMPORT_PATH}?buscar=zzz`);
+    stubTipsApi();
+    stubBunny([]);
+    const nothingPending = await listReady(`${IMPORT_PATH}?buscar=zzz`);
+
+    expect(noMatch).toMatchObject({ matching: 0, total: 5, videos: [] });
+    expect(nothingPending).toMatchObject({ matching: 0, total: 0 });
+  });
+});
+
+describe("importar de bunny: todos con filtro", () => {
+  it("importa solo los listos que coinciden", async () => {
+    const api = stubTipsApi({ importedVideoIds: [videoId(2)] });
+    stubBunny([
+      video(1, { title: "Saque uno" }),
+      video(2, { title: "Saque dos" }),
+      video(3, { title: "Bloqueo" }),
+      video(4, { title: "Saque tres", status: "processing" }),
+    ]);
+
+    const result = await sendAllFiltered("?buscar=saque&pagina=3");
+
+    expect(readResult(result).body).toMatchObject({
+      createdCount: 1,
+      unavailableCount: 1,
+    });
+    expect(sentVideos(api).map(({ bunny_video_id: id }) => id)).toEqual([
+      videoId(1),
+    ]);
+  });
+
+  it("un filtro no limita lo elegido a mano", async () => {
+    const api = stubTipsApi();
+    stubBunny([video(1, { title: "Saque" }), video(2, { title: "Bloqueo" })]);
+
+    await action(
+      buildRequestArgs(`${IMPORT_PATH}?buscar=saque`, {
+        fields: [["video", videoId(2)]],
+      }),
+    );
+
+    expect(sentVideos(api)).toHaveLength(1);
+  });
+});
+
+describe("importar de bunny: buscar con eñe", () => {
+  it("la eñe no es una ene con tilde", async () => {
+    stubTipsApi();
+    stubBunny([video(1, { title: "Año nuevo" }), video(2, { title: "Ano" })]);
+
+    expect(await listTitles("?buscar=ano")).toEqual(["Ano"]);
+    expect(await listTitles("?buscar=A%C3%91O")).toEqual(["Año nuevo"]);
   });
 });

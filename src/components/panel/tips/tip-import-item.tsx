@@ -95,6 +95,24 @@ function Facts({
   );
 }
 
+// La fecha larga no cabe en una línea de una tarjeta angosta: aquí sí parte.
+function Uploaded({
+  uploaded,
+}: Pick<TipImportVideoView, "uploaded">): ReactElement | null {
+  const translate = useTranslate();
+  if (uploaded === null) return null;
+  return (
+    <span className="flex max-w-full flex-wrap gap-x-1 text-[14px] leading-[1.5]">
+      <span className="text-ink-subtle">
+        {translate("panel.tips.import.uploaded")}:
+      </span>
+      <time dateTime={uploaded.dateTime} className="font-bold">
+        {uploaded.date}
+      </time>
+    </span>
+  );
+}
+
 function Blocked({
   status,
 }: {
@@ -146,6 +164,7 @@ export function TipImportItem({
             {title ?? translate("panel.tips.import.untitled")}
           </span>
           <Facts {...video} />
+          <Uploaded {...video} />
           {status === "ready" ? null : <Blocked status={status} />}
         </span>
       </label>

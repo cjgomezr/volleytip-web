@@ -54,6 +54,8 @@ const STATES = [
   "importar-error",
   "importar-hecho",
   "importar-sin-elegir",
+  "importar-filtrado",
+  "importar-sin-resultados",
 ] as const;
 
 async function expectAccessibleWithoutOverflow(page: Page): Promise<void> {
@@ -436,6 +438,41 @@ test.describe("importar de Bunny: elegir y cuadrícula", () => {
       page.getByRole("button", { name: "Importar todos (98)" }),
     ).toBeVisible();
   });
+});
+
+test.describe("importar de Bunny: los selectores de los filtros", () => {
+  for (const width of [768, 1280, 1440]) {
+    for (const path of ["/dev/tips-panel", "/en/dev/tips-panel"]) {
+      test(`${path} a ${width} px ninguno recorta su opción más larga`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${path}?estado=importar`);
+        await waitForSettledPage(page);
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+
+        const clipped = await page
+          .getByRole("search")
+          .locator("select")
+          .evaluateAll((selects: HTMLSelectElement[]) =>
+            selects
+              .filter((select) => {
+                const shown = select.getBoundingClientRect().width;
+                // Con `auto` mide lo que pide su opción más larga.
+                select.style.width = "auto";
+                const needed = select.getBoundingClientRect().width;
+                select.style.width = "";
+                return shown < needed;
+              })
+              .map((select) => select.name),
+          );
+
+        expect(clipped).toEqual([]);
+      });
+    }
+  }
 });
 
 test.describe("importar de Bunny: reintentar", () => {
