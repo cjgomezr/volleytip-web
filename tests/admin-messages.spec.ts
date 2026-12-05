@@ -170,9 +170,17 @@ for (const language of LANGUAGES) {
           page,
         }) => {
           await page.goto(`${language.sample}?estado=${state}`);
+          // El selector de plantillas se ve al hidratar.
+          await waitForSettledPage(page);
 
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await expectNoOverflowingText(page);
+          // Con la ventana del alto de la página: la barra inferior, fija,
+          // taparía a medias lo que quede a su altura y axe lo mediría así.
+          const height = await page.evaluate(
+            () => document.documentElement.scrollHeight,
+          );
+          await page.setViewportSize({ width: viewport.width, height });
           await expectAccessibleWithoutOverflow(page);
           // El enlace de una fila la cubre entera: se mide la fila.
           const controls = page
