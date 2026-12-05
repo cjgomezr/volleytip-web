@@ -7,6 +7,7 @@ import {
 } from "~/lib/admin/message-replies";
 import { useTranslate } from "~/lib/i18n/translations-context";
 
+import { FieldErrorIcon } from "../../field-error-icon";
 import { BADGE_STYLES } from "./message-badges";
 import { CARD_STYLES, CARD_TITLE_STYLES } from "./message-styles";
 
@@ -47,13 +48,19 @@ function Reply(reply: ReplyView): ReactElement {
         {reply.body}
       </p>
       {error === null && !willRetry ? null : (
-        <p className="mt-3 mb-0 text-[14px] leading-[1.5] font-bold text-brand-red-deep [overflow-wrap:anywhere]">
-          {error}
-          {willRetry ? (
-            <span className="block">
-              {translate("panel.messages.reply.willRetry")}
-            </span>
-          ) : null}
+        <p
+          data-reply-error
+          className="mt-3 mb-0 flex items-start gap-2 text-[14px] leading-[1.5] font-bold text-brand-red-deep"
+        >
+          <FieldErrorIcon />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {error}
+            {willRetry ? (
+              <span className="block">
+                {translate("panel.messages.reply.willRetry")}
+              </span>
+            ) : null}
+          </span>
         </p>
       )}
     </li>

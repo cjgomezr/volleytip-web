@@ -313,6 +313,17 @@ describe("respuesta: formulario en pantalla", () => {
     expect(html).toContain("Sin respuesta");
   });
 
+  it("acompaña el error de una no enviada con un signo, no solo con color", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        replies={[{ ...REPLY, delivery: "unsent", error: "Sin respuesta" }]}
+      />,
+    );
+
+    expect(html).toMatch(/<p data-reply-error[^>]*><svg aria-hidden="true"/);
+  });
+
   it("con errores los pone en su campo y conserva lo escrito", () => {
     const html = render(
       <MessageScreen
