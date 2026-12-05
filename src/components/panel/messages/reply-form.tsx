@@ -215,9 +215,11 @@ export function ReplyForm({
     >
       <input type="hidden" name={REPLY_KEY_FIELD} value={draft.submissionKey} />
       <div key={draft.fieldsKey} className="flex flex-col gap-4">
-        {isHydrated ? (
+        {/* Ocupa su sitio desde el servidor, para no empujar la página al
+            hidratar. Oculto, no se ve ni recibe el foco. */}
+        <div className={isHydrated ? undefined : "invisible"}>
           <TemplatePicker templates={templates} formRef={formRef} />
-        ) : null}
+        </div>
         <ReplyFields proposedSubject={subject} rejected={rejected} />
       </div>
       {fetcher.isUnsent ? <UnsentNotice /> : null}

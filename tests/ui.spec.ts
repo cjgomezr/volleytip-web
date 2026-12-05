@@ -1872,6 +1872,8 @@ const PANEL_SHELL_VARIANTS = [
 ] as const;
 
 interface PanelVariant {
+  /** La página cambia al hidratar: la captura espera. */
+  readonly needsHydration?: boolean;
   readonly name: string;
   readonly path: string;
   readonly role: "admin" | "staff" | undefined;
@@ -1972,6 +1974,7 @@ const MESSAGES_VARIANTS: readonly PanelVariant[] = MESSAGES_STATES.flatMap(
       path: `${path}?estado=${state}`,
       role: undefined,
       sizes: viewports,
+      needsHydration: true,
     })),
 );
 
@@ -2178,6 +2181,11 @@ for (const variant of PANEL_VARIANTS) {
           await signInToPanel({ role: variant.role, fullName: "Andrés Gómez" });
         }
         await page.goto(`${APP_URL}${variant.path}`);
+        if (variant.needsHydration) {
+          await waitForSettledPage(page);
+          // Un formulario con errores toma el foco y desplaza la página.
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
         if (variant.readySelector !== undefined) {
           await page.locator(variant.readySelector).first().waitFor();
           // El foco desplaza la página hasta el elemento, y cuánto depende de
