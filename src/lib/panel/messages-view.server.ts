@@ -11,7 +11,11 @@ import {
   type MessageStatus,
   type MessageView,
 } from "../admin/messages";
-import { REPLY_SUBJECT_KEY, type ReplyView } from "../admin/message-replies";
+import {
+  REPLY_SUBJECT_KEY,
+  type ReplyTemplateChoice,
+  type ReplyView,
+} from "../admin/message-replies";
 import { applyReplyTemplate } from "../admin/reply-templates";
 import type { Json } from "../database.types";
 import { formatDate } from "../i18n/format";
@@ -29,7 +33,7 @@ import type {
   InboxRow,
   StoredMessage,
 } from "./messages-inbox.server";
-import type { ReplyChoice, StoredReply } from "./message-replies-reader.server";
+import type { StoredReply } from "./message-replies-reader.server";
 
 // De las filas de la base a lo que pintan las pantallas. Fechas y nombres de
 // país salen del servidor ya en el idioma del panel.
@@ -152,8 +156,8 @@ interface MessageViewOptions {
   /** El valor del aviso que trae la dirección. */
   readonly notice: string | null;
   readonly replies: readonly StoredReply[];
-  /** Las activas en el idioma del mensaje. */
-  readonly templates: readonly ReplyChoice[];
+  /** Las activas en el idioma del mensaje, sin el nombre puesto. */
+  readonly templates: readonly ReplyTemplateChoice[];
   /** Identifica el siguiente envío del formulario. */
   readonly submissionKey: string;
 }

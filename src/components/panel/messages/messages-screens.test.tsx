@@ -333,6 +333,25 @@ describe("respuesta: formulario en pantalla", () => {
 });
 
 describe("respuesta: archivado en pantalla", () => {
+  it("conserva lo enviado a un mensaje recién archivado", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        status="archived"
+        initialOutcome={{
+          status: "invalid",
+          values: { subject: "Mi asunto", body: "Mi texto largo" },
+          fieldErrors: {},
+          formError: "archived",
+        }}
+      />,
+    );
+
+    expect(html).toContain("Mi asunto");
+    expect(html).toContain("Mi texto largo");
+    expect(html).toContain("El mensaje está archivado.");
+  });
+
   it("muestra la conversación, sin formulario y con reabrir", () => {
     const html = render(
       <MessageScreen {...MESSAGE} status="archived" replies={[REPLY]} />,

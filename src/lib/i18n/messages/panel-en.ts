@@ -193,7 +193,7 @@ export const panelEn = {
   "panel.messages.reply.error.malformed":
     "The submission could not be read. Reload the page.",
   "panel.messages.reply.error.stale":
-    "An earlier version of this reply had already been sent. Reload the page to see it, or send again to send this text as another reply.",
+    "An earlier version of this reply had already been saved. Reload the page to see it, or send again to send this text as another reply.",
   "panel.messages.reply.error.archived":
     "The message is archived. Reopen it to reply.",
   "panel.messages.reply.outcome.sent": "The reply was sent.",

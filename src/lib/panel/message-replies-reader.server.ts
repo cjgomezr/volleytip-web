@@ -28,9 +28,6 @@ export interface StoredReply {
   } | null;
 }
 
-/** Una plantilla sin el nombre de la persona todavía puesto. */
-export type ReplyChoice = ReplyTemplateChoice;
-
 /** Las respuestas del equipo, de la más antigua a la más nueva. */
 export async function readReplies(
   client: TypedSupabaseClient,
@@ -56,7 +53,7 @@ export async function readReplies(
 export async function readActiveTemplates(
   client: TypedSupabaseClient,
   locale: string,
-): Promise<readonly ReplyChoice[]> {
+): Promise<readonly ReplyTemplateChoice[]> {
   const { data, error } = await client
     .from("reply_templates")
     .select("id, name, subject, body")

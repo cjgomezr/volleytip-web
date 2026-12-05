@@ -1,7 +1,12 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { Link, useNavigationType } from "react-router";
 
-import type { ReplyOutcome } from "~/lib/admin/message-replies";
+import {
+  REPLY_BODY_FIELD,
+  REPLY_FORM_ERROR_KEYS,
+  REPLY_SUBJECT_FIELD,
+  type ReplyOutcome,
+} from "~/lib/admin/message-replies";
 import {
   REASON_LABEL_KEYS,
   type MessageNotice,
@@ -144,6 +149,27 @@ function WhatsappCard({ whatsapp }: MessageView): ReactElement | null {
   );
 }
 
+// Sin JavaScript, quien envía a un mensaje recién archivado vuelve aquí: su
+// texto no puede perderse.
+function UnsentDraft({
+  values,
+  formError,
+}: Extract<ReplyOutcome, { status: "invalid" }>): ReactElement {
+  const translate = useTranslate();
+  return (
+    <div role="alert" className="w-full min-w-0">
+      {formError === null ? null : (
+        <p className="m-0 text-[15px] leading-[1.5] font-bold text-brand-red-deep">
+          {translate(REPLY_FORM_ERROR_KEYS[formError])}
+        </p>
+      )}
+      <p className="mt-2 mb-0 text-[15px] leading-[1.6] whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {[values[REPLY_SUBJECT_FIELD], values[REPLY_BODY_FIELD]].join("\n\n")}
+      </p>
+    </div>
+  );
+}
+
 // Un mensaje archivado no se responde: primero se reabre.
 function ReplyCard({
   id,
@@ -159,6 +185,9 @@ function ReplyCard({
           <p className="m-0 text-[15px] leading-[1.5]">
             {translate("panel.messages.reply.archived")}
           </p>
+          {initialOutcome?.status === "invalid" ? (
+            <UnsentDraft {...initialOutcome} />
+          ) : null}
           <StatusButton messageId={id} {...REOPEN} />
         </div>
       ) : (

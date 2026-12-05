@@ -114,6 +114,9 @@ begin
       (p_message_id, auth.uid(), p_subject, p_body, p_submission_key)
     returning * into v_reply;
     v_is_new := true;
+  elsif v_reply.message_id <> p_message_id then
+    raise exception 'message_replies_foreign_key_check: llave de otro mensaje'
+      using errcode = '23514';
   end if;
 
   return jsonb_build_object(
@@ -192,9 +195,10 @@ declare
   v_reply_id uuid;
   v_status public.reply_status;
 begin
+  -- Como uuid, para buscar por la clave primaria.
   select id into v_reply_id
   from public.message_replies
-  where id::text = substr(new.idempotency_key, length('message-reply:') + 1);
+  where id = substr(new.idempotency_key, length('message-reply:') + 1)::uuid;
   if v_reply_id is null then
     return null;
   end if;

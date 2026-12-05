@@ -82,7 +82,7 @@ describeIntegration("message_replies: RLS", () => {
         set status = ${status},
           provider_id = ${sent ? randomUUID() : null},
           sent_at = ${sent ? new Date() : null},
-          last_error = ${status === "queued" ? "sin respuesta" : null}
+          last_error = ${["queued", "failed"].includes(status) ? "sin respuesta" : null}
         where id = ${emailId}`,
     );
   }
@@ -270,6 +270,81 @@ describeIntegration("message_replies: RLS", () => {
       message: "new",
       answered_by: null,
     });
+  });
+
+  function reopen(replyId: string): Promise<unknown> {
+    return database`
+      update public.messages set status = 'new'
+      where id = (
+        select message_id from public.message_replies where id = ${replyId})`;
+  }
+
+  it("la llave de otro mensaje se rechaza", async () => {
+    const key = randomUUID();
+    await create(admin, await seedMessage(), key);
+
+    await expect(create(admin, await seedMessage(), key)).rejects.toThrow(
+      /message_replies_foreign_key_check/,
+    );
+  });
+
+  it("un fallo que llega después de aceptado devuelve el mensaje a nuevo", async () => {
+    const reply = await create(admin, await seedMessage());
+    const emailId = await seedEmail(reply.id);
+    await updateEmail(emailId, "sent");
+
+    await updateEmail(emailId, "failed");
+
+    expect(await readState(reply.id)).toMatchObject({
+      reply: "unsent",
+      message: "new",
+    });
+  });
+
+  it.each(["delivered", "complained"])(
+    "el aviso %s no vuelve a responder un mensaje reabierto",
+    async (status) => {
+      const reply = await create(admin, await seedMessage());
+      const emailId = await seedEmail(reply.id);
+      await updateEmail(emailId, "sent");
+      await reopen(reply.id);
+
+      await updateEmail(emailId, status);
+      await settle(reply.id, "sent");
+
+      expect(await readState(reply.id)).toMatchObject({
+        reply: "sent",
+        message: "new",
+      });
+    },
+  );
+
+  it("un envío que agota sus intentos queda no enviado con su error", async () => {
+    const reply = await create(admin, await seedMessage());
+    const emailId = await seedEmail(reply.id);
+    await updateEmail(emailId, "queued");
+
+    await updateEmail(emailId, "failed");
+
+    expect(await readState(reply.id)).toMatchObject({
+      reply: "unsent",
+      error: "sin respuesta",
+      message: "new",
+    });
+  });
+
+  it("un rebote también saca de archivado el mensaje", async () => {
+    const reply = await create(admin, await seedMessage());
+    const emailId = await seedEmail(reply.id);
+    await updateEmail(emailId, "sent");
+    await database`
+      update public.messages set status = 'archived'
+      where id = (
+        select message_id from public.message_replies where id = ${reply.id})`;
+
+    await updateEmail(emailId, "bounced");
+
+    expect(await readState(reply.id)).toMatchObject({ message: "new" });
   });
 
   it("dos admins responden y quedan las dos con su autoría", async () => {

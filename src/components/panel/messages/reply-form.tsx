@@ -3,7 +3,6 @@ import {
   useId,
   useRef,
   useState,
-  type ChangeEvent,
   type ReactElement,
   type RefObject,
 } from "react";
@@ -73,8 +72,7 @@ function TemplatePicker({
 }): ReactElement {
   const translate = useTranslate();
 
-  function fill(event: ChangeEvent<HTMLDivElement>): void {
-    const select = event.target as unknown as HTMLSelectElement;
+  function fill(select: HTMLSelectElement): void {
     const template = templates.find(({ id }) => id === select.value);
     const fields = formRef.current?.elements;
     const subject = fields?.namedItem(REPLY_SUBJECT_FIELD) as FieldElement;
@@ -92,17 +90,16 @@ function TemplatePicker({
   }
 
   return (
-    <div onChange={fill}>
-      <SelectField
-        label={translate("panel.messages.reply.template")}
-        name={TEMPLATE_FIELD}
-        zone="light"
-        options={[
-          { value: "", label: translate("panel.messages.reply.noTemplate") },
-          ...templates.map(({ id, name }) => ({ value: id, label: name })),
-        ]}
-      />
-    </div>
+    <SelectField
+      onChange={fill}
+      label={translate("panel.messages.reply.template")}
+      name={TEMPLATE_FIELD}
+      zone="light"
+      options={[
+        { value: "", label: translate("panel.messages.reply.noTemplate") },
+        ...templates.map(({ id, name }) => ({ value: id, label: name })),
+      ]}
+    />
   );
 }
 

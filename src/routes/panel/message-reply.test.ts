@@ -498,3 +498,22 @@ describe("respuesta: dos admins a la vez", () => {
     expect(sendEmail).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("respuesta: llave de otro mensaje", () => {
+  it("la rechaza y no envía", async () => {
+    stub({
+      createFailure: {
+        code: "23514",
+        message: "message_replies_foreign_key_check: llave de otro mensaje",
+      },
+    });
+
+    const { outcome } = await submit();
+
+    expect(outcome).toMatchObject({
+      status: "invalid",
+      formError: "malformed",
+    });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+});

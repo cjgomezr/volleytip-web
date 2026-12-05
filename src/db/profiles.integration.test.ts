@@ -556,6 +556,11 @@ describeIntegration("enums base", () => {
       },
       { name: "price_mode", labels: ["manual"] },
       { name: "publish_status", labels: ["draft", "published", "retired"] },
+      { name: "reply_direction", labels: ["outbound", "inbound"] },
+      {
+        name: "reply_status",
+        labels: ["pending", "sent", "unsent", "bounced"],
+      },
       {
         name: "tip_fundamental",
         labels: ["serve", "reception", "setting", "attack", "block", "defense"],

@@ -195,7 +195,7 @@ export const panelEs = {
   "panel.messages.reply.error.malformed":
     "No se pudo leer el envío. Recarga la página.",
   "panel.messages.reply.error.stale":
-    "Ya se había enviado una versión anterior de esta respuesta. Recarga la página para verla, o envía otra vez para mandar este texto como otra respuesta.",
+    "Ya se había guardado una versión anterior de esta respuesta. Recarga la página para verla, o envía otra vez para mandar este texto como otra respuesta.",
   "panel.messages.reply.error.archived":
     "El mensaje está archivado. Reábrelo para responder.",
   "panel.messages.reply.outcome.sent": "La respuesta se envió.",

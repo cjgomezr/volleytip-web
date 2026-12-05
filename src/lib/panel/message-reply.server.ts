@@ -25,6 +25,7 @@ import { findFieldError } from "./reply-template-input.server";
 const BAD_REQUEST_STATUS = 400;
 const NOT_FOUND_STATUS = 404;
 const ARCHIVED_RULE = "message_replies_archived_check";
+const FOREIGN_KEY_RULE = "message_replies_foreign_key_check";
 
 type Rejection = Extract<ReplyOutcome, { status: "invalid" }>;
 
@@ -88,7 +89,7 @@ async function saveReply(
   client: TypedSupabaseClient,
   messageId: string,
   { key, subject, body }: Submission,
-): Promise<SavedReply | "archived"> {
+): Promise<SavedReply | "archived" | "malformed"> {
   const { data: saved, error } = await client.rpc("create_message_reply", {
     p_message_id: messageId,
     p_submission_key: key,
@@ -97,6 +98,7 @@ async function saveReply(
   });
   if (error !== null) {
     if (error.message.includes(ARCHIVED_RULE)) return "archived";
+    if (error.message.includes(FOREIGN_KEY_RULE)) return "malformed";
     throw new Error(
       `No se pudo guardar la respuesta a ${messageId}: ${error.message}`,
       { cause: error },
@@ -177,8 +179,8 @@ export async function replyToMessage({
   const submission = readSubmission(await request.formData());
   if (submission.status === "invalid") return refuse(submission);
   const reply = await saveReply(client, message.id, submission);
-  if (reply === "archived") {
-    return refuse(reject(submission.values, "archived"));
+  if (typeof reply === "string") {
+    return refuse(reject(submission.values, reply));
   }
   // La llave ya era de otro texto: enviarlo en silencio perdería el nuevo.
   if (reply.subject !== submission.subject || reply.body !== submission.body) {

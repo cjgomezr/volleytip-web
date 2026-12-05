@@ -241,9 +241,12 @@ a stacked row; on phones the status stays at the right and
 the date goes on its own line below. At every width the whole row is tappable. Reason badge: pill, `brand-night`
 background. Status badge: `brand-red` new, `brand-lime` answered, `brand-mist`
 archived, always with `brand-night` text on the light ones and the text naming
-the state. The detail has two columns from 1024px (2:1): the message and its
-data, then reply and status. "Reply by email" is the primary button; WhatsApp and
-the status changes are secondary.
+the state. The detail has two columns from 1024px (2:1): on the left the message, the
+team's replies oldest first and the reply form; on the right status, WhatsApp and
+the data. "Send reply" is the primary button; WhatsApp and the status changes are
+secondary. Delivery badge: `brand-lime` delivered, `brand-red` bounced or not
+sent, `brand-mist` otherwise. An archived message shows "Reopen" in place of the
+form.
 
 **Admin FAQs** (ticket #127; `src/components/panel/faqs/`; sample at
 `/dev/preguntas`). Content up to 900px. "New question" is the only primary

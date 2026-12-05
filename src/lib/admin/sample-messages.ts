@@ -144,7 +144,7 @@ function buildDetail(
       },
       replies: [],
       replyForm: {
-        subject: language === "es" ? "Re: Un pedido" : "Re: An order",
+        subject: "Re: Un pedido",
         templates: [
           {
             id: "estado",
@@ -177,6 +177,11 @@ function buildBrandsDetail(language: Language): SampleMessages {
     ],
     body: "Nos interesa una colaboración.\nhttps://ejemplo.test/una-direccion-muy-larga-sin-espacios-para-ver-el-corte-de-linea",
     whatsapp: null,
+    replyForm: {
+      subject: "Re: Marcas y colaboraciones",
+      templates: [],
+      submissionKey: "a1b2c3d4-0000-4000-8000-000000000002",
+    },
     answer: {
       by: "Andrés Gómez",
       dateTime: SAMPLE_DATE_TIME,
