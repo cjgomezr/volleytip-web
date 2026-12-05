@@ -10,6 +10,9 @@ const SETTINGS_WRITES = "**/admin-settings-writes.spec.ts";
 const TEXTS_WRITES = "**/admin-site-texts-writes.spec.ts";
 const MARKETS_WRITES = "**/admin-markets-writes.spec.ts";
 const FAQS_WRITES = "**/admin-faqs-writes.spec.ts";
+// Siembra tips publicados, que la home muestra: corre cuando las capturas de
+// la home ya terminaron.
+const TIPS_SEEDED = "**/tips-page.spec.ts";
 const TIPS_WRITES = "**/admin-tips-writes.spec.ts";
 
 export default defineConfig({
@@ -19,6 +22,7 @@ export default defineConfig({
     {
       name: "sitio",
       testIgnore: [
+        TIPS_SEEDED,
         SETTINGS_WRITES,
         TEXTS_WRITES,
         MARKETS_WRITES,
@@ -58,13 +62,20 @@ export default defineConfig({
       testMatch: FAQS_WRITES,
       dependencies: ["mercados-que-escriben"],
     },
+    // Publica tips en el listado y en la home: corre sola. Para correr solo
+    // esta: `--project=tips-sembrados --no-deps`.
+    {
+      name: "tips-sembrados",
+      testMatch: TIPS_SEEDED,
+      dependencies: ["preguntas-que-escriben"],
+    },
     // Publica tips en el listado que tips-page.spec.ts cuenta: corre sola, al
     // final. Para correr solo esta:
     // `--project=tips-que-escriben --no-deps`.
     {
       name: "tips-que-escriben",
       testMatch: TIPS_WRITES,
-      dependencies: ["preguntas-que-escriben"],
+      dependencies: ["tips-sembrados"],
     },
   ],
   // El de Playwright sin el nombre del proyecto: las líneas base ya

@@ -173,7 +173,24 @@ test.describe("sin tips publicados", () => {
       path: "/en/tips",
       text: "There are no published tips yet.",
     },
+    { name: "home es sin tips", path: "/", text: "Aprende voley en" },
+    { name: "home en sin tips", path: "/en/", text: "Learn volleyball in" },
+    { name: "404 es", path: "/no-existe", text: "Balón fuera" },
+    { name: "404 en", path: "/en/no-existe", text: "Out of bounds" },
   ]);
+
+  test("la home no pinta los bloques de tips y el héroe va a TikTok", async ({
+    page,
+  }) => {
+    await openTips(page, "/");
+    const main = page.getByRole("main");
+
+    await expect(
+      main.getByRole("link", { name: /Ver los tips/ }),
+    ).toHaveAttribute("href", "https://www.tiktok.com/@volleytip");
+    await expect(main.getByText("Último video")).toHaveCount(0);
+    await expect(main.getByText("Aprende por fundamento")).toHaveCount(0);
+  });
 });
 
 test.describe("con tips publicados", () => {
@@ -181,6 +198,8 @@ test.describe("con tips publicados", () => {
   test.afterAll(() => tips.removeAll());
 
   describeStates([
+    { name: "home es con tips", path: "/", text: "Aprende por fundamento" },
+    { name: "home en con tips", path: "/en/", text: "Learn by skill" },
     { name: "es con datos", path: "/tips", text: "Último video" },
     {
       name: "es filtrado",
@@ -204,6 +223,72 @@ test.describe("con tips publicados", () => {
       text: "Clear filters",
     },
   ]);
+
+  test.describe("home y 404", () => {
+    test.use({ viewport: DESKTOP });
+
+    test("el héroe y el último video llevan al listado y al tip", async ({
+      page,
+    }) => {
+      await openTips(page, "/");
+      const main = page.getByRole("main");
+
+      await expect(
+        main.getByRole("link", { name: "Ver los tips", exact: true }),
+      ).toHaveAttribute("href", "/tips");
+      await main.getByRole("link", { name: /Último video/ }).click();
+
+      await expect(page).toHaveURL(/\/tips\/prueba-tips-pagina-/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: RECEPTION_TITLES[0] }),
+      ).toBeVisible();
+    });
+
+    test("un fundamento lleva al listado filtrado, y uno en cero lo dice", async ({
+      page,
+    }) => {
+      await openTips(page, "/");
+      await page.getByRole("link", { name: /Recepción 2 videos/ }).click();
+      await expect(page).toHaveURL(/\/tips\?fundamento=recepcion$/);
+      await expect(gridCards(page)).toHaveCount(RECEPTION_TITLES.length);
+
+      await openTips(page, "/en/");
+      await page.getByRole("link", { name: /Block 0 videos/ }).click();
+
+      await expect(page).toHaveURL(/\/en\/tips\?skill=block$/);
+      await expect(
+        page.getByRole("link", { name: "Clear filters" }),
+      ).toBeVisible();
+    });
+
+    test("AC-028: el buscador de la 404 lleva al listado con esa búsqueda", async ({
+      page,
+    }) => {
+      await page.goto(`${APP_URL}/no-existe`);
+      const search = page.getByRole("searchbox", { name: "Buscar un tip" });
+
+      await search.fill("carrera");
+      await search.press("Enter");
+
+      await expect(page).toHaveURL(/\/tips\?buscar=carrera$/);
+      await expect(gridCards(page)).toHaveCount(1);
+    });
+
+    test("el buscador de la 404 vacío lleva al listado sin búsqueda", async ({
+      page,
+    }) => {
+      await page.goto(`${APP_URL}/en/no-existe`);
+
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Search", exact: true })
+        .click();
+
+      await expect(page).toHaveURL(/\/en\/tips\?search=$/);
+      await expect(gridCards(page)).toHaveCount(PAGE_SIZE);
+      await expect(page.getByText("Latest video")).toBeVisible();
+    });
+  });
 
   test.describe("en computador", () => {
     test.use({ viewport: DESKTOP });

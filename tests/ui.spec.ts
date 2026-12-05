@@ -2285,6 +2285,35 @@ for (const language of CONTACT_PAGE_LANGUAGES) {
 }
 
 // ---------------------------------------------------------------------------
+// Home con tips (#162). Se ve en /dev/home, que no toca la base; sin tips es
+// la home de arriba. axe y el comportamiento, con tips sembrados, los cubre
+// tests/tips-page.spec.ts.
+// ---------------------------------------------------------------------------
+
+for (const language of CONTACT_PAGE_LANGUAGES) {
+  for (const vp of viewports) {
+    test.describe(`home con tips ${language.name} @ ${vp.name}`, () => {
+      test.use({ viewport: { width: vp.width, height: vp.height } });
+
+      test("coincide con la línea base aprobada", async ({ page }) => {
+        await page.goto(`${APP_URL}${language.prefix}/dev/home`);
+        await waitForSettledPage(page);
+        await waitForImages(page);
+        const name = `home-con-tips-${language.name}-${vp.name}.png`;
+        await createMissingLocalBaseline(name, () =>
+          page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+        );
+        await expect(page).toHaveScreenshot(name, {
+          ...SCREENSHOT_OPTIONS,
+          fullPage: true,
+          maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+        });
+      });
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Página de un tip (#159). Los estados se ven en /dev/tip, que no toca la
 // base; axe, el reproductor y el recorrido, con tips sembrados, los cubren las
 // pruebas de tests/support/tip-page-suite.ts.
