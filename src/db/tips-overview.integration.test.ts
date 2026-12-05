@@ -22,7 +22,7 @@ afterAll(async () => {
 });
 
 describeIntegration("home: fundamentos (base)", () => {
-  // Otros archivos siembran tips a la vez: se mira lo que agregan los propios.
+  // La base puede traer otros tips: se compara lo que cambia.
   it("cuenta los publicados; los programados, retirados y borradores no", async () => {
     await tips.insert({ fundamental: "block" });
     await tips.insert({ fundamental: "block" });
@@ -39,6 +39,26 @@ describeIntegration("home: fundamentos (base)", () => {
 
     expect(before.block).toBeGreaterThanOrEqual(2);
     expect(after.block).toBe(before.block);
+  });
+
+  it("ni un programado ni un retirado salen como último video", async () => {
+    const published = await tips.insert({ publishedAt: daysFromNow(-0.01) });
+    const scheduled = await tips.insert({
+      isFeatured: true,
+      publishedAt: daysFromNow(2),
+    });
+    const retired = await tips.insert({
+      status: "retired",
+      publishedAt: daysFromNow(-0.001),
+    });
+
+    const { latest } = await readTipsOverview("es");
+
+    expect(latest?.slug).not.toBe(scheduled.slug);
+    expect(latest?.slug).not.toBe(retired.slug);
+    expect([published.slug, (await readLatestTip("es"))?.slug]).toContain(
+      latest?.slug,
+    );
   });
 
   it("da como último el mismo que el listado: el destacado antes que el reciente", async () => {

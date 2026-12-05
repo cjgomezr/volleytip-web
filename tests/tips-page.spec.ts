@@ -5,12 +5,12 @@
  * capturas están en `ui.spec.ts`, sobre `/dev/tips`. Al final declara las
  * pruebas de la página de un tip (`support/tip-page-suite.ts`).
  *
+ * También cubre la home con y sin tips y el buscador de la 404 (#162).
+ *
  * Siembra sus tips y los cuenta. Sus pruebas van una detrás de otra: primero
- * la página sin ninguno y después con datos. El editor del panel también
- * publica tips (`admin-tips-writes.spec.ts`), en un proyecto aparte que corre
- * al final. Las specs que corren a la vez que esta solo pueden dejar
- * borradores o tips programados, que el sitio no muestra: uno publicado
- * cambiaría lo que aquí se cuenta.
+ * el sitio sin ninguno y después con datos. Corre sola, en el proyecto
+ * `tips-sembrados`: la home muestra los publicados y sus capturas esperan que
+ * no haya ninguno.
  */
 import AxeBuilder from "@axe-core/playwright";
 
