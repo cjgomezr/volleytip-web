@@ -2,6 +2,12 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { Link, useNavigationType } from "react-router";
 
 import {
+  REPLY_BODY_FIELD,
+  REPLY_FORM_ERROR_KEYS,
+  REPLY_SUBJECT_FIELD,
+  type ReplyOutcome,
+} from "~/lib/admin/message-replies";
+import {
   REASON_LABEL_KEYS,
   type MessageNotice,
   type MessageView,
@@ -13,13 +19,15 @@ import { useLanguage } from "~/lib/i18n/use-language";
 
 import { getButtonLinkClassName } from "../../button";
 import { PanelHeading } from "../panel-heading";
-import { MessageActions } from "./message-actions";
+import { MessageActions, REOPEN, StatusButton } from "./message-actions";
 import { ReasonBadge, StatusBadge } from "./message-badges";
 import {
   CARD_STYLES,
   CARD_TITLE_STYLES,
   TEXT_LINK_STYLES,
 } from "./message-styles";
+import { ReplyConversation } from "./reply-conversation";
+import { ReplyForm } from "./reply-form";
 
 /** Desde este largo el nombre se pinta más pequeño para no partirse. */
 const LONG_NAME_LENGTH = 20;
@@ -75,7 +83,7 @@ function Detail({
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <div className={isWide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
+    <div className={isWide ? "min-w-0 sm:col-span-2 lg:col-span-1" : "min-w-0"}>
       <dt className="text-[13px] leading-[1.4] text-ink-subtle">{label}</dt>
       <dd className="m-0 text-[15px] leading-[1.5] font-bold [overflow-wrap:anywhere]">
         {children}
@@ -88,7 +96,7 @@ function DataCard(message: MessageView): ReactElement {
   const translate = useTranslate();
   return (
     <Card title={translate("panel.messages.detail.data")}>
-      <dl className="mt-4 mb-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <dl className="mt-4 mb-0 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-1">
         <Detail label={translate("panel.messages.detail.email")} isWide>
           {message.email}
         </Detail>
@@ -122,28 +130,74 @@ function DataCard(message: MessageView): ReactElement {
   );
 }
 
-function ReplyCard({ mailHref, whatsapp }: MessageView): ReactElement {
+function WhatsappCard({ whatsapp }: MessageView): ReactElement | null {
+  const translate = useTranslate();
+  if (whatsapp === null) return null;
+  return (
+    <Card title={translate("panel.messages.detail.whatsapp")}>
+      <div className="mt-4 flex flex-col">
+        <a
+          href={whatsapp.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={getButtonLinkClassName("secondary", "light")}
+        >
+          {translate("panel.messages.detail.writeWhatsapp")}
+        </a>
+      </div>
+    </Card>
+  );
+}
+
+// Sin JavaScript, quien envía a un mensaje recién archivado vuelve aquí: su
+// texto no puede perderse.
+function UnsentDraft({
+  values,
+  formError,
+}: Extract<ReplyOutcome, { status: "invalid" }>): ReactElement {
   const translate = useTranslate();
   return (
-    <Card title={translate("panel.messages.detail.reply")}>
-      <div className="mt-4 flex flex-col gap-3">
-        <a
-          href={mailHref}
-          className={getButtonLinkClassName("primary", "light")}
-        >
-          {translate("panel.messages.detail.mail")}
-        </a>
-        {whatsapp === null ? null : (
-          <a
-            href={whatsapp.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={getButtonLinkClassName("secondary", "light")}
-          >
-            {translate("panel.messages.detail.writeWhatsapp")}
-          </a>
-        )}
-      </div>
+    <div role="alert" className="w-full min-w-0">
+      {formError === null ? null : (
+        <p className="m-0 text-[15px] leading-[1.5] font-bold text-brand-red-deep">
+          {translate(REPLY_FORM_ERROR_KEYS[formError])}
+        </p>
+      )}
+      <p className="mt-2 mb-0 text-[15px] leading-[1.6] whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {[values[REPLY_SUBJECT_FIELD], values[REPLY_BODY_FIELD]].join("\n\n")}
+      </p>
+    </div>
+  );
+}
+
+// Un mensaje archivado no se responde: primero se reabre.
+function ReplyCard({
+  id,
+  status,
+  replyForm,
+  initialOutcome,
+}: MessageScreenProps): ReactElement {
+  const translate = useTranslate();
+  return (
+    <Card title={translate("panel.messages.reply.form")}>
+      {status === "archived" ? (
+        <div className="mt-3 flex flex-col items-start gap-3">
+          <p className="m-0 text-[15px] leading-[1.5]">
+            {translate("panel.messages.reply.archived")}
+          </p>
+          {initialOutcome?.status === "invalid" ? (
+            <UnsentDraft {...initialOutcome} />
+          ) : null}
+          <StatusButton messageId={id} {...REOPEN} />
+        </div>
+      ) : (
+        <ReplyForm
+          key={id}
+          messageId={id}
+          initialOutcome={initialOutcome}
+          {...replyForm}
+        />
+      )}
     </Card>
   );
 }
@@ -202,8 +256,13 @@ function Notice({
   );
 }
 
+export type MessageScreenProps = MessageView & {
+  /** La respuesta de un envío sin JavaScript. */
+  readonly initialOutcome?: ReplyOutcome;
+};
+
 /** El detalle de un mensaje. Va dentro de `PanelShell`. */
-export function MessageScreen(message: MessageView): ReactElement {
+export function MessageScreen(message: MessageScreenProps): ReactElement {
   const translate = useTranslate();
   const inboxPath = getPanelPath("adminMessages", useLanguage());
   const { name, notice } = message;
@@ -224,11 +283,13 @@ export function MessageScreen(message: MessageView): ReactElement {
       <div className="mt-5 grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <BodyCard {...message} />
-          <DataCard {...message} />
+          <ReplyConversation replies={message.replies} />
+          <ReplyCard {...message} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <ReplyCard {...message} />
           <StatusCard {...message} />
+          <WhatsappCard {...message} />
+          <DataCard {...message} />
         </div>
       </div>
     </div>

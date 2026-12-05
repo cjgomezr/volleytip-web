@@ -88,6 +88,14 @@ export const PANEL_ADMIN_PAGES = [
     },
   },
   {
+    id: "adminMessageReply",
+    file: "routes/panel/message-reply.tsx",
+    path: {
+      es: "admin/mensajes/:messageId/respuesta",
+      en: "admin/messages/:messageId/reply",
+    },
+  },
+  {
     id: "adminMessageArchive",
     file: "routes/panel/message-archive.tsx",
     path: {

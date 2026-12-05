@@ -1,4 +1,5 @@
 import type { Language } from "../i18n/languages";
+import type { ReplyOutcome, ReplyView } from "./message-replies";
 import type { InboxRowView, InboxView, MessageView } from "./messages";
 
 // Los datos de la página de muestra de la bandeja (/dev/mensajes). Son fijos:
@@ -10,13 +11,20 @@ export const SAMPLE_MESSAGES_STATES = [
   "sin-resultados",
   "detalle-pedido",
   "detalle-marcas",
+  "detalle-entregada",
+  "detalle-no-enviada",
+  "detalle-errores",
+  "detalle-archivado",
 ] as const;
 
 export type SampleMessagesState = (typeof SAMPLE_MESSAGES_STATES)[number];
 
 export type SampleMessages =
   | { readonly screen: "inbox"; readonly view: InboxView }
-  | { readonly screen: "message"; readonly view: MessageView };
+  | {
+      readonly screen: "message";
+      readonly view: MessageView & { readonly initialOutcome?: ReplyOutcome };
+    };
 
 const DATES: Readonly<
   Record<Language, { readonly short: string; readonly long: string }>
@@ -107,7 +115,7 @@ const EMPTY = {
 
 function buildDetail(
   language: Language,
-  overrides: Partial<MessageView>,
+  overrides: Partial<MessageView & { initialOutcome: ReplyOutcome }>,
 ): SampleMessages {
   return {
     screen: "message",
@@ -134,7 +142,19 @@ function buildDetail(
         number: "+57 300 000 0000",
         href: "https://wa.me/573000000000",
       },
-      mailHref: "mailto:laura.restrepo@ejemplo.test",
+      replies: [],
+      replyForm: {
+        subject: "Re: Un pedido",
+        templates: [
+          {
+            id: "estado",
+            name: "Estado de un pedido",
+            subject: "Sobre tu pedido en VolleyTip",
+            body: "Hola Laura Restrepo,\n\nEstamos revisando tu pedido.",
+          },
+        ],
+        submissionKey: "a1b2c3d4-0000-4000-8000-000000000001",
+      },
       answer: null,
       notice: null,
       ...overrides,
@@ -157,6 +177,11 @@ function buildBrandsDetail(language: Language): SampleMessages {
     ],
     body: "Nos interesa una colaboración.\nhttps://ejemplo.test/una-direccion-muy-larga-sin-espacios-para-ver-el-corte-de-linea",
     whatsapp: null,
+    replyForm: {
+      subject: "Re: Marcas y colaboraciones",
+      templates: [],
+      submissionKey: "a1b2c3d4-0000-4000-8000-000000000002",
+    },
     answer: {
       by: "Andrés Gómez",
       dateTime: SAMPLE_DATE_TIME,
@@ -165,6 +190,31 @@ function buildBrandsDetail(language: Language): SampleMessages {
     notice: "answered",
   });
 }
+
+function buildReply(
+  language: Language,
+  overrides: Partial<ReplyView> = {},
+): ReplyView {
+  return {
+    id: "r1",
+    author: "Andrés Gómez",
+    dateTime: SAMPLE_DATE_TIME,
+    date: DATES[language].long,
+    subject: "Re: Un pedido",
+    body: "Hola Laura,\n\nTu pedido salió ayer. La guía está aquí:\nhttps://ejemplo.test/una-direccion-muy-larga-sin-espacios-para-ver-el-corte",
+    delivery: "delivered",
+    error: null,
+    willRetry: false,
+    ...overrides,
+  };
+}
+
+const INVALID_REPLY: ReplyOutcome = {
+  status: "invalid",
+  values: { subject: "", body: "" },
+  fieldErrors: { subject: "required", body: "required" },
+  formError: null,
+};
 
 /** Un estado de la muestra. `detailHref` es a donde llevan sus enlaces. */
 export function buildSampleMessages(
@@ -191,5 +241,27 @@ export function buildSampleMessages(
       return buildDetail(language, {});
     case "detalle-marcas":
       return buildBrandsDetail(language);
+    case "detalle-entregada":
+      return buildDetail(language, {
+        status: "answered",
+        replies: [buildReply(language)],
+      });
+    case "detalle-no-enviada":
+      return buildDetail(language, {
+        replies: [
+          buildReply(language, {
+            delivery: "unsent",
+            error: "Resend no respondió a tiempo.",
+            willRetry: true,
+          }),
+        ],
+      });
+    case "detalle-errores":
+      return buildDetail(language, { initialOutcome: INVALID_REPLY });
+    case "detalle-archivado":
+      return buildDetail(language, {
+        status: "archived",
+        replies: [buildReply(language, { delivery: "bounced" })],
+      });
   }
 }

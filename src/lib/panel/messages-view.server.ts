@@ -1,7 +1,6 @@
 import {
   buildInboxSearch,
   FIELD_LABEL_KEYS,
-  MAIL_SUBJECT_KEY,
   MESSAGE_NOTICES,
   REASON_LABEL_KEYS,
   type InboxQuery,
@@ -12,6 +11,12 @@ import {
   type MessageStatus,
   type MessageView,
 } from "../admin/messages";
+import {
+  REPLY_SUBJECT_KEY,
+  type ReplyTemplateChoice,
+  type ReplyView,
+} from "../admin/message-replies";
+import { applyReplyTemplate } from "../admin/reply-templates";
 import type { Json } from "../database.types";
 import { formatDate } from "../i18n/format";
 import {
@@ -28,6 +33,7 @@ import type {
   InboxRow,
   StoredMessage,
 } from "./messages-inbox.server";
+import type { StoredReply } from "./message-replies-reader.server";
 
 // De las filas de la base a lo que pintan las pantallas. Fechas y nombres de
 // país salen del servidor ya en el idioma del panel.
@@ -109,19 +115,6 @@ function nameCountry(code: string, language: Language): string {
   return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
 }
 
-// El correo lo lee quien escribió: el asunto va en su idioma. La dirección se
-// codifica entera para que no pueda agregar destinatarios ni encabezados.
-function buildMailHref({ email, reason, locale }: StoredMessage): string {
-  const translate = getTranslate(
-    isSupportedLanguage(locale) ? locale : DEFAULT_LANGUAGE,
-  );
-  const subject = translate(MAIL_SUBJECT_KEY, {
-    reason: translate(REASON_LABEL_KEYS[asReason(reason)]),
-  });
-  const address = encodeURIComponent(email).replaceAll("%40", "@");
-  return `mailto:${address}?subject=${encodeURIComponent(subject)}`;
-}
-
 function buildWhatsapp(number: string | null): MessageView["whatsapp"] {
   const digits = (number ?? "").replace(/\D/g, "");
   if (number === null || digits === "") return null;
@@ -162,12 +155,65 @@ interface MessageViewOptions {
   readonly language: Language;
   /** El valor del aviso que trae la dirección. */
   readonly notice: string | null;
+  readonly replies: readonly StoredReply[];
+  /** Las activas en el idioma del mensaje, sin el nombre puesto. */
+  readonly templates: readonly ReplyTemplateChoice[];
+  /** Identifica el siguiente envío del formulario. */
+  readonly submissionKey: string;
+}
+
+// El correo lo lee quien escribió: va en su idioma.
+function proposeSubject({ reason, locale }: StoredMessage): string {
+  const translate = getTranslate(
+    isSupportedLanguage(locale) ? locale : DEFAULT_LANGUAGE,
+  );
+  return translate(REPLY_SUBJECT_KEY, {
+    reason: translate(REASON_LABEL_KEYS[asReason(reason)]),
+  });
+}
+
+function buildReplyForm(
+  message: StoredMessage,
+  { templates, submissionKey }: MessageViewOptions,
+): MessageView["replyForm"] {
+  return {
+    subject: proposeSubject(message),
+    templates: templates.map(({ id, name, ...text }) => ({
+      id,
+      name,
+      ...applyReplyTemplate(text, message),
+    })),
+    submissionKey,
+  };
+}
+
+// Entregado y marcado como spam son el mismo hecho: llegó.
+function readDelivery({ status, email }: StoredReply): ReplyView["delivery"] {
+  const hasArrived =
+    email?.status === "delivered" || email?.status === "complained";
+  return status === "sent" && hasArrived ? "delivered" : status;
+}
+
+function buildReply(reply: StoredReply, language: Language): ReplyView {
+  const { author, email, created_at: createdAt } = reply;
+  return {
+    id: reply.id,
+    author: author?.full_name?.trim() || author?.email || null,
+    dateTime: createdAt,
+    date: formatDate(new Date(createdAt), language, { withTime: true }),
+    subject: reply.subject,
+    body: reply.body,
+    delivery: readDelivery(reply),
+    error: reply.error,
+    willRetry: email?.status === "queued" && email.next_attempt_at !== null,
+  };
 }
 
 export function buildMessageView(
   message: StoredMessage,
-  { language, notice }: MessageViewOptions,
+  options: MessageViewOptions,
 ): MessageView {
+  const { language, notice, replies } = options;
   const { locale, country_code: countryCode, created_at } = message;
   return {
     id: message.id,
@@ -183,7 +229,8 @@ export function buildMessageView(
     body: message.body,
     privacyVersion: message.privacy_version,
     whatsapp: buildWhatsapp(message.whatsapp),
-    mailHref: buildMailHref(message),
+    replies: replies.map((reply) => buildReply(reply, language)),
+    replyForm: buildReplyForm(message, options),
     answer: buildAnswer(message, language),
     notice: readNotice(notice, message.status),
   };

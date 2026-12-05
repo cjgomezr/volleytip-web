@@ -322,6 +322,74 @@ export type Database = {
           },
         ];
       };
+      message_replies: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          created_at: string;
+          direction: Database["public"]["Enums"]["reply_direction"];
+          email_log_id: string | null;
+          error: string | null;
+          id: string;
+          message_id: string;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["reply_status"];
+          subject: string;
+          submission_key: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+          direction?: Database["public"]["Enums"]["reply_direction"];
+          email_log_id?: string | null;
+          error?: string | null;
+          id?: string;
+          message_id: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["reply_status"];
+          subject: string;
+          submission_key?: string | null;
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+          direction?: Database["public"]["Enums"]["reply_direction"];
+          email_log_id?: string | null;
+          error?: string | null;
+          id?: string;
+          message_id?: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["reply_status"];
+          subject?: string;
+          submission_key?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_replies_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_replies_email_log_id_fkey";
+            columns: ["email_log_id"];
+            isOneToOne: false;
+            referencedRelation: "email_log";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_replies_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       messages: {
         Row: {
           answered_at: string | null;
@@ -894,6 +962,15 @@ export type Database = {
         Returns: Json;
       };
       create_faq: { Args: { p_translations: Json }; Returns: Json };
+      create_message_reply: {
+        Args: {
+          p_body: string;
+          p_message_id: string;
+          p_subject: string;
+          p_submission_key: string;
+        };
+        Returns: Json;
+      };
       create_reply_template: {
         Args: {
           p_body: string;
@@ -1059,6 +1136,15 @@ export type Database = {
         Args: { p_id: string; p_is_active: boolean };
         Returns: boolean;
       };
+      settle_message_reply: {
+        Args: {
+          p_email_log_id?: string;
+          p_error?: string;
+          p_reply_id: string;
+          p_status: Database["public"]["Enums"]["reply_status"];
+        };
+        Returns: undefined;
+      };
       sync_email_retry_schedule: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -1082,6 +1168,8 @@ export type Database = {
       message_status: "new" | "answered" | "archived";
       price_mode: "manual";
       publish_status: "draft" | "published" | "retired";
+      reply_direction: "outbound" | "inbound";
+      reply_status: "pending" | "sent" | "unsent" | "bounced";
       tip_fundamental:
         "serve" | "reception" | "setting" | "attack" | "block" | "defense";
       tip_level: "basic" | "intermediate" | "advanced";
@@ -1227,6 +1315,8 @@ export const Constants = {
       message_status: ["new", "answered", "archived"],
       price_mode: ["manual"],
       publish_status: ["draft", "published", "retired"],
+      reply_direction: ["outbound", "inbound"],
+      reply_status: ["pending", "sent", "unsent", "bounced"],
       tip_fundamental: [
         "serve",
         "reception",

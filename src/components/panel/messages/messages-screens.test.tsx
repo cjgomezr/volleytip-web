@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it } from "vitest";
 
+import type { ReplyView } from "~/lib/admin/message-replies";
 import type { InboxView, MessageView } from "~/lib/admin/messages";
 import type { Language } from "~/lib/i18n/languages";
 import { getMessages } from "~/lib/i18n/messages.server";
@@ -58,7 +59,12 @@ const MESSAGE: MessageView = {
   body: HOSTILE_BODY,
   privacyVersion: "2026-11",
   whatsapp: { number: "+57 300", href: "https://wa.me/57300" },
-  mailHref: "mailto:laura@prueba.volleytip.test?subject=x",
+  replies: [],
+  replyForm: {
+    subject: "Re: Un pedido",
+    templates: [],
+    submissionKey: "a1b2c3d4-0000-4000-8000-000000000001",
+  },
   answer: null,
   notice: null,
 };
@@ -183,12 +189,10 @@ describe("bandeja: detalle", () => {
     expect(html).toContain("whitespace-pre-wrap");
   });
 
-  it("ofrece responder por correo y escribir por WhatsApp", () => {
+  it("ofrece WhatsApp y ya no el programa de correo", () => {
     const html = render(<MessageScreen {...MESSAGE} />);
 
-    expect(html).toMatch(
-      /<a[^>]*href="mailto:laura@prueba.volleytip.test\?subject=x"[^>]*>Responder por correo</,
-    );
+    expect(html).not.toContain("mailto:");
     expect(html).toContain('href="https://wa.me/57300"');
     expect(html).toContain("Escribir por WhatsApp");
   });
@@ -201,8 +205,8 @@ describe("bandeja: detalle", () => {
   });
 
   it.each([
-    ["new", ["responder", "archivar"]],
-    ["answered", ["archivar"]],
+    ["new", ["respuesta", "responder", "archivar"]],
+    ["answered", ["respuesta", "archivar"]],
     ["archived", ["reabrir"]],
   ] as const)(
     "en un mensaje %s solo ofrece %o, sin borrar ni editar",
@@ -215,7 +219,6 @@ describe("bandeja: detalle", () => {
       expect(actions).toEqual(
         verbs.map((verb) => `/admin/mensajes/${ID}/${verb}`),
       );
-      expect(html).not.toMatch(/<(input|textarea|select)/);
     },
   );
 
@@ -245,5 +248,128 @@ describe("bandeja: detalle", () => {
     const html = render(<MessageScreen {...MESSAGE} notice={notice} />);
 
     expect(html).toContain(text);
+  });
+});
+
+const REPLY: ReplyView = {
+  id: "r1",
+  author: "Camilo",
+  dateTime: "2026-11-27T15:00:00Z",
+  date: "27 de noviembre de 2026, 10:00",
+  subject: "Re: Un pedido",
+  body: "<b>Hola</b>\nYa salió.",
+  delivery: "delivered",
+  error: null,
+  willRetry: false,
+};
+
+describe("respuesta: formulario en pantalla", () => {
+  it("pinta el original, las respuestas en orden y al final el formulario", () => {
+    const second = { ...REPLY, id: "r2", author: "Andrés" };
+    const html = render(
+      <MessageScreen {...MESSAGE} replies={[REPLY, second]} />,
+    );
+
+    const positions = [
+      "data-message-body",
+      "Camilo",
+      "Andrés",
+      'name="subject"',
+      'name="body"',
+    ].map((text) => html.indexOf(text));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((x, y) => x - y));
+    expect(html).toContain('value="Re: Un pedido"');
+  });
+
+  it("pinta la respuesta como texto, con sus saltos de línea", () => {
+    const html = render(<MessageScreen {...MESSAGE} replies={[REPLY]} />);
+
+    expect(html).toContain("&lt;b&gt;Hola&lt;/b&gt;\nYa salió.");
+    expect(html).not.toContain("<b>Hola");
+  });
+
+  it.each([
+    ["sent", "Enviado"],
+    ["delivered", "Entregado"],
+    ["bounced", "Rebotado"],
+    ["unsent", "No enviada"],
+  ] as const)("dice el estado %s", (delivery, label) => {
+    const html = render(
+      <MessageScreen {...MESSAGE} replies={[{ ...REPLY, delivery }]} />,
+    );
+
+    expect(html).toContain(label);
+  });
+
+  it("de una no enviada dice el error", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        replies={[{ ...REPLY, delivery: "unsent", error: "Sin respuesta" }]}
+      />,
+    );
+
+    expect(html).toContain("Sin respuesta");
+  });
+
+  it("acompaña el error de una no enviada con un signo, no solo con color", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        replies={[{ ...REPLY, delivery: "unsent", error: "Sin respuesta" }]}
+      />,
+    );
+
+    expect(html).toMatch(/<p data-reply-error[^>]*><svg aria-hidden="true"/);
+  });
+
+  it("con errores los pone en su campo y conserva lo escrito", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        initialOutcome={{
+          status: "invalid",
+          values: { subject: "Mi asunto", body: "" },
+          fieldErrors: { body: "required" },
+          formError: null,
+        }}
+      />,
+    );
+
+    expect(html).toContain('value="Mi asunto"');
+    expect(html).toMatch(/<textarea[^>]*aria-invalid="true"/);
+    expect(html).toContain("Este campo es obligatorio.");
+  });
+});
+
+describe("respuesta: archivado en pantalla", () => {
+  it("conserva lo enviado a un mensaje recién archivado", () => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        status="archived"
+        initialOutcome={{
+          status: "invalid",
+          values: { subject: "Mi asunto", body: "Mi texto largo" },
+          fieldErrors: {},
+          formError: "archived",
+        }}
+      />,
+    );
+
+    expect(html).toContain("Mi asunto");
+    expect(html).toContain("Mi texto largo");
+    expect(html).toContain("El mensaje está archivado.");
+  });
+
+  it("muestra la conversación, sin formulario y con reabrir", () => {
+    const html = render(
+      <MessageScreen {...MESSAGE} status="archived" replies={[REPLY]} />,
+    );
+
+    expect(html).toContain("Ya salió.");
+    expect(html).not.toContain("<textarea");
+    expect(html).toContain(`action="/admin/mensajes/${ID}/reabrir"`);
   });
 });

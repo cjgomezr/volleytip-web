@@ -20,6 +20,8 @@ import {
 export type EmailTemplateData = {
   /** Un correo de prueba, con todas las partes del esqueleto. */
   readonly sample: { readonly name: string };
+  /** La respuesta del equipo a un mensaje. Texto de una persona. */
+  readonly reply: { readonly subject: string; readonly body: string };
 };
 
 export type EmailTemplateName = keyof EmailTemplateData;
@@ -60,6 +62,19 @@ const EMAIL_TEMPLATES: {
         translate("email.sample.body"),
       ],
       button: { label: translate("email.sample.button"), url: siteOrigin },
+    }),
+  },
+  reply: {
+    sampleData: {
+      subject: "Re: Camps y VBall Tour",
+      body: "Hola Ana,\n\nGracias por escribirnos. Te contamos las fechas apenas se publiquen.\n\nUn saludo,\nEquipo VolleyTip",
+    },
+    subject: ({ subject }) => subject,
+    // El cuerpo va en un solo párrafo: así conserva sus líneas en blanco.
+    content: ({ body }, { translate }) => ({
+      band: "light",
+      title: translate("email.reply.title"),
+      paragraphs: [body],
     }),
   },
 };

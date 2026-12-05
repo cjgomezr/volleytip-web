@@ -19,6 +19,8 @@ interface SelectFieldProps {
   /** Mensaje de error. Vacío o ausente: el campo no tiene error. */
   readonly error?: string;
   readonly zone?: Zone;
+  /** Para quien necesita seguir lo elegido; la lista sigue sin controlar. */
+  readonly onChange?: (select: HTMLSelectElement) => void;
 }
 
 // Mismas medidas y bordes que `TextField`: los dos campos van juntos en un
@@ -53,6 +55,7 @@ export function SelectField({
   autoComplete,
   error,
   zone = "dark",
+  onChange,
 }: SelectFieldProps): ReactElement {
   const id = useId();
   const hasError = error !== undefined && error.trim() !== "";
@@ -73,6 +76,7 @@ export function SelectField({
         id={id}
         name={name}
         defaultValue={defaultValue}
+        onChange={onChange && ((event) => onChange(event.currentTarget))}
         autoComplete={autoComplete}
         aria-invalid={hasError ? "true" : undefined}
         aria-describedby={errorId}

@@ -5,11 +5,15 @@ import { normalizeMultilineText, normalizeText } from "./site-texts";
 // Lo que comparten el servidor y las pantallas de "Plantillas de respuesta"
 // (FR-064).
 
+/** El largo máximo de lo que se le escribe a una persona: el de una plantilla
+ * y el de una respuesta. */
+export const REPLY_BODY_MAX_LENGTH = 5000;
+
 /** Los mismos límites que pone la tabla `reply_templates`. */
 export const REPLY_TEMPLATE_LIMITS = {
   name: 80,
   subject: 150,
-  body: 5000,
+  body: REPLY_BODY_MAX_LENGTH,
 } as const;
 
 /** Lo que una plantilla reemplaza por el nombre de quien escribió. */
