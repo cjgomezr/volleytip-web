@@ -504,6 +504,10 @@ test.describe("bandeja real", () => {
         await signInToPanel({ role: "admin" });
         await page.goto(`/admin/mensajes/${inbox.orderId}`);
         await page.waitForLoadState("networkidle");
+        // Sin JavaScript el selector no puede llenar nada: no se ofrece.
+        await expect(page.getByLabel("Plantilla")).toBeVisible({
+          visible: javaScriptEnabled,
+        });
 
         await page.getByLabel("Asunto").fill("Mi asunto");
         await page.getByRole("button", { name: "Enviar respuesta" }).click();

@@ -217,7 +217,7 @@ export function ReplyForm({
       <div key={draft.fieldsKey} className="flex flex-col gap-4">
         {/* Ocupa su sitio desde el servidor, para no empujar la página al
             hidratar. Oculto, no se ve ni recibe el foco. */}
-        <div className={isHydrated ? undefined : "invisible"}>
+        <div className={isHydrated ? undefined : "invisible noscript:hidden"}>
           <TemplatePicker templates={templates} formRef={formRef} />
         </div>
         <ReplyFields proposedSubject={subject} rejected={rejected} />
