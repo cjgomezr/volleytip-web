@@ -8,6 +8,7 @@ import {
   listPublishedTips,
   readLatestTip,
   readTipBySlug,
+  readTipsOverview,
 } from "./tips.server";
 
 const SPANISH = {
@@ -210,6 +211,51 @@ describe("listado de tips: lectura del último video", () => {
     await expect(readLatestTip("es", { client })).rejects.toThrow(/último tip/);
     await expect(countPublishedTips("es", { client })).rejects.toThrow(
       /No se pudieron leer los tips/,
+    );
+  });
+});
+
+describe("home: lectura del resumen de tips", () => {
+  const EMPTY_COUNTS = {
+    serve: 0,
+    reception: 0,
+    setting: 0,
+    attack: 0,
+    block: 0,
+    defense: 0,
+  };
+
+  function overviewClient(body: unknown, status = 200): TypedSupabaseClient {
+    return createClient<Database>("http://supabase.prueba", "llave-publica", {
+      global: { fetch: async () => Response.json(body, { status }) },
+    });
+  }
+
+  it("da los seis fundamentos, en cero los que la base no trae", async () => {
+    const client = overviewClient({
+      counts: { serve: 2 },
+      latest: buildRow({ es: SPANISH }),
+    });
+
+    const overview = await readTipsOverview("es", { client });
+
+    expect(overview.counts).toEqual({ ...EMPTY_COUNTS, serve: 2 });
+    expect(overview.latest?.slug).toBe("saque-flotado");
+  });
+
+  it("sin publicados no hay último", async () => {
+    const client = overviewClient({ counts: {}, latest: null });
+
+    const overview = await readTipsOverview("es", { client });
+
+    expect(overview).toEqual({ latest: null, counts: EMPTY_COUNTS });
+  });
+
+  it("lanza cuando la base falla", async () => {
+    const client = overviewClient({ message: "la base no responde" }, 500);
+
+    await expect(readTipsOverview("es", { client })).rejects.toThrow(
+      /No se pudo leer el resumen de tips/,
     );
   });
 });

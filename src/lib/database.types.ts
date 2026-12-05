@@ -935,6 +935,7 @@ export type Database = {
         Args: { p_direction: string; p_id: string };
         Returns: Json;
       };
+      public_tips_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       purge_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;

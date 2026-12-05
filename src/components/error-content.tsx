@@ -78,9 +78,12 @@ function NoIndex(): ReactElement {
  */
 export function ErrorContent({
   error,
+  search,
   children,
 }: {
   readonly error: unknown;
+  /** El buscador, que solo sale en el 404. */
+  readonly search?: ReactNode;
   readonly children?: ReactNode;
 }): ReactElement {
   const messages = useErrorMessages();
@@ -105,6 +108,7 @@ export function ErrorContent({
       )}
       <h1 className={TITLE_STYLES}>{title}</h1>
       <p className={`${DETAILS_STYLES} text-ink-muted`}>{details}</p>
+      {isNotFound ? search : null}
       {isNotFound ? (
         <nav className={ACTIONS_STYLES}>
           <LocalizedLink page="home" className={HOME_LINK_STYLES}>

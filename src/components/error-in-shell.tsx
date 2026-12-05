@@ -7,6 +7,7 @@ import { useLanguage } from "~/lib/i18n/use-language";
 import { getMenuEntries } from "~/lib/site-menu";
 
 import { ErrorContent } from "./error-content";
+import { NotFoundSearch } from "./not-found-search";
 import { SiteShell } from "./site-shell";
 
 // 44 px de alto como mínimo: zona de toque en celular.
@@ -43,7 +44,7 @@ export function ErrorInShell({
 }): ReactElement {
   return (
     <SiteShell announcements={announcements} notice={notice} year={year}>
-      <ErrorContent error={error}>
+      <ErrorContent error={error} search={<NotFoundSearch />}>
         <SectionLinks />
       </ErrorContent>
     </SiteShell>

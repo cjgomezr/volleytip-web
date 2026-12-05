@@ -292,6 +292,56 @@ export async function readLatestTip(
   return data === null ? null : toTip(parseTipRow(data), language);
 }
 
+const overviewSchema = z.object({
+  // La base no trae los fundamentos que van en cero.
+  counts: z.partialRecord(z.enum(TIP_FUNDAMENTALS), z.number()),
+  latest: tipRowSchema.nullable(),
+});
+
+export type TipCounts = Readonly<Record<TipFundamental, number>>;
+
+export interface TipsOverview {
+  /** El destacado o el más reciente. Nulo si no hay ninguno publicado. */
+  readonly latest: Tip | null;
+  /** Los publicados de cada fundamento. */
+  readonly counts: TipCounts;
+}
+
+function toTipCounts(
+  counted: Partial<Record<TipFundamental, number>>,
+): TipCounts {
+  const none: Record<TipFundamental, number> = {
+    serve: 0,
+    reception: 0,
+    setting: 0,
+    attack: 0,
+    block: 0,
+    defense: 0,
+  };
+  return { ...none, ...counted };
+}
+
+/**
+ * El último video y cuántos publicados hay por fundamento, en una sola
+ * consulta. Si la base falla, lanza.
+ */
+export async function readTipsOverview(
+  language: Language,
+  { client = createAnonSupabaseClient() }: TipReadingOptions = {},
+): Promise<TipsOverview> {
+  const { data, error } = await client.rpc("public_tips_overview");
+  if (error !== null) {
+    throw new Error(`No se pudo leer el resumen de tips: ${error.message}`, {
+      cause: error,
+    });
+  }
+  const { counts, latest } = overviewSchema.parse(data);
+  return {
+    latest: latest === null ? null : toTip(latest, language),
+    counts: toTipCounts(counts),
+  };
+}
+
 /**
  * Un tip publicado por su dirección, o nulo si no existe o no es público
  * (borrador, retirado o programado). Si la base falla, lanza.
