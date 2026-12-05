@@ -41,4 +41,6 @@ export const TEST_ENV = {
   // Secreto de firma inventado: las pruebas firman sus propios avisos.
   RESEND_WEBHOOK_SECRET:
     "whsec_c2VjcmV0by1kZS1hdmlzb3Mtc29sby1wYXJhLXBydWViYXM=",
+  // Inventado: sin él la tarea de correos no atiende a nadie.
+  EMAIL_TASK_SECRET: "secreto-de-la-tarea-de-correos-solo-para-pruebas",
 } as const;

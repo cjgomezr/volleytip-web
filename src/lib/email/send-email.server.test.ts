@@ -7,7 +7,11 @@ import {
   type FakeEmailRow,
 } from "~/testing/fake-email-log";
 
-import type { DeliveryResult, OutgoingEmail } from "./email-transport";
+import type {
+  DeliveryFailure,
+  DeliveryResult,
+  OutgoingEmail,
+} from "./email-transport";
 import { createResendTransport } from "./resend-transport.server";
 import {
   sendEmail,
@@ -52,8 +56,11 @@ function buildDependencies(
   };
 }
 
-function failingWith(error: string): EmailDependencies["transport"] {
-  return { deliver: () => Promise.resolve({ ok: false, error }) };
+function failingWith(
+  error: string,
+  kind: DeliveryFailure["kind"] = "permanent",
+): EmailDependencies["transport"] {
+  return { deliver: () => Promise.resolve({ ok: false, kind, error }) };
 }
 
 function onlyRow(): FakeEmailRow {
@@ -210,7 +217,7 @@ describe("correo: fallo del proveedor", () => {
     const result = await sendEmail(REQUEST, dependencies);
 
     expect(result).toMatchObject({ ok: false });
-    expect(onlyRow()).toMatchObject({ status: "failed", attempts: 1 });
+    expect(onlyRow()).toMatchObject({ status: "queued", attempts: 1 });
     expect(onlyRow().lastError).toContain("se rompió");
   });
 
@@ -239,8 +246,39 @@ describe("correo: fallo del proveedor", () => {
     const result = await pending;
 
     expect(result).toMatchObject({ ok: false });
-    expect(onlyRow()).toMatchObject({ status: "failed", attempts: 1 });
+    expect(onlyRow()).toMatchObject({ status: "queued", attempts: 1 });
     expect(onlyRow().lastError).toContain("5 segundos");
+  });
+});
+
+describe("reintentos: clasificación", () => {
+  const KEYED_REQUEST = { ...REQUEST, idempotencyKey: "respuesta:2" };
+
+  it("al enviar, una causa pasajera deja la fila en cola con su fecha", async () => {
+    const dependencies = buildDependencies({
+      transport: failingWith("sin red", "transient"),
+    });
+
+    const first = await sendEmail(KEYED_REQUEST, dependencies);
+    const second = await sendEmail(KEYED_REQUEST, dependencies);
+
+    expect(onlyRow()).toMatchObject({
+      status: "queued",
+      attempts: 1,
+      nextAttemptAt: new Date(SENT_AT.getTime() + 5 * 60_000),
+    });
+    expect(first).toMatchObject({ ok: false, error: "sin red" });
+    // Está en cola, pero repetir la llave no lo da por entregado.
+    expect(second).toEqual(first);
+  });
+
+  it("al enviar, una causa definitiva deja la fila fallida", async () => {
+    await sendEmail(
+      REQUEST,
+      buildDependencies({ transport: failingWith("dirección inválida") }),
+    );
+
+    expect(onlyRow()).toMatchObject({ status: "failed", nextAttemptAt: null });
   });
 });
 

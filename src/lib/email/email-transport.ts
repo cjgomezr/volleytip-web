@@ -12,9 +12,18 @@ export interface OutgoingEmail {
   readonly idempotencyKey: string;
 }
 
+export interface DeliveryFailure {
+  readonly ok: false;
+  /** `transient`: puede salir más tarde. `permanent`: la causa no va a
+   * cambiar. `quota`: se acabó la cuota del proveedor. */
+  readonly kind: "transient" | "permanent" | "quota";
+  readonly error: string;
+  /** La espera que pidió el proveedor. */
+  readonly retryAfterSeconds?: number;
+}
+
 export type DeliveryResult =
-  | { readonly ok: true; readonly providerId: string }
-  | { readonly ok: false; readonly error: string };
+  { readonly ok: true; readonly providerId: string } | DeliveryFailure;
 
 /** Por donde sale un correo. Un envío que falla devuelve el fallo. */
 export interface EmailTransport {

@@ -9,6 +9,7 @@ export interface FakeEmailRow extends EmailLogRecord {
   readonly entry: NewEmailLogEntry;
   readonly providerId: string | null;
   readonly sentAt: Date | null;
+  readonly nextAttemptAt: Date | null;
 }
 
 export interface FakeEmailLog extends EmailLog {
@@ -42,6 +43,7 @@ export function createFakeEmailLog(): FakeEmailLog {
         lastError: null,
         providerId: null,
         sentAt: null,
+        nextAttemptAt: null,
         entry,
       };
       rows.set(entry.idempotencyKey, row);
@@ -52,9 +54,13 @@ export function createFakeEmailLog(): FakeEmailLog {
       update(record.id, { status: "sent", attempts, providerId, sentAt });
       return Promise.resolve();
     },
-    markFailed(record, lastError) {
-      const attempts = record.attempts + 1;
-      update(record.id, { status: "failed", attempts, lastError });
+    markFailed(record, { error, nextAttemptAt, countsAttempt }) {
+      update(record.id, {
+        status: nextAttemptAt === null ? "failed" : "queued",
+        attempts: record.attempts + (countsAttempt ? 1 : 0),
+        lastError: error,
+        nextAttemptAt,
+      });
       return Promise.resolve();
     },
   };
