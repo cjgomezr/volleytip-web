@@ -1956,6 +1956,10 @@ const MESSAGES_STATES = [
   "sin-resultados",
   "detalle-pedido",
   "detalle-marcas",
+  "detalle-entregada",
+  "detalle-no-enviada",
+  "detalle-errores",
+  "detalle-archivado",
 ] as const;
 
 const MESSAGES_VARIANTS: readonly PanelVariant[] = MESSAGES_STATES.flatMap(

@@ -72,13 +72,16 @@ for (const viewport of PAGE_VIEWPORTS) {
     test("deja ver la versión de texto de cada idioma", async ({ page }) => {
       await openEmailSamples(page, "");
 
-      await page.getByText("Ver en texto plano (Español)").click();
-      await page.getByText("Ver en texto plano (English)").click();
+      const sample = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "sample" }) });
+      await sample.getByText("Ver en texto plano (Español)").click();
+      await sample.getByText("Ver en texto plano (English)").click();
 
-      await expect(page.locator("pre[lang=es]")).toContainText(
+      await expect(sample.locator("pre[lang=es]")).toContainText(
         "Visitar volleytip.com: https://",
       );
-      await expect(page.locator("pre[lang=en]")).toContainText(
+      await expect(sample.locator("pre[lang=en]")).toContainText(
         "Visit volleytip.com: https://",
       );
       await expectNoOverflow(page);

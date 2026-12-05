@@ -47,6 +47,10 @@ const STATES = [
   "sin-resultados",
   "detalle-pedido",
   "detalle-marcas",
+  "detalle-entregada",
+  "detalle-no-enviada",
+  "detalle-errores",
+  "detalle-archivado",
 ] as const;
 
 interface Inbox {
@@ -174,7 +178,7 @@ for (const language of LANGUAGES) {
           const controls = page
             .getByRole("main")
             .locator(
-              "a:not([data-message-row] a), button, input, select, [data-message-row]",
+              "a:not([data-message-row] a), button, input:not([type=hidden]), select, [data-message-row]",
             );
           await expectTouchHeight(controls);
         });
@@ -409,9 +413,7 @@ for (const javaScriptEnabled of [true, false]) {
         page.getByRole("heading", { level: 1, name: "Laura Prueba" }),
       ).toBeVisible();
       await expect(state).toHaveText("Nuevo");
-      await expect(
-        page.getByRole("link", { name: "Responder por correo" }),
-      ).toHaveAttribute("href", new RegExp(`^mailto:laura@${inbox.domain}`));
+      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
       await expect(
         page.getByRole("link", { name: "Escribir por WhatsApp" }),
       ).toHaveCount(0);
@@ -439,6 +441,79 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 test.describe("bandeja real", () => {
+  test("elige una plantilla, confirma antes de reemplazar y envía una sola vez", async ({
+    page,
+    signInToPanel,
+    inbox,
+  }) => {
+    await signInToPanel({ role: "admin", fullName: "Andrés Gómez" });
+    await page.goto(`/admin/mensajes/${inbox.orderId}`);
+    await page.waitForLoadState("networkidle");
+    const subject = page.getByLabel("Asunto");
+    const body = page.getByLabel("Texto");
+    const template = page.getByLabel("Plantilla");
+    await expect(subject).toHaveValue("Re: Un pedido");
+
+    await body.fill("Algo ya escrito");
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await template.selectOption({ label: "Estado de un pedido" });
+    await expect(body).toHaveValue("Algo ya escrito");
+
+    page.once("dialog", (dialog) => void dialog.accept());
+    await template.selectOption({ label: "Estado de un pedido" });
+    await expect(subject).toHaveValue("Sobre tu pedido en VolleyTip");
+    await expect(body).toHaveValue(/^Hola Laura Prueba,/);
+
+    await body.fill("<b>Hola</b>\nTu pedido salió.");
+    await page.getByRole("button", { name: "Enviar respuesta" }).dblclick();
+
+    const replies = page.locator("[data-reply]");
+    await expect(replies).toHaveCount(1);
+    await expect(replies).toContainText("Andrés Gómez");
+    await expect(replies.locator("[data-reply-body]")).toHaveText(
+      "<b>Hola</b>\nTu pedido salió.",
+      { useInnerText: true },
+    );
+    await expect(replies).toHaveAttribute("data-reply", "sent");
+    await expect(page.locator("main [data-message-status]")).toHaveText(
+      "Respondido",
+    );
+    await expect(body).toHaveValue("");
+    await expect(subject).toHaveValue("Re: Un pedido");
+    await page.reload();
+    await expect(replies).toHaveCount(1);
+  });
+
+  for (const javaScriptEnabled of [true, false]) {
+    test.describe(`respuesta ${javaScriptEnabled ? "con" : "sin"} JavaScript`, () => {
+      test.use({ javaScriptEnabled });
+
+      test("rechaza un texto vacío y conserva el asunto", async ({
+        page,
+        signInToPanel,
+        inbox,
+      }) => {
+        await signInToPanel({ role: "admin" });
+        await page.goto(`/admin/mensajes/${inbox.orderId}`);
+        await page.waitForLoadState("networkidle");
+
+        await page.getByLabel("Asunto").fill("Mi asunto");
+        await page.getByRole("button", { name: "Enviar respuesta" }).click();
+
+        await expect(
+          page.getByText("Este campo es obligatorio."),
+        ).toBeVisible();
+        await expect(page.getByLabel("Asunto")).toHaveValue("Mi asunto");
+        await expect(page.locator("[data-reply]")).toHaveCount(0);
+
+        await page.getByLabel("Texto").fill("Ahora sí.");
+        await page.getByRole("button", { name: "Enviar respuesta" }).click();
+
+        await expect(page.locator("[data-reply]")).toHaveCount(1);
+      });
+    });
+  }
+
   test("el HTML y los enlaces del cuerpo se ven como texto", async ({
     page,
     signInToPanel,
