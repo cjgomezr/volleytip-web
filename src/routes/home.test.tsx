@@ -14,6 +14,62 @@ vi.mock("~/lib/site-stats.server", () => ({ readSiteStats: vi.fn() }));
 const { readSiteStats } = await import("~/lib/site-stats.server");
 const readSiteStatsMock = vi.mocked(readSiteStats);
 
+vi.mock("~/lib/tips.server", () => ({ readTipsOverview: vi.fn() }));
+const { readTipsOverview } = await import("~/lib/tips.server");
+const readTipsOverviewMock = vi.mocked(readTipsOverview);
+
+const COUNTS = {
+  serve: 3,
+  reception: 1,
+  setting: 0,
+  attack: 2,
+  block: 0,
+  defense: 5,
+} as const;
+
+const HOME_TIPS: NonNullable<HomeData["tips"]> = {
+  latest: {
+    id: "id-1",
+    slug: "saque-flotado",
+    title: "Saque flotado",
+    titleLanguage: "es",
+    thumbnailUrl: "https://miniaturas.prueba.volleytip.test/uno.jpg",
+    durationSeconds: 52,
+    fundamental: "serve",
+    level: "intermediate",
+  },
+  counts: COUNTS,
+};
+
+const LATEST_TIP = {
+  id: "id-1",
+  slug: "saque-flotado",
+  bunnyVideoId: "video-1",
+  orientation: "vertical",
+  durationSeconds: 52,
+  thumbnailUrl: HOME_TIPS.latest.thumbnailUrl,
+  fundamental: "serve",
+  level: "intermediate",
+  tiktokUrl: null,
+  promo: null,
+  isFeatured: true,
+  publishedAt: "2026-11-01T12:00:00+00:00",
+  text: {
+    title: "Saque flotado",
+    achievement: null,
+    keys: [],
+    commonError: null,
+    practice: null,
+  },
+  textLanguages: {
+    title: "es",
+    achievement: "es",
+    keys: "es",
+    commonError: "es",
+    practice: "es",
+  },
+} as const;
+
 type Language = "es" | "en";
 
 const STATS: readonly SiteStat[] = [
@@ -41,6 +97,7 @@ function buildData(overrides: Partial<HomeData> = {}): HomeData {
     stats: STATS,
     cdnHost: "imagenes-de-prueba.b-cdn.net",
     showCampNotify: false,
+    tips: null,
     protection: { siteKey: "1x00000000000000000000AA", timestamp: "1.firma" },
     ...overrides,
   };
@@ -50,9 +107,10 @@ function renderHome(
   language: Language,
   data = buildData({ language }),
 ): string {
+  const path = language === "es" ? "/" : "/en/";
   const Page = createRoutesStub([
     {
-      path: "/",
+      path,
       Component: () => (
         <TranslationsProvider
           language={language}
@@ -63,7 +121,7 @@ function renderHome(
       ),
     },
   ]);
-  return renderToStaticMarkup(<Page />);
+  return renderToStaticMarkup(<Page initialEntries={[path]} />);
 }
 
 function loadHome(path: string): ReturnType<typeof loader> {
@@ -74,6 +132,8 @@ function loadHome(path: string): ReturnType<typeof loader> {
 
 afterEach(() => {
   readSiteStatsMock.mockReset();
+  readTipsOverviewMock.mockReset();
+  vi.restoreAllMocks();
 });
 
 describe("home: loader", () => {
@@ -134,7 +194,19 @@ describe("home: héroe", () => {
     expect(html).toContain("Aprende voley en");
   });
 
-  it("lleva el botón principal a TikTok en otra pestaña", () => {
+  it("lleva a 'Ver los tips' del listado cuando hay tips publicados", () => {
+    const spanish = renderHome("es", buildData({ tips: HOME_TIPS }));
+    const english = renderHome(
+      "en",
+      buildData({ language: "en", tips: HOME_TIPS }),
+    );
+
+    expect(spanish).toMatch(/<a[^>]+href="\/tips"[^>]*>Ver los tips</);
+    expect(spanish).not.toContain("(se abre en otra pestaña)");
+    expect(english).toMatch(/<a[^>]+href="\/en\/tips"[^>]*>Watch the tips</);
+  });
+
+  it("sin tips publicados lleva el botón principal a TikTok en otra pestaña", () => {
     const html = renderHome("es");
 
     expect(html).toMatch(
@@ -153,6 +225,101 @@ describe("home: héroe", () => {
 
   it("ya no enlaza al estado del servicio", () => {
     expect(renderHome("es")).not.toContain("/healthz");
+  });
+});
+
+describe("home: último video", () => {
+  it("pinta miniatura, título, fundamento, nivel y enlace a la página del tip", () => {
+    const html = renderHome("es", buildData({ tips: HOME_TIPS }));
+
+    expect(html).toMatch(/<a[^>]+href="\/tips\/saque-flotado"/);
+    expect(html).toContain("Último video");
+    expect(html).toMatch(/<h2[^>]*>Saque flotado<\/h2>/);
+    expect(html).toContain(">Saque<");
+    expect(html).toContain(">Intermedio<");
+    expect(html).toMatch(
+      /<img[^>]+src="https:\/\/miniaturas[^"]+uno\.jpg"[^>]+alt=""[^>]+width="270"[^>]+height="480"[^>]+loading="lazy"/,
+    );
+  });
+
+  it("sin tips no se pinta", () => {
+    expect(renderHome("es")).not.toContain("Último video");
+  });
+
+  it("el loader entrega el que da la lectura (el destacado gana al más reciente)", async () => {
+    readSiteStatsMock.mockResolvedValue([]);
+    readTipsOverviewMock.mockResolvedValue({
+      latest: LATEST_TIP,
+      counts: COUNTS,
+    });
+
+    const data = await loadHome("/en/");
+
+    expect(readTipsOverviewMock).toHaveBeenCalledExactlyOnceWith("en");
+    expect(data.tips).toEqual(HOME_TIPS);
+  });
+
+  it("el loader no da tips cuando no hay ninguno publicado", async () => {
+    readSiteStatsMock.mockResolvedValue([]);
+    readTipsOverviewMock.mockResolvedValue({ latest: null, counts: COUNTS });
+
+    expect((await loadHome("/")).tips).toBeNull();
+  });
+
+  it("si la base falla, la home sale sin los bloques de tips", async () => {
+    readSiteStatsMock.mockResolvedValue([]);
+    readTipsOverviewMock.mockRejectedValue(new Error("base caída"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect((await loadHome("/")).tips).toBeNull();
+  });
+});
+
+function linkTo(html: string, href: string): string {
+  const escaped = href.replaceAll("/", "\\/").replace("?", "\\?");
+  const found = html.match(new RegExp(`<a[^>]+href="${escaped}"[^>]*>.*?</a>`));
+  return found?.[0] ?? "";
+}
+
+describe("home: fundamentos", () => {
+  it("muestra los seis con su conteo, también los que van en cero", () => {
+    const html = renderHome("es", buildData({ tips: HOME_TIPS }));
+
+    const expected = [
+      ["saque", "Saque", "3 videos"],
+      ["recepcion", "Recepción", "1 video<"],
+      ["colocacion", "Colocación", "0 videos"],
+      ["ataque", "Ataque", "2 videos"],
+      ["bloqueo", "Bloqueo", "0 videos"],
+      ["defensa", "Defensa", "5 videos"],
+    ] as const;
+    for (const [value, name, count] of expected) {
+      const link = linkTo(html, `/tips?fundamento=${value}`);
+      expect(link).toContain(name);
+      expect(link).toContain(count);
+    }
+  });
+
+  it("en /en/ los enlaces usan los nombres de filtro en inglés", () => {
+    const html = renderHome(
+      "en",
+      buildData({ language: "en", tips: HOME_TIPS }),
+    );
+
+    for (const value of [
+      "serve",
+      "reception",
+      "setting",
+      "attack",
+      "block",
+      "defense",
+    ]) {
+      expect(linkTo(html, `/en/tips?skill=${value}`)).not.toBe("");
+    }
+  });
+
+  it("sin tips no se pinta", () => {
+    expect(renderHome("es")).not.toContain("Aprende por fundamento");
   });
 });
 

@@ -3,9 +3,7 @@ import { data } from "react-router";
 
 import { CampNotify } from "~/components/camp-notify";
 
-import { HomeAbout } from "~/components/home-about";
-import { HomeHero } from "~/components/home-hero";
-import { StatsStrip } from "~/components/stats-strip";
+import { HomeContent } from "~/components/home-content";
 import type { CampNotifyOutcome } from "~/lib/camp-notify";
 import {
   CAMP_NOTIFY_FORM,
@@ -21,6 +19,7 @@ import { getRequestLanguage, type Language } from "~/lib/i18n/languages";
 import { getTranslate } from "~/lib/i18n/messages.server";
 import type { Translate } from "~/lib/i18n/translate";
 import { getCurrentLegalVersion } from "~/lib/legal/legal-documents";
+import { loadHomeTips, type HomeTips } from "~/lib/load-home-tips.server";
 import { loadSiteStats } from "~/lib/load-site-stats.server";
 import type { SiteStat } from "~/lib/site-stats.server";
 import { hasUpcomingCamps } from "~/lib/upcoming-camps";
@@ -34,6 +33,8 @@ export interface HomeData {
   readonly language: Language;
   readonly stats: readonly SiteStat[];
   readonly cdnHost: string;
+  /** Nulo cuando no hay tips publicados que mostrar. */
+  readonly tips: HomeTips | null;
   /** Verdadero cuando no hay camps próximos y se invita a dejar el correo. */
   readonly showCampNotify: boolean;
   readonly protection: FormProtectionFields;
@@ -42,11 +43,16 @@ export interface HomeData {
 export async function loader({ request }: Route.LoaderArgs): Promise<HomeData> {
   const language = getRequestLanguage(request);
   const translate = getTranslate(language);
+  const [stats, tips] = await Promise.all([
+    loadSiteStats(language),
+    loadHomeTips(language),
+  ]);
   return {
     title: translate("home.title"),
     description: translate("home.description"),
     language,
-    stats: await loadSiteStats(language),
+    stats,
+    tips,
     cdnHost: serverEnv.imageCdnHost,
     showCampNotify: !hasUpcomingCamps(),
     protection: issueFormProtection(CAMP_NOTIFY_FORM),
@@ -126,9 +132,12 @@ export default function Home({
 }: Route.ComponentProps): ReactElement {
   return (
     <>
-      <HomeHero />
-      <StatsStrip stats={loaderData.stats} pageLanguage={loaderData.language} />
-      <HomeAbout cdnHost={loaderData.cdnHost} />
+      <HomeContent
+        language={loaderData.language}
+        stats={loaderData.stats}
+        cdnHost={loaderData.cdnHost}
+        tips={loaderData.tips}
+      />
       {loaderData.showCampNotify ? (
         <CampNotify
           protection={loaderData.protection}

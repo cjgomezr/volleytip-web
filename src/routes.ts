@@ -16,6 +16,10 @@ export default [
     // Las páginas del sitio se declaran una vez en el mapa de páginas y
     // existen en todos los idiomas.
     ...buildLocalizedRoutes(PAGES),
+    // Pinta la home con tips de muestra, sin la base. En producción responde
+    // 404.
+    route("dev/home", "routes/dev-home.tsx"),
+    route("en/dev/home", "routes/dev-home.tsx", { id: "dev-home-en" }),
     // Pinta la página de la app en cada estado, sin la base, dentro de la
     // cáscara. En producción responde 404.
     route("dev/app", "routes/dev-app.tsx"),

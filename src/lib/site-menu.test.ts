@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getMenuEntries, MENU_ENTRIES } from "./site-menu";
 import type { PageDeclaration } from "./i18n/page-path";
+import { PAGES } from "./i18n/pages";
 
 const HOME: PageDeclaration = { id: "home", file: "routes/home.tsx", path: "" };
 const TIPS: PageDeclaration = {
@@ -49,5 +50,18 @@ describe("menú del sitio", () => {
     const entries = getMenuEntries([SHOP, TIPS], "es");
 
     expect(entries.map(({ id }) => id)).toEqual(["tips", "shop"]);
+  });
+});
+
+describe("menú: tips", () => {
+  it.each([
+    ["es", "/tips"],
+    ["en", "/en/tips"],
+  ] as const)("el enlace del menú lleva al listado en %s", (language, href) => {
+    const tips = getMenuEntries(PAGES, language).find(
+      ({ id }) => id === "tips",
+    );
+
+    expect(tips?.href).toBe(href);
   });
 });

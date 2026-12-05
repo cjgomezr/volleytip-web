@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PageDeclaration } from "./i18n/page-path";
+import { PAGES } from "./i18n/pages";
 import { FOOTER_LINKS, getFooterColumns } from "./site-footer";
 
 const page = (
@@ -51,5 +52,18 @@ describe("pie: enlaces", () => {
 
     expect(columns).toHaveLength(1);
     expect(columns[0]?.links.map(({ id }) => id)).toEqual(["privacy"]);
+  });
+});
+
+describe("menú: tips", () => {
+  it.each([
+    ["es", "/tips"],
+    ["en", "/en/tips"],
+  ] as const)("el enlace del pie lleva al listado en %s", (language, href) => {
+    const links = getFooterColumns(PAGES, language).flatMap(
+      (column) => column.links,
+    );
+
+    expect(links.find(({ id }) => id === "tips")?.href).toBe(href);
   });
 });
