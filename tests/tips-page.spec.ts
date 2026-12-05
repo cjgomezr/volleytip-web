@@ -103,9 +103,9 @@ function gridCards(page: Page): ReturnType<Page["locator"]> {
   return page.locator('main ul > li > a[href*="/tips/"]');
 }
 
-async function openTips(page: Page, path: string): Promise<void> {
+async function openTips(page: Page, path: string, status = 200): Promise<void> {
   const response = await page.goto(`${APP_URL}${path}`);
-  expect(response?.status()).toBe(200);
+  expect(response?.status()).toBe(status);
   await waitForSettledPage(page);
 }
 
@@ -129,10 +129,12 @@ interface PageState {
   readonly name: string;
   readonly path: string;
   readonly text: string;
+  /** 200 si no se dice otro. */
+  readonly status?: number;
 }
 
 function describeStates(states: readonly PageState[]): void {
-  for (const { name, path, text } of states) {
+  for (const { name, path, text, status } of states) {
     for (const viewport of VIEWPORTS) {
       test.describe(`${name} @ ${viewport.width}`, () => {
         test.use({ viewport });
@@ -140,7 +142,7 @@ function describeStates(states: readonly PageState[]): void {
         test("se lee sin scroll horizontal y sin violaciones de axe", async ({
           page,
         }) => {
-          await openTips(page, path);
+          await openTips(page, path, status);
           await expect(page.getByRole("main")).toContainText(text);
 
           await expectAccessibleWithoutOverflow(page);
@@ -175,8 +177,13 @@ test.describe("sin tips publicados", () => {
     },
     { name: "home es sin tips", path: "/", text: "Aprende voley en" },
     { name: "home en sin tips", path: "/en/", text: "Learn volleyball in" },
-    { name: "404 es", path: "/no-existe", text: "Balón fuera" },
-    { name: "404 en", path: "/en/no-existe", text: "Out of bounds" },
+    { name: "404 es", path: "/no-existe", text: "Balón fuera", status: 404 },
+    {
+      name: "404 en",
+      path: "/en/no-existe",
+      text: "Out of bounds",
+      status: 404,
+    },
   ]);
 
   test("la home no pinta los bloques de tips y el héroe va a TikTok", async ({

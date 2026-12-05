@@ -131,6 +131,8 @@ Vista `public_tips`: solo publicados cuya fecha ya pasó y con textos en españo
 
 La función `search_public_tips(p_locale, p_query, p_fundamental, p_level)` devuelve filas de esa vista para el listado (FR-013). Busca en el título, la frase de logro y las claves del idioma pedido, con español en los campos que falten, sin distinguir mayúsculas ni tildes (extensión `unaccent`).
 
+La función `public_tips_overview()` devuelve lo que muestra la home: `counts` (publicados por fundamento, sin los que van en cero) y `latest` (la fila de la vista del destacado o, si no hay, del más reciente).
+
 El panel lista con `search_panel_tips(p_query, p_state, p_fundamental, p_tip_id)`: todos los tips que RLS deja ver, con su título en español, si tienen inglés, `state` (`draft`, `published`, `scheduled` para un publicado con fecha futura, `retired`) y `listed_at`, que ordena la lista (la publicación si el tip salió o va a salir; si no, la creación). `create_tip(p_title, p_slug)` crea en una sola operación un borrador y su título en español, y agrega `-2`, `-3` a la dirección si ya está tomada. Solo un admin crea; las dos funciones exigen sesión.
 
 El importador (FR-017, AC-026) lee con `list_imported_video_ids()` los videos que ya son un tip y crea la tanda con `import_tips(p_videos)`: en una sola operación, un borrador por video con su video, duración, miniatura, orientación y título en español, con el sufijo de `create_tip` en la dirección. El video que ya es de un tip no se toca y vuelve en `existing`; lo decide la clave única de `bunny_video_id`. Dos importaciones a la vez van en fila. Solo un admin importa.
