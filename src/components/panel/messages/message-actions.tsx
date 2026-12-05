@@ -24,7 +24,7 @@ const ARCHIVE: StatusAction = {
   page: "adminMessageArchive",
   labelKey: "panel.messages.action.archive",
 };
-const REOPEN: StatusAction = {
+export const REOPEN: StatusAction = {
   page: "adminMessageReopen",
   labelKey: "panel.messages.action.reopen",
 };
@@ -32,10 +32,11 @@ const REOPEN: StatusAction = {
 const ACTIONS: Record<MessageStatus, readonly StatusAction[]> = {
   new: [ANSWER, ARCHIVE],
   answered: [ARCHIVE],
-  archived: [REOPEN],
+  // Reabrir se ofrece donde estaba el formulario de respuesta.
+  archived: [],
 };
 
-function StatusButton({
+export function StatusButton({
   messageId,
   page,
   labelKey,

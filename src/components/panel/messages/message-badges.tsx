@@ -8,7 +8,7 @@ import {
 import type { MessageReason } from "~/lib/messages.server";
 import { useTranslate } from "~/lib/i18n/translations-context";
 
-const BADGE_STYLES =
+export const BADGE_STYLES =
   "inline-block max-w-full rounded-pill px-3 py-1 text-[13px] leading-[1.4] font-bold [overflow-wrap:anywhere]";
 
 // El color acompaña al texto, que es el que dice el estado. Sobre rojo y lima

@@ -1,7 +1,8 @@
 import type { MessageKey } from "../i18n/translate";
 import type { MessageReason } from "../messages.server";
+import type { ReplyFormView, ReplyView } from "./message-replies";
 
-// La bandeja de mensajes del panel (FR-064, sin el envío): los filtros que
+// La bandeja de mensajes del panel (FR-064): los filtros que
 // viven en la dirección y lo que sus pantallas pintan. Llega al navegador: no
 // importa nada de `.server` salvo tipos.
 
@@ -19,10 +20,6 @@ export const NOTICE_PARAM = "saved";
 /** El largo máximo de un correo (RFC 5321): nada de lo que se busca es más
  * largo. */
 export const MAX_SEARCH_LENGTH = 254;
-
-/** El asunto del correo con que se responde, con el nombre del motivo. */
-export const MAIL_SUBJECT_KEY =
-  "panel.messages.mail.subject" satisfies MessageKey;
 
 export const REASON_LABEL_KEYS: Readonly<Record<MessageReason, MessageKey>> = {
   order: "panel.messages.reason.order",
@@ -175,7 +172,9 @@ export interface MessageView {
     readonly number: string;
     readonly href: string;
   } | null;
-  readonly mailHref: string;
+  /** Las respuestas del equipo, de la más antigua a la más nueva. */
+  readonly replies: readonly ReplyView[];
+  readonly replyForm: ReplyFormView;
   /** Presente si alguien lo respondió, también si después se archivó. */
   readonly answer: {
     /** Nulo si no se sabe quién. */

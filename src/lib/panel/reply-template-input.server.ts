@@ -45,7 +45,7 @@ function readValues(
 
 // Por caracteres y no por unidades de UTF-16: un emoji cuenta uno. Se mide lo
 // limpio, saltos incluidos: es lo que se guarda.
-function findFieldError(
+export function findFieldError(
   text: string,
   field: ReplyTemplateField,
 ): ReplyTemplateFieldError | undefined {

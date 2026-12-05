@@ -271,31 +271,6 @@ describe("bandeja: detalle", () => {
     await expect(detail()).resolves.toMatchObject({ country: null });
   });
 
-  it.each([
-    ["es", "Tu mensaje a VolleyTip: Un pedido"],
-    ["en", "Your message to VolleyTip: An order"],
-  ])(
-    "el correo va a quien escribió, con el motivo en su idioma (%s)",
-    async (locale, subject) => {
-      stubSupabase({ messages: [{ ...NEW, locale }] });
-
-      const view = await detail();
-
-      expect(view.mailHref).toBe(
-        `mailto:laura@prueba.volleytip.test?subject=${encodeURIComponent(subject)}`,
-      );
-    },
-  );
-
-  it("una dirección rara no agrega destinatarios ni encabezados", async () => {
-    stubSupabase({ messages: [{ ...NEW, email: "a?bcc=x@y.test&cc=z" }] });
-
-    const { mailHref } = await detail();
-
-    expect(mailHref.split("?")).toHaveLength(2);
-    expect(mailHref).not.toContain("&");
-  });
-
   it("ofrece WhatsApp con solo los dígitos del número", async () => {
     stubSupabase({ messages: [NEW] });
 
