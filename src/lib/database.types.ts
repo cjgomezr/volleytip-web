@@ -86,6 +86,7 @@ export type Database = {
           attempts: number;
           created_at: string;
           delivery_at: string | null;
+          delivery_generation: number;
           delivery_reason: string | null;
           id: string;
           idempotency_key: string;
@@ -108,6 +109,7 @@ export type Database = {
           attempts?: number;
           created_at?: string;
           delivery_at?: string | null;
+          delivery_generation?: number;
           delivery_reason?: string | null;
           id?: string;
           idempotency_key: string;
@@ -129,6 +131,7 @@ export type Database = {
           attempts?: number;
           created_at?: string;
           delivery_at?: string | null;
+          delivery_generation?: number;
           delivery_reason?: string | null;
           id?: string;
           idempotency_key?: string;
@@ -872,6 +875,7 @@ export type Database = {
         Args: { p_lease_seconds: number; p_limit: number };
         Returns: {
           attempts: number;
+          delivery_generation: number;
           id: string;
           locale: string;
           template: string;
@@ -950,6 +954,7 @@ export type Database = {
         Args: { p_form: string; p_reason: string };
         Returns: undefined;
       };
+      requeue_email: { Args: { p_id: string }; Returns: boolean };
       save_faq: {
         Args: {
           p_expected: Json;

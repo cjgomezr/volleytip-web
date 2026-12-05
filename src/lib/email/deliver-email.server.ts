@@ -14,8 +14,8 @@ import {
 import { renderEmail, type EmailMessage } from "./templates.server";
 
 export interface PendingEmail {
-  /** El id de su fila: cada reintento lleva la misma llave. */
-  readonly id: string;
+  /** Los reintentos solos repiten la llave, para no duplicar el correo. */
+  readonly idempotencyKey: string;
   readonly to: string;
   readonly language: Language;
   readonly message: EmailMessage;
@@ -28,14 +28,14 @@ export interface DeliveryContext {
 }
 
 function buildEmail(
-  { id, to, language, message }: PendingEmail,
+  { idempotencyKey, to, language, message }: PendingEmail,
   siteOrigin: string,
 ): OutgoingEmail {
   return {
     ...renderEmail(message, { language, siteOrigin }),
     from: EMAIL_SENDER,
     to,
-    idempotencyKey: id,
+    idempotencyKey,
   };
 }
 

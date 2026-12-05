@@ -71,9 +71,10 @@ async function attempt(
   if (typeof message === "string") {
     return { ok: false, kind: "permanent", error: message };
   }
-  const { id, to, locale } = email;
+  const { id, to, locale, generation } = email;
+  const idempotencyKey = generation === 0 ? id : `${id}:${String(generation)}`;
   const language = isSupportedLanguage(locale) ? locale : DEFAULT_LANGUAGE;
-  return deliverEmail({ id, to, language, message }, dependencies);
+  return deliverEmail({ idempotencyKey, to, language, message }, dependencies);
 }
 
 async function record(

@@ -15,6 +15,8 @@ export interface DueEmail {
   /** `null` cuando ya se borraron por antiguos. */
   readonly data: Json | null;
   readonly attempts: number;
+  /** Cuántas veces se devolvió a mano a la cola. */
+  readonly generation: number;
 }
 
 export interface ClaimOptions {
@@ -64,11 +66,14 @@ async function claimDue(
   if (error !== null) {
     throw describeFailure("tomar los pendientes", error);
   }
-  return data.map(({ to_email, template_data, ...row }) => ({
-    ...row,
-    to: to_email,
-    data: template_data,
-  }));
+  return data.map(
+    ({ to_email, template_data, delivery_generation, ...row }) => ({
+      ...row,
+      to: to_email,
+      data: template_data,
+      generation: delivery_generation,
+    }),
+  );
 }
 
 async function purgeTemplateData(
@@ -90,28 +95,13 @@ async function requeue(
   client: TypedSupabaseClient,
   id: string,
 ): Promise<boolean> {
-  // Un solo cambio condicionado: dos pulsaciones no lo devuelven dos veces.
   const { data, error } = await client
-    .from("email_log")
-    .update({
-      status: "queued",
-      attempts: 0,
-      next_attempt_at: new Date().toISOString(),
-      provider_id: null,
-      sent_at: null,
-      delivery_at: null,
-      delivery_reason: null,
-    })
-    .eq("id", id)
-    .eq("status", "failed")
-    .eq("retry_blocked", false)
-    .not("template_data", "is", null)
-    .select("id")
+    .rpc("requeue_email", { p_id: id })
     .abortSignal(AbortSignal.timeout(QUERY_TIMEOUT_MS));
   if (error !== null) {
     throw describeFailure("devolver el envío a la cola", error);
   }
-  return data.length > 0;
+  return data;
 }
 
 export function createEmailRetryStore(

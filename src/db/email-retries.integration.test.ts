@@ -216,6 +216,7 @@ describeIntegration("reintentos: bloqueo de fila", () => {
       locale: "es",
       data: { name: "Ana" },
       attempts: 1,
+      generation: 0,
     });
   });
 
@@ -249,6 +250,10 @@ describeIntegration("reintentos: bloqueo de fila", () => {
       attempts: 0,
       provider_id: null,
     });
+    const rows = await database<{ delivery_generation: number }[]>`
+      select delivery_generation from public.email_log where id = ${id}
+    `;
+    expect(rows).toEqual([{ delivery_generation: 1 }]);
   });
 
   it.each<[string, SeedOptions]>([

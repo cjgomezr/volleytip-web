@@ -13,6 +13,7 @@ export interface FakeRetryRow {
   readonly data: DueEmail["data"];
   readonly status: EmailStatus;
   readonly attempts: number;
+  readonly generation: number;
   readonly lastError: string | null;
   readonly nextAttemptAt: Date | null;
   readonly retryBlocked: boolean;

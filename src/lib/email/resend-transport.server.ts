@@ -60,16 +60,30 @@ function readRetryAfter(
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 }
 
+// Puede ser de un intento que sí salió: que nadie lo reintente a ciegas.
+const ALREADY_RECEIVED =
+  "Resend ya recibió este envío con otro contenido: puede que haya llegado.";
+
+function explainRejection(
+  error: ErrorResponse,
+  kind: DeliveryFailure["kind"],
+): string {
+  const reason = describeRejection(error);
+  if (kind === "quota") return `Se acabó la cuota de envíos. ${reason}`;
+  return error.name === "invalid_idempotent_request"
+    ? `${ALREADY_RECEIVED} ${reason}`
+    : reason;
+}
+
 function buildRejection(
   error: ErrorResponse,
   headers: Record<string, string> | null,
 ): DeliveryFailure {
   const kind = classify(error);
-  const reason = describeRejection(error);
   return {
     ok: false,
     kind,
-    error: kind === "quota" ? `Se acabó la cuota de envíos. ${reason}` : reason,
+    error: explainRejection(error, kind),
     retryAfterSeconds: readRetryAfter(headers),
   };
 }

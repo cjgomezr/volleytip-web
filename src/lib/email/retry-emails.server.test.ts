@@ -29,6 +29,7 @@ function buildRow(overrides: Partial<FakeRetryRow> = {}): FakeRetryRow {
     data: { name: "Ana" },
     status: "queued",
     attempts: 1,
+    generation: 0,
     lastError: "sin red",
     nextAttemptAt: new Date(NOW.getTime() - 1_000),
     retryBlocked: false,
@@ -91,6 +92,14 @@ describe("reintentos: envío", () => {
       nextAttemptAt: null,
     });
     expect(summary).toEqual({ claimed: 1, sent: 1, requeued: 0, failed: 0 });
+  });
+
+  it("tras un reintento a mano estrena llave, para que sí salga", async () => {
+    const { dependencies } = setUp([buildRow({ generation: 2 })]);
+
+    await retryDueEmails(dependencies);
+
+    expect(delivered[0]?.idempotencyKey).toBe("fila-1:2");
   });
 
   it("no toca lo que todavía no vence", async () => {

@@ -188,7 +188,7 @@ export async function sendEmail(
   }
   const { to, language } = entry;
   const outcome = await deliverEmail(
-    { id: record.id, to, language, message: request },
+    { idempotencyKey: record.id, to, language, message: request },
     dependencies,
   );
   await recordOutcome(record, outcome, dependencies);

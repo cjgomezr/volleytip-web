@@ -4,7 +4,10 @@
 
 alter table public.email_log
   -- Cuándo toca volver a intentarlo. Solo cuenta con el estado en cola.
-  add column next_attempt_at timestamptz;
+  add column next_attempt_at timestamptz,
+  -- Cuántas veces se devolvió a mano a la cola. Cambia la llave que se le
+  -- manda a Resend: con la de antes contestaría sin volver a enviar.
+  add column delivery_generation integer not null default 0;
 
 -- Una fila nueva nace con fecha: si quien la creó muere antes de enviarla, la
 -- recoge la tarea. El valor por defecto va aparte para no tocar las viejas.
@@ -27,7 +30,8 @@ returns table (
   to_email text,
   locale text,
   template_data jsonb,
-  attempts integer
+  attempts integer,
+  delivery_generation integer
 )
 language sql
 set search_path = ''
@@ -47,13 +51,42 @@ as $$
   from due
   where e.id = due.id
   returning e.id, e.template, e.to_email, e.locale, e.template_data,
-    e.attempts;
+    e.attempts, e.delivery_generation;
 $$;
 
 revoke all on function public.claim_due_emails(integer, integer)
   from public, anon, authenticated;
 grant execute on function public.claim_due_emails(integer, integer)
   to service_role;
+
+-- Devuelve un envío fallido a la cola con los intentos en cero. No toca los
+-- rebotados, los de spam ni los que ya no tienen datos para armarse.
+create function public.requeue_email(p_id uuid)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.email_log
+  set status = 'queued',
+    attempts = 0,
+    next_attempt_at = now(),
+    delivery_generation = delivery_generation + 1,
+    provider_id = null,
+    sent_at = null,
+    delivery_at = null,
+    delivery_reason = null
+  where id = p_id
+    and status = 'failed'
+    and not retry_blocked
+    and template_data is not null;
+  return found;
+end;
+$$;
+
+revoke all on function public.requeue_email(uuid)
+  from public, anon, authenticated;
+grant execute on function public.requeue_email(uuid) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- La tarea programada
@@ -88,8 +121,8 @@ begin
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || v_secret
     ),
-    -- Una corrida llena tarda más que los 5 segundos por defecto.
-    timeout_milliseconds := 120000
+    -- Una corrida llena tarda hasta unos 160 segundos, no los 5 por defecto.
+    timeout_milliseconds := 180000
   );
 end;
 $$;
