@@ -2,7 +2,7 @@
 
 Qué entornos tiene volleytip.com, qué variables necesita cada uno, dónde se obtiene cada valor y dónde se pone. Este documento solo lleva **nombres**. Ningún valor real (llaves, contraseñas, URLs de proyecto) se escribe aquí ni en ningún otro archivo del repo.
 
-Lo abrió el ticket #23. Lo completan #29 (secretos del workflow de migraciones), #31 (Railway), #34 (Turnstile y protección de formularios), #36 (imágenes), #152 (Bunny Stream) y #163 (correos con Resend).
+Lo abrió el ticket #23. Lo completan #29 (secretos del workflow de migraciones), #31 (Railway), #34 (Turnstile y protección de formularios), #36 (imágenes), #152 (Bunny Stream), #163 (correos con Resend) y #166 (reintentos).
 
 ## Entornos
 
@@ -144,11 +144,12 @@ Se ponen en la pestaña Variables del servicio. Ninguna llave ni secreto se repi
 | `BUNNY_STREAM_CDN_HOST`     | De la librería de pruebas       | De la librería real                           |
 | `RESEND_API_KEY`            | Llave de envío de staging       | Llave de envío de producción                  |
 | `RESEND_WEBHOOK_SECRET`     | Uno inventado para pruebas      | El del destino de avisos de Resend            |
+| `EMAIL_TASK_SECRET`         | Uno generado para staging       | Uno generado para producción                  |
 
 De dónde sale cada valor está arriba, en "Variables de la aplicación", y abajo, en "Protección de formularios", "Imágenes", "Videos (Bunny Stream)", "Correos (Resend)" y "Dirección pública del sitio".
 
 - **`SUPABASE_SERVICE_ROLE_KEY` va sellada** (menú de la variable, Seal). Sellada no se puede leer desde el panel ni desde la API de Railway; el servidor la recibe igual. No se puede quitar el sello: para cambiarla se reemplaza el valor. El original sigue en el gestor de contraseñas.
-- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET`, `BUNNY_STREAM_API_KEY`, `RESEND_API_KEY` y `RESEND_WEBHOOK_SECRET` también van selladas.**
+- **`TURNSTILE_SECRET_KEY`, `FORM_PROTECTION_SECRET`, `BUNNY_STREAM_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` y `EMAIL_TASK_SECRET` también van selladas.**
 - **`PORT` no se pone.** Railway la define sola y `npm run start` la lee.
 - **Si falta una variable, el servidor no arranca.** El despliegue falla y el registro nombra la variable, sin imprimir ningún valor.
 
@@ -496,7 +497,7 @@ Los nombres de los menús pueden cambiar un poco entre versiones del panel.
 - **El dominio `volleytip.com` tiene que estar verificado** en Resend. Sin eso Resend rechaza el envío con un 403.
 - **Sin la llave, el servidor de `staging` o `production` no arranca** y el registro nombra la variable. Hay que ponerla antes de desplegar.
 - **En `local` y `test`** la fila queda en `email_log` como "enviado" con un identificador que empieza por `log-`. El contenido queda en la memoria del proceso: las pruebas lo leen con `readLoggedEmails`.
-- **Cada intento queda en `email_log`.** Solo un admin la lee. Si Resend rechaza el correo o no responde en 5 segundos, la fila queda como `failed` con el error.
+- **Cada intento queda en `email_log`.** Solo un admin la lee. Si Resend rechaza el correo o no responde en 5 segundos, la fila guarda el error y queda en cola o como `failed`, según la causa (ver "Reintentos").
 
 ### Avisos de entrega
 
@@ -532,6 +533,45 @@ unset SECRET KEY
 ```
 
 La respuesta es 200 aunque el `email_id` no exista. La firma vale cinco minutos.
+
+### Reintentos
+
+Un envío que falla por una causa pasajera queda en cola y se vuelve a intentar a los 5 minutos, 15 minutos, 1 hora y 4 horas (#166). Al quinto fallo queda como `failed`. La tarea es `POST /tareas/correos`: reintenta hasta 20 envíos vencidos por corrida y borra los datos de plantilla de las filas con más de 90 días.
+
+| Variable            | Qué es                                                                  | Dónde se obtiene           |
+| ------------------- | ----------------------------------------------------------------------- | -------------------------- |
+| `EMAIL_TASK_SECRET` | Secreto de la tarea, 32 caracteres o más y sin espacios. **Es secreto** | Se genera, uno por entorno |
+
+Generarlo: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+
+- **Es opcional para arrancar.** Sin él la ruta responde 401 a todo y deja una línea en el registro.
+- **En pruebas** es inventado y está en `tests/support/test-env.ts`.
+
+| Entorno    | Dónde se pone                                               | Quién llama a la ruta          |
+| ---------- | ----------------------------------------------------------- | ------------------------------ |
+| Local      | `.env.local`, solo si se va a llamar a mano                 | Nadie: no hay tarea programada |
+| Pruebas    | Ya viene puesto                                             | Las pruebas                    |
+| Staging    | Railway (`staging`, sellada) y Vault de `volleytip-dev`     | `pg_cron`                      |
+| Producción | Railway (`production`, sellada) y Vault de `volleytip-prod` | `pg_cron`                      |
+
+Llamarla a mano en local, con `npm run dev` encendido (Git Bash):
+
+```
+read -rsp "Secreto de la tarea: " SECRET && echo
+curl -i -X POST http://localhost:3740/tareas/correos -H "Authorization: Bearer $SECRET"
+unset SECRET
+```
+
+Programarla en cada proyecto alojado, una vez, después de la migración. En el SQL Editor de Supabase, con la dirección y el secreto de ese entorno:
+
+```sql
+select vault.create_secret('<SITE_ORIGIN>/tareas/correos', 'email_task_url');
+select vault.create_secret('<EMAIL_TASK_SECRET>', 'email_task_secret');
+select public.sync_email_retry_schedule();
+select schedule from cron.job where jobname = 'retry-queued-emails';
+```
+
+La última consulta tiene que devolver `*/5 * * * *`. La migración no lleva ninguno de los dos valores: la tarea los lee de Vault cada vez que corre. Para cambiar el secreto se cambia en Railway y en Vault (`vault.update_secret`), sin volver a programar. Las respuestas de cada llamada quedan en `net._http_response` durante unas horas.
 
 ## Dirección pública del sitio
 

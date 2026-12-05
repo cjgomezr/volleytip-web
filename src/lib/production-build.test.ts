@@ -74,6 +74,7 @@ const SENTINEL_ENV = {
   BUNNY_STREAM_CDN_HOST: "videos-de-prueba.b-cdn.net",
   RESEND_API_KEY: "centinela-llave-de-resend-8b27d4",
   RESEND_WEBHOOK_SECRET: "whsec_Y2VudGluZWxhLXNlY3JldG8tZGUtYXZpc29z",
+  EMAIL_TASK_SECRET: "centinela-secreto-de-la-tarea-de-correos-91ce",
 } as const;
 const SECRET_SENTINELS = [
   SENTINEL_ENV.SUPABASE_URL,
@@ -84,6 +85,7 @@ const SECRET_SENTINELS = [
   SENTINEL_ENV.BUNNY_STREAM_API_KEY,
   SENTINEL_ENV.RESEND_API_KEY,
   SENTINEL_ENV.RESEND_WEBHOOK_SECRET,
+  SENTINEL_ENV.EMAIL_TASK_SECRET,
 ];
 
 interface ClientAsset {
@@ -605,6 +607,22 @@ describe("avisos de Resend en el servidor construido", () => {
 
       // 401 y no 400: lo rechaza la falta de firma, no la comprobación de
       // origen de los formularios.
+      expect(status).toBe(401);
+    },
+    REACHES_ACTION_TEST_TIMEOUT_MS,
+  );
+});
+
+describe("tarea de correos en el servidor construido", () => {
+  it(
+    "un POST sin secreto y de otro origen llega a la ruta y recibe 401",
+    () => {
+      const status = submitBehindProxy(
+        "staging.volleytip.com",
+        "https://sitio-ajeno.test",
+        { pathname: "/tareas/correos" },
+      );
+
       expect(status).toBe(401);
     },
     REACHES_ACTION_TEST_TIMEOUT_MS,

@@ -70,6 +70,7 @@ describe("env del servidor", () => {
         bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
         emailDelivery: { transport: "resend", apiKey: "re_llave-de-resend" },
         resendWebhookSecret: null,
+        emailTaskSecret: null,
       },
     });
   });
@@ -555,6 +556,35 @@ describe("entorno: secreto de los avisos de Resend", () => {
       );
 
       expect(message).toContain("RESEND_WEBHOOK_SECRET no es");
+      expect(message).not.toContain(secret);
+    },
+  );
+});
+
+describe("entorno: secreto de la tarea de correos", () => {
+  const SECRET = "secreto-de-la-tarea-solo-para-pruebas-0123456789";
+
+  it("es opcional: sin él arranca", () => {
+    expect(parseServerEnv(VALID_SOURCE)).toMatchObject({
+      ok: true,
+      env: { emailTaskSecret: null },
+    });
+  });
+
+  it("lo entrega cuando está", () => {
+    expect(
+      parseServerEnv(withOverrides({ EMAIL_TASK_SECRET: SECRET })),
+    ).toMatchObject({ ok: true, env: { emailTaskSecret: SECRET } });
+  });
+
+  it.each(["corto-secreto", `${SECRET} con espacios`])(
+    "rechaza %j sin imprimirlo",
+    (secret) => {
+      const message = expectFailure(
+        withOverrides({ EMAIL_TASK_SECRET: secret }),
+      );
+
+      expect(message).toContain("EMAIL_TASK_SECRET");
       expect(message).not.toContain(secret);
     },
   );

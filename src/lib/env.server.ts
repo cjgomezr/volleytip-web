@@ -42,6 +42,7 @@ export const SERVER_ENV_VARIABLES = [
 export const OPTIONAL_SERVER_ENV_VARIABLES = [
   "GOOGLE_SIGN_IN_ENABLED",
   "RESEND_WEBHOOK_SECRET",
+  "EMAIL_TASK_SECRET",
 ] as const;
 
 /** Obligatorias solo en los entornos alojados (staging y producción). En
@@ -92,6 +93,9 @@ export interface ServerEnv {
   /** Secreto de firma del destino de avisos de Resend de este entorno.
    * `null` si no tiene: los avisos no se aceptan. */
   readonly resendWebhookSecret: string | null;
+  /** Con él llama `pg_cron` a la tarea de correos. `null` si no tiene: la
+   * tarea no atiende a nadie. */
+  readonly emailTaskSecret: string | null;
 }
 
 export type EnvSource = Readonly<Record<string, string | undefined>>;
@@ -103,6 +107,7 @@ export type ServerEnvResult =
 const LINE_BREAK = "\n";
 const HTTP_PROTOCOLS: readonly string[] = ["http:", "https:"];
 const MIN_FORM_PROTECTION_SECRET_LENGTH = 32;
+const MIN_EMAIL_TASK_SECRET_LENGTH = 32;
 const FLAG_VALUES: readonly string[] = ["true", "false"];
 const FLAG_ON = "true";
 // Los caracteres que admite el nombre de una cabecera HTTP.
@@ -292,6 +297,19 @@ function findInvalidResendValues(values: PresentValues): string[] {
   return invalid;
 }
 
+function findInvalidEmailTaskSecret(values: PresentValues): string[] {
+  const { EMAIL_TASK_SECRET: secret } = values;
+  const isValid =
+    secret === undefined ||
+    (secret.length >= MIN_EMAIL_TASK_SECRET_LENGTH &&
+      VISIBLE_ASCII.test(secret));
+  return isValid
+    ? []
+    : [
+        `EMAIL_TASK_SECRET no es válido. Debe tener ${String(MIN_EMAIL_TASK_SECRET_LENGTH)} caracteres o más, sin espacios ni tildes.`,
+      ];
+}
+
 function findMissingValues(values: PresentValues): string[] {
   const isHosted = HOSTED_ENVIRONMENTS.includes(values.APP_ENV ?? "");
   const required = [
@@ -311,6 +329,7 @@ function findInvalidValues(values: PresentValues): string[] {
     ...findInvalidFlags(values),
     ...findInvalidBunnyStreamValues(values),
     ...findInvalidResendValues(values),
+    ...findInvalidEmailTaskSecret(values),
   ];
 }
 
@@ -373,6 +392,7 @@ function buildServerEnv(values: CompleteValues): ServerEnv | undefined {
     bunnyStreamCdnHost: values.BUNNY_STREAM_CDN_HOST,
     emailDelivery,
     resendWebhookSecret: values.RESEND_WEBHOOK_SECRET ?? null,
+    emailTaskSecret: values.EMAIL_TASK_SECRET ?? null,
   };
 }
 

@@ -46,6 +46,11 @@ interface EmailRow {
 
 const ANONYMOUS: Session = { kind: "anonymous" };
 const SERVICE: Session = { kind: "service" };
+const REJECTED = {
+  error: "rechazado",
+  nextAttemptAt: null,
+  countsAttempt: true,
+} as const;
 const PERMISSION_DENIED = /permission denied|row-level security/i;
 // Los correos de prueba llevan este dominio para borrarlos sin tocar otros.
 const TEST_DOMAIN = "prueba-email-log.test";
@@ -219,7 +224,7 @@ describeIntegration("email_log: envío contra la base", () => {
     const log = createEmailLog(service);
     const entry = buildEntry();
     const first = await log.queue(entry);
-    await log.markFailed(first.record, "rechazado");
+    await log.markFailed(first.record, REJECTED);
 
     const second = await log.queue(entry);
 
@@ -276,7 +281,7 @@ describeIntegration("email_log: envío contra la base", () => {
     const entry = buildEntry();
     const { record } = await log.queue(entry);
 
-    await log.markFailed(record, "rechazado");
+    await log.markFailed(record, REJECTED);
 
     expect(await readRow(entry.to)).toMatchObject({
       status: "failed",

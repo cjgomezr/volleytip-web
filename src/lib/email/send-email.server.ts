@@ -15,6 +15,8 @@ import {
   type Language,
 } from "../i18n/languages";
 import { createServiceSupabaseClient } from "../supabase/service-client.server";
+import { deliverEmail } from "./deliver-email.server";
+import { describeError } from "./describe-error";
 import {
   createEmailLog,
   type EmailLog,
@@ -23,13 +25,10 @@ import {
   type NewEmailLogEntry,
   type QueuedEmail,
 } from "./email-log.server";
-import {
-  EMAIL_SENDER,
-  type DeliveryResult,
-  type EmailTransport,
-} from "./email-transport";
+import type { DeliveryResult, EmailTransport } from "./email-transport";
 import { openEmailTransport } from "./open-email-transport.server";
-import { renderEmail, type EmailMessage } from "./templates.server";
+import { planFailure } from "./retry-policy";
+import type { EmailMessage } from "./templates.server";
 
 export type EmailRequest = EmailMessage & {
   readonly to: string;
@@ -81,10 +80,6 @@ function openDependencies(): EmailDependencies {
   };
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 async function chooseLanguage(
   requested: string,
   { loadActiveLanguages: load }: EmailDependencies,
@@ -105,7 +100,9 @@ function describeExisting(
     console.error(`${REUSED_KEY} Fila ${id}.`);
     return { ok: false, emailLogId: null, error: REUSED_KEY };
   }
-  if (status === "failed" || status === "bounced") {
+  // En cola con un error: falló y espera su reintento. No cuenta como enviado.
+  const isAwaitingRetry = status === "queued" && lastError !== null;
+  if (status === "failed" || status === "bounced" || isAwaitingRetry) {
     return {
       ok: false,
       emailLogId: id,
@@ -119,34 +116,6 @@ function describeExisting(
     status: status === "queued" ? "queued" : "sent",
     emailLogId: id,
   };
-}
-
-interface Delivery {
-  readonly request: EmailRequest;
-  readonly to: string;
-  readonly language: Language;
-  readonly record: EmailLogRecord;
-}
-
-async function attemptDelivery(
-  { request, to, language, record }: Delivery,
-  { transport, siteOrigin }: EmailDependencies,
-): Promise<DeliveryResult> {
-  try {
-    return await transport.deliver({
-      ...renderEmail(request, { language, siteOrigin }),
-      from: EMAIL_SENDER,
-      to,
-      // La fila es el envío: un reintento suyo lleva la misma llave.
-      idempotencyKey: record.id,
-    });
-  } catch (error) {
-    // La fila ya existe: el fallo se anota en ella en vez de subir.
-    return {
-      ok: false,
-      error: `No se pudo enviar el correo: ${describeError(error)}`,
-    };
-  }
 }
 
 async function buildEntry(
@@ -191,7 +160,8 @@ async function recordOutcome(
         sentAt: now(),
       });
     } else {
-      await log.markFailed(record, outcome.error);
+      const context = { attempts: record.attempts, now: now() };
+      await log.markFailed(record, planFailure(outcome, context));
     }
   } catch (error) {
     // El correo ya salió o ya falló: quien llama tiene que saber cuál de las
@@ -216,8 +186,9 @@ export async function sendEmail(
   if (!isNew) {
     return describeExisting(record, entry);
   }
-  const outcome = await attemptDelivery(
-    { request, to: entry.to, language: entry.language, record },
+  const { to, language } = entry;
+  const outcome = await deliverEmail(
+    { id: record.id, to, language, message: request },
     dependencies,
   );
   await recordOutcome(record, outcome, dependencies);

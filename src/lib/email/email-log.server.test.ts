@@ -75,7 +75,15 @@ describe("email_log: errores de la base", () => {
       (log: EmailLog) =>
         log.markSent(RECORD, { providerId: "abc", sentAt: new Date() }),
     ],
-    ["markFailed", (log: EmailLog) => log.markFailed(RECORD, "rechazado")],
+    [
+      "markFailed",
+      (log: EmailLog) =>
+        log.markFailed(RECORD, {
+          error: "rechazado",
+          nextAttemptAt: null,
+          countsAttempt: true,
+        }),
+    ],
   ])("%s se rinde si la base no responde", async (_case, operate) => {
     vi.stubGlobal(
       "fetch",

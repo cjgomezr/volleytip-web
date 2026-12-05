@@ -91,6 +91,7 @@ export type Database = {
           idempotency_key: string;
           last_error: string | null;
           locale: string;
+          next_attempt_at: string | null;
           provider_id: string | null;
           related_entity: string | null;
           related_id: string | null;
@@ -112,6 +113,7 @@ export type Database = {
           idempotency_key: string;
           last_error?: string | null;
           locale: string;
+          next_attempt_at?: string | null;
           provider_id?: string | null;
           related_entity?: string | null;
           related_id?: string | null;
@@ -132,6 +134,7 @@ export type Database = {
           idempotency_key?: string;
           last_error?: string | null;
           locale?: string;
+          next_attempt_at?: string | null;
           provider_id?: string | null;
           related_entity?: string | null;
           related_id?: string | null;
@@ -853,6 +856,10 @@ export type Database = {
           id: string;
         }[];
       };
+      call_email_retry_task: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       check_rate_limit: {
         Args: {
           p_key: string;
@@ -860,6 +867,17 @@ export type Database = {
           p_window_seconds: number;
         };
         Returns: boolean;
+      };
+      claim_due_emails: {
+        Args: { p_lease_seconds: number; p_limit: number };
+        Returns: {
+          attempts: number;
+          id: string;
+          locale: string;
+          template: string;
+          template_data: Json;
+          to_email: string;
+        }[];
       };
       classify_draft_tip: {
         Args: {
@@ -1035,6 +1053,10 @@ export type Database = {
       set_reply_template_active: {
         Args: { p_id: string; p_is_active: boolean };
         Returns: boolean;
+      };
+      sync_email_retry_schedule: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       tip_snapshot: { Args: { p_tip_id: string }; Returns: Json };
       write_faq_translations: {

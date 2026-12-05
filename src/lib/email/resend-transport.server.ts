@@ -6,15 +6,73 @@
  * https://resend.com/docs/api-reference/emails/send-email
  * https://resend.com/docs/dashboard/emails/idempotency-keys
  * https://resend.com/docs/api-reference/errors
+ * y, para los reintentos, el 5 de diciembre de 2026:
+ * https://resend.com/docs/api-reference/rate-limit
  */
 
 import { Resend, type ErrorResponse } from "resend";
 
-import type { DeliveryResult, EmailTransport } from "./email-transport";
+import type {
+  DeliveryFailure,
+  DeliveryResult,
+  EmailTransport,
+} from "./email-transport";
 
 const REQUEST_TIMEOUT_MS = 5_000;
 const MS_PER_SECOND = 1_000;
 const TIMEOUT_ERROR = `Resend no respondió en ${String(REQUEST_TIMEOUT_MS / MS_PER_SECOND)} segundos.`;
+
+// La cuota del mes también espera al día siguiente: no gasta intentos.
+const QUOTA_ERRORS: readonly string[] = [
+  "daily_quota_exceeded",
+  "monthly_quota_exceeded",
+];
+// El correo en sí está mal. `invalid_idempotent_request`: Resend ya recibió
+// esta fila con otro contenido, y volver a pedirlo podría duplicarla.
+const PERMANENT_ERRORS: readonly string[] = [
+  "invalid_attachment",
+  "invalid_idempotency_key",
+  "invalid_idempotent_request",
+  "invalid_parameter",
+  "missing_required_field",
+];
+// `validation_error` con estos estados es del correo; con 401 o 403 es de la
+// configuración (llave o dominio) y una persona lo puede arreglar.
+const INVALID_EMAIL_STATUSES: readonly number[] = [400, 422];
+
+function classify({
+  name,
+  statusCode,
+}: ErrorResponse): DeliveryFailure["kind"] {
+  if (QUOTA_ERRORS.includes(name)) return "quota";
+  const isInvalidEmail =
+    name === "validation_error" &&
+    INVALID_EMAIL_STATUSES.includes(statusCode ?? 0);
+  return PERMANENT_ERRORS.includes(name) || isInvalidEmail
+    ? "permanent"
+    : "transient";
+}
+
+function readRetryAfter(
+  headers: Record<string, string> | null,
+): number | undefined {
+  const seconds = Number(headers?.["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+function buildRejection(
+  error: ErrorResponse,
+  headers: Record<string, string> | null,
+): DeliveryFailure {
+  const kind = classify(error);
+  const reason = describeRejection(error);
+  return {
+    ok: false,
+    kind,
+    error: kind === "quota" ? `Se acabó la cuota de envíos. ${reason}` : reason,
+    retryAfterSeconds: readRetryAfter(headers),
+  };
+}
 
 function describeRejection({
   name,
@@ -35,20 +93,20 @@ export function createResendTransport(apiKey: string): EmailTransport {
         abort.abort();
       }, REQUEST_TIMEOUT_MS);
       try {
-        const { data, error } = await resend.emails.send(email, {
+        const { data, error, headers } = await resend.emails.send(email, {
           idempotencyKey,
           signal: abort.signal,
         });
         if (error !== null) {
           // Cortada por tiempo, el cliente solo dice que no pudo pedir.
-          const reason = abort.signal.aborted
-            ? TIMEOUT_ERROR
-            : describeRejection(error);
-          return { ok: false, error: reason };
+          return abort.signal.aborted
+            ? { ok: false, kind: "transient", error: TIMEOUT_ERROR }
+            : buildRejection(error, headers);
         }
         if (typeof data.id !== "string") {
           return {
             ok: false,
+            kind: "transient",
             error: "Resend respondió sin el identificador del correo.",
           };
         }

@@ -22,6 +22,7 @@ const TEST_SERVER_ENV: ServerEnv = {
   bunnyStreamCdnHost: "videos-de-prueba.b-cdn.net",
   emailDelivery: { transport: "log" },
   resendWebhookSecret: null,
+  emailTaskSecret: null,
 };
 
 /**

@@ -106,6 +106,8 @@ export default [
   route("healthz", "routes/healthz.ts"),
   // Los avisos de entrega de Resend. De recurso: sin sesión y solo POST.
   route("webhooks/resend", "routes/resend-webhook.ts"),
+  // La tarea de correos que llama `pg_cron`. De recurso: pide su secreto.
+  route("tareas/correos", "routes/email-tasks.ts"),
   // Los archivos con que el celular abre `/r/` en la app. Son de recurso:
   // sin cáscara, sin idioma y sin redirección.
   route(".well-known/assetlinks.json", "routes/assetlinks.ts"),

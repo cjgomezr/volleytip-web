@@ -38,6 +38,8 @@ const EXEMPT_PREFIXES = [
   "/.well-known",
   // Los avisos de entrega siguen llegando de correos ya enviados.
   "/webhooks/resend",
+  // Los correos en cola siguen saliendo.
+  "/tareas/correos",
   // El panel y su entrada, en cada idioma (FR-056).
   "/admin",
   "/en/admin",

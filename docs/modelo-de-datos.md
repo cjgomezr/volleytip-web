@@ -353,7 +353,7 @@ Los códigos de 6 dígitos y los enlaces de un solo uso los maneja Supabase Auth
 
 ### `email_log`
 
-`id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. Lo que Resend avisa de cada correo cambia `status` (suma `delayed`, `delivered`, `bounced` y `complained`) y llena `delivery_at`, `delivery_reason` y `retry_blocked` (rebotado o spam: no se reintenta). El estado solo avanza, según `email_status_rank`. W11a le suma después cuándo toca el siguiente intento.
+`id`, `idempotency_key` (única, hasta 256 caracteres: evita envíos duplicados), `template`, `to_email` (en minúsculas y sin espacios), `locale`, `template_data` (jsonb, un objeto o nulo: los datos para volver a armar el correo; se borran a los 90 días), `related_entity` y `related_id` (a qué se refiere; van juntos o ninguno), `status` (`email_status`), `provider_id` (el identificador de Resend), `attempts`, `last_error`, `sent_at`, `created_at`, `updated_at` (FR-069). La escribe solo el servidor, no borra filas y por la API solo la lee un admin. Lo que Resend avisa de cada correo cambia `status` (suma `delayed`, `delivered`, `bounced` y `complained`) y llena `delivery_at`, `delivery_reason` y `retry_blocked` (rebotado o spam: no se reintenta). El estado solo avanza, según `email_status_rank`. `next_attempt_at` dice cuándo toca el siguiente intento de un envío en cola; la tarea los toma con `claim_due_emails`, y `template_data` se borra a los 90 días.
 
 ### `resend_events`
 
@@ -386,6 +386,7 @@ Las operaciones que no admiten carrera son funciones de Postgres. Cada una corre
 | `search_checkin(event_id, query, staff)` | Busca por nombre del jugador o WhatsApp del comprador. Devuelve nombre del jugador, plan, nombre del comprador y los últimos 4 dígitos de su WhatsApp | FR-049, AC-066 |
 | `transfer_ticket(ticket_token, new_player, verification)` | Exige la prueba de que quien cede es el comprador (código enviado a su correo o sesión de "Mis compras"). Anula el tiquete, crea la inscripción y el tiquete nuevos, y registra la cesión. Rechaza si es el día del camp o después | FR-119, AC-056 |
 | `register_tour_attendance(event_id, data, flags)` | Inserta o actualiza por WhatsApp, aplica los topes y decide `confirmed` o `pending_review` | FR-131, FR-136, AC-060, AC-064 |
+| `claim_due_emails(limit, lease_seconds)` | Toma los envíos en cola que ya vencieron, con bloqueo de fila (`skip locked`), y los aparta durante el plazo. No entrega los bloqueados por rebote o spam | FR-069 |
 | `grant_entitlement` / `revoke_entitlement` | Acceso manual y revocación, con bitácora | FR-092, AC-040 |
 
 Los precios, el código de club y el envío **siempre se recalculan en el servidor** dentro de `create_pending_order`. Lo que manda el navegador solo dice qué ítems y cuántos.
@@ -420,6 +421,7 @@ Reglas que el PRD de cada epic debe probar:
 | Vencer pedidos y liberar reservas | Cada minuto | `expire_pending_orders()`. No vence pedidos con pago pendiente en Wompi |
 | Conciliar con Wompi | Diaria | Compara pedidos pendientes y pagados contra la API de Wompi (RSK-002) |
 | Recordatorio de carrito | Cada hora | Un correo a las 24 horas, una sola vez (FR-102) |
+| Reintentar correos y borrar datos viejos | Cada 5 minutos, solo en los entornos alojados | `pg_cron` y `pg_net` llaman a `POST /tareas/correos` con el secreto guardado en Vault (FR-069) |
 | Recordatorio de camp | Diaria, 6 p. m. | A los inscritos del camp del día siguiente (FR-068) |
 | Recordatorio del Tour | Diaria | A los registros confirmados de la parada del día siguiente (FR-131) |
 | Alerta de registros del Tour | Cada 10 minutos | Más de 30 registros en una hora en una parada (FR-136) |

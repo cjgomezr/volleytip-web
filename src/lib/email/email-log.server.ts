@@ -6,6 +6,7 @@
 import type { Database, Json } from "../database.types";
 import type { Language } from "../i18n/languages";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
+import type { FailurePlan } from "./retry-policy";
 
 export type EmailStatus = Database["public"]["Enums"]["email_status"];
 
@@ -51,8 +52,9 @@ export interface EmailLog {
   queue(entry: NewEmailLogEntry): Promise<QueuedEmail>;
   /** Anota un intento que salió bien. */
   markSent(record: EmailLogRecord, details: SentDetails): Promise<void>;
-  /** Anota un intento que falló. */
-  markFailed(record: EmailLogRecord, error: string): Promise<void>;
+  /** Anota un intento que falló: vuelve a la cola con su próxima fecha o
+   * queda fallido. */
+  markFailed(record: EmailLogRecord, plan: FailurePlan): Promise<void>;
 }
 
 type EmailLogChanges = Database["public"]["Tables"]["email_log"]["Update"];
@@ -176,12 +178,14 @@ export function createEmailLog(
         provider_id: providerId,
         sent_at: sentAt.toISOString(),
         last_error: null,
+        next_attempt_at: null,
       }),
-    markFailed: (record, error) =>
+    markFailed: (record, { error, nextAttemptAt, countsAttempt }) =>
       update(connection, record.id, {
-        status: "failed",
-        attempts: record.attempts + 1,
+        status: nextAttemptAt === null ? "failed" : "queued",
+        attempts: record.attempts + (countsAttempt ? 1 : 0),
         last_error: error,
+        next_attempt_at: nextAttemptAt?.toISOString() ?? null,
       }),
   };
 }
