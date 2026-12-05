@@ -369,6 +369,9 @@ El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega además: las respuestas 
 ### Fase 2
 `galleries` y `gallery_items` quedan definidas en el PRD de W12.
 
+### `message_replies`
+`id`, `message_id`, `direction` (`outbound`, `inbound`; la entrante la usará #171), `author_id`, `subject` (hasta 150), `body` (texto con saltos de línea, hasta 5.000), `submission_key` (única: enviar dos veces el formulario deja una sola respuesta), `email_log_id`, `status` (`pending`, `sent`, `unsent`, `bounced`), `error`, `created_at`, `sent_at` (FR-064). Solo un admin la lee y la escribe; una sesión no cambia lo escrito ni la borra. Se crea con `create_message_reply` y su resultado lo anota `settle_message_reply`, que además mueve el estado del mensaje: al salir pasa a `answered` y al rebotar vuelve a `new`. Un disparador de `email_log` la llama con los reintentos y los avisos de Resend.
+
 ## 12. Funciones de base de datos
 
 Las operaciones que no admiten carrera son funciones de Postgres. Cada una corre en una transacción, bloquea las filas que toca y la aplicación no las reemplaza con "leer y luego escribir".
