@@ -387,6 +387,7 @@ Las operaciones que no admiten carrera son funciones de Postgres. Cada una corre
 | `transfer_ticket(ticket_token, new_player, verification)` | Exige la prueba de que quien cede es el comprador (código enviado a su correo o sesión de "Mis compras"). Anula el tiquete, crea la inscripción y el tiquete nuevos, y registra la cesión. Rechaza si es el día del camp o después | FR-119, AC-056 |
 | `register_tour_attendance(event_id, data, flags)` | Inserta o actualiza por WhatsApp, aplica los topes y decide `confirmed` o `pending_review` | FR-131, FR-136, AC-060, AC-064 |
 | `claim_due_emails(limit, lease_seconds)` | Toma los envíos en cola que ya vencieron, con bloqueo de fila (`skip locked`), y los aparta durante el plazo. No entrega los bloqueados por rebote o spam | FR-069 |
+| `requeue_email(id)` | Devuelve un envío fallido a la cola con los intentos en cero y una llave nueva para Resend. Rechaza los rebotados, los de spam y los que ya no tienen datos | FR-069 |
 | `grant_entitlement` / `revoke_entitlement` | Acceso manual y revocación, con bitácora | FR-092, AC-040 |
 
 Los precios, el código de club y el envío **siempre se recalculan en el servidor** dentro de `create_pending_order`. Lo que manda el navegador solo dice qué ítems y cuántos.
