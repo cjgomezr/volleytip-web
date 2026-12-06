@@ -6,6 +6,7 @@
 
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import type { EmailAttachment } from "./email-transport";
+import { withStorageTimeout } from "./storage-timeout.server";
 
 export const ATTACHMENTS_BUCKET = "message-attachments";
 
@@ -30,7 +31,9 @@ export async function loadReplyAttachments(
   }
   return Promise.all(
     data.map(async ({ path, stored_name, content_type }) => {
-      const file = await client.storage.from(ATTACHMENTS_BUCKET).download(path);
+      const file = await withStorageTimeout(
+        client.storage.from(ATTACHMENTS_BUCKET).download(path),
+      );
       if (file.error !== null) {
         throw new Error(
           `No se pudo leer el adjunto ${stored_name}: ${file.error.message}`,

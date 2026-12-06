@@ -20,8 +20,9 @@ import { planFailure } from "./retry-policy";
 import { isEmailTemplateName, type EmailMessage } from "./templates.server";
 
 export const EMAILS_PER_RUN = 20;
-/** Más de lo que tarda una corrida llena (5 segundos por correo). */
-const CLAIM_LEASE_SECONDS = 600;
+/** Más de lo que tarda una corrida llena: con adjuntos, cada correo puede
+ * esperar al almacenamiento (15 s) y al proveedor (20 s). */
+const CLAIM_LEASE_SECONDS = 900;
 const TEMPLATE_DATA_RETENTION_DAYS = 90;
 const MS_PER_DAY = 86_400_000;
 

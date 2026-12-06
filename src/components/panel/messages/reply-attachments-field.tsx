@@ -93,6 +93,8 @@ function ChosenFiles({
 function useChosenFiles(outcome: ReplyOutcome | undefined): {
   readonly files: readonly File[];
   readonly problems: readonly AttachmentProblem[];
+  /** La persona ya tocó la selección. */
+  readonly hasChanged: boolean;
   readonly choose: (files: readonly File[]) => void;
 } {
   const [state, setState] = useState<{
@@ -107,6 +109,7 @@ function useChosenFiles(outcome: ReplyOutcome | undefined): {
     : [];
   return {
     files: state.files,
+    hasChanged: state.changedAfter !== null,
     problems: ownProblems.length > 0 ? ownProblems : serverProblems,
     choose: (files) => setState({ files, changedAfter: outcome }),
   };
@@ -126,7 +129,7 @@ export function ReplyAttachmentsField({
   const describe = useDescribeProblem();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const { files, problems, choose } = useChosenFiles(outcome);
+  const { files, problems, hasChanged, choose } = useChosenFiles(outcome);
   const hasError = problems.length > 0;
 
   // El campo es el que se envía: su selección tiene que ser la que se ve.
@@ -174,6 +177,11 @@ export function ReplyAttachmentsField({
       {/* La región existe siempre, para que un lector de pantalla anuncie el
           cambio. */}
       <div id={`${id}-status`} role="status">
+        {hasChanged && files.length === 0 ? (
+          <p className="mt-2 mb-0 text-[14px] leading-[1.5]">
+            {translate("panel.messages.reply.attachments.none")}
+          </p>
+        ) : null}
         {files.length === 0 ? null : (
           <p className="mt-2 mb-0 text-[14px] leading-[1.5]">
             {translate("panel.messages.reply.attachments.chosen", {
@@ -182,9 +190,10 @@ export function ReplyAttachmentsField({
             })}
           </p>
         )}
-        {problems.map((problem) => (
+        {problems.map((problem, index) => (
           <p
-            key={`${problem.reason}:${"name" in problem ? problem.name : ""}`}
+            // Dos archivos pueden llamarse igual y fallar por lo mismo.
+            key={`${String(index)}:${problem.reason}`}
             data-attachment-error
             className="mt-2 mb-0 flex items-start gap-2 text-[14px] font-semibold text-brand-red-deep"
           >

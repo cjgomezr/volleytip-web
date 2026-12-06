@@ -42,9 +42,11 @@ import { TextField } from "../../text-field";
 import { UnsentNotice } from "../unsent-notice";
 import { ReplyAttachmentsField } from "./reply-attachments-field";
 import {
+  followFileField,
   followReplyDraft,
   needsConfirmationToReplace,
   startReplyDraft,
+  type FileField,
   type ReplyDraft,
 } from "./reply-draft";
 
@@ -182,35 +184,38 @@ function OutcomeNotice({
   );
 }
 
-// Los archivos de un envío que no llegó hay que volver a elegirlos: el campo
-// se vacía y se dice.
-function useLostFiles(isUnsent: boolean): {
+// Cuándo hay que volver a elegir los archivos: el campo se vacía.
+function useFileField(
+  isUnsent: boolean,
+  outcome: ReplyOutcome | undefined,
+): {
   readonly fieldKey: number;
   readonly areLost: boolean;
   /** Corta un envío con archivos que se sabe que no van a entrar. */
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 } {
   const [sentFiles, setSentFiles] = useState(0);
-  const [state, setState] = useState({ isUnsent, fieldKey: 0, areLost: false });
-  if (state.isUnsent !== isUnsent) {
-    const areLost = isUnsent && sentFiles > 0;
-    setState({
-      isUnsent,
-      areLost,
-      fieldKey: state.fieldKey + (areLost ? 1 : 0),
-    });
+  const [field, setField] = useState<FileField>({
+    key: 0,
+    areLost: false,
+    isUnsent,
+    outcome,
+  });
+  // Ajustar el estado al pintar, como el borrador.
+  if (field.isUnsent !== isUnsent || field.outcome !== outcome) {
+    setField(followFileField(field, { isUnsent, outcome, sentFiles }));
   }
   return {
-    fieldKey: state.fieldKey,
-    areLost: state.areLost,
+    fieldKey: field.key,
+    areLost: field.areLost,
     onSubmit: (event) => {
-      const field = event.currentTarget.elements.namedItem(
+      const input = event.currentTarget.elements.namedItem(
         ATTACHMENTS_FIELD,
       ) as HTMLInputElement;
-      const files = [...(field.files ?? [])];
+      const files = [...(input.files ?? [])];
       if (findDeclaredProblems(files).length > 0) {
         event.preventDefault();
-        field.focus();
+        input.focus();
         return;
       }
       setSentFiles(files.length);
@@ -246,7 +251,7 @@ export function ReplyForm({
   const rejected = outcome?.status === "invalid" ? outcome : undefined;
   const formRef = useRef<HTMLFormElement>(null);
   const isHydrated = useIsHydrated();
-  const lostFiles = useLostFiles(fetcher.isUnsent);
+  const fileField = useFileField(fetcher.isUnsent, outcome);
   // El foco va al primer campo con error.
   useEffect(() => {
     formRef.current
@@ -259,7 +264,7 @@ export function ReplyForm({
       method="post"
       action={action}
       encType="multipart/form-data"
-      onSubmit={lostFiles.onSubmit}
+      onSubmit={fileField.onSubmit}
       noValidate
       className="mt-4 flex flex-col gap-4"
     >
@@ -271,10 +276,10 @@ export function ReplyForm({
           <TemplatePicker templates={templates} formRef={formRef} />
         </div>
         <ReplyFields proposedSubject={subject} rejected={rejected} />
-        <ReplyAttachmentsField key={lostFiles.fieldKey} outcome={outcome} />
+        <ReplyAttachmentsField key={fileField.fieldKey} outcome={outcome} />
       </div>
       {fetcher.isUnsent ? <UnsentNotice /> : null}
-      {lostFiles.areLost ? (
+      {fileField.areLost ? (
         <p role="alert" className="m-0 text-[15px] leading-[1.5] font-bold">
           {translate("panel.messages.reply.attachments.lost")}
         </p>

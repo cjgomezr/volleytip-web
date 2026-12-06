@@ -47,6 +47,14 @@ describe("adjuntos: límites", () => {
   });
 });
 
+describe("adjuntos: lo que dice el navegador", () => {
+  it("deja pasar un .jfif que dice ser JPEG", () => {
+    const file = { name: "foto.jfif", size: 1, type: "image/jpeg" };
+
+    expect(findDeclaredProblems([file])).toEqual([]);
+  });
+});
+
 describe("adjuntos: nombre en pantalla", () => {
   it("recorta uno largo y conserva su extensión", () => {
     const shown = shortenFileName(`${"a".repeat(200)}.pdf`);

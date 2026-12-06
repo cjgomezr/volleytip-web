@@ -216,6 +216,7 @@ export const panelEn = {
   "panel.messages.reply.attachments.hint":
     "Up to {files} PDF, JPG, PNG or WebP files, {size} MB in total.",
   "panel.messages.reply.attachments.chosen": "Chosen files: {count} ({size}).",
+  "panel.messages.reply.attachments.none": "No files chosen.",
   "panel.messages.reply.attachments.remove": "Remove",
   "panel.messages.reply.attachments.removeFile": "Remove {name}",
   "panel.messages.reply.attachments.error.type":

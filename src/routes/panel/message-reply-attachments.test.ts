@@ -44,6 +44,8 @@ interface StubOptions {
     readonly size_bytes: number;
   }[];
   readonly replies?: readonly unknown[];
+  /** Cómo falla guardar la respuesta: con código de la base o sin red. */
+  readonly saveFailure?: "database" | "archived" | "network";
 }
 
 interface Stub extends FakeSupabase {
@@ -56,6 +58,7 @@ function stub({
   failingUpload,
   existing,
   replies = [],
+  saveFailure,
 }: StubOptions = {}): Stub {
   const supabase = stubSupabase({ messages: [SAMPLE_MESSAGE] });
   const fallback = globalThis.fetch;
@@ -83,6 +86,14 @@ function stub({
     if (!pathname.endsWith("create_message_reply")) return Response.json(null);
     const body = (await request.json()) as Record<string, unknown>;
     created.push(body);
+    if (saveFailure === "network") throw new TypeError("fetch failed");
+    if (saveFailure !== undefined) {
+      const message =
+        saveFailure === "archived"
+          ? "message_replies_archived_check"
+          : "otra cosa";
+      return Response.json({ code: "23514", message }, { status: 400 });
+    }
     const attachments = (body.p_attachments ?? []) as {
       original_name: string;
       size_bytes: number;
@@ -294,11 +305,41 @@ describe("adjuntos: fallo al guardar", () => {
       formError: "storage",
       values: KEPT_TEXT,
     });
-    expect(api.removed).toEqual(api.uploads);
-    expect(api.removed).toHaveLength(1);
+    // También la que falló, por si alcanzó a quedar.
+    expect(api.removed).toHaveLength(2);
+    expect(api.removed[0]).toBe(api.uploads[0]);
     expect(api.created).toHaveLength(0);
     expect(sendEmail).not.toHaveBeenCalled();
     expect(api.auditRows).toHaveLength(0);
+  });
+});
+
+describe("adjuntos: la respuesta no se pudo guardar", () => {
+  it("si la base la rechazó, retira lo subido y no envía", async () => {
+    const api = stub({ saveFailure: "database" });
+
+    await expect(submit(pdf("a.pdf"))).rejects.toThrow(/No se pudo guardar/);
+
+    expect(api.removed).toEqual(api.uploads);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("con el mensaje archivado también", async () => {
+    const api = stub({ saveFailure: "archived" });
+
+    const { outcome } = await submit(pdf("a.pdf"));
+
+    expect(outcome).toMatchObject({ formError: "archived" });
+    expect(api.removed).toEqual(api.uploads);
+  });
+
+  it("sin saber si quedó guardada, conserva los archivos", async () => {
+    const api = stub({ saveFailure: "network" });
+
+    await expect(submit(pdf("a.pdf"))).rejects.toThrow(/No se pudo guardar/);
+
+    expect(api.uploads).toHaveLength(1);
+    expect(api.removed).toHaveLength(0);
   });
 });
 

@@ -204,8 +204,16 @@ describeIntegration("adjuntos: RLS y bucket", () => {
         ).not.toBeNull();
         await files.remove([path]);
       }
+      // Guardado como adjunto, tampoco un admin borra su archivo.
+      const reply = await create(admin, await seedMessage(), [
+        attachment({ path }),
+      ]);
+      await adminClient.storage.from(BUCKET).remove([path]);
+      expect(reply.id).toBeTruthy();
       const left = await service.storage.from(BUCKET).list(folder);
       expect(left.data?.map(({ name }) => name)).toEqual(["guia.pdf"]);
+      await database`delete from public.message_replies where id = ${reply.id}`;
+      // Sin respuesta que lo use, se puede retirar.
       expect(
         (await adminClient.storage.from(BUCKET).remove([path])).data,
       ).toHaveLength(1);

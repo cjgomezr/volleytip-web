@@ -478,8 +478,8 @@ for (const viewport of VIEWPORTS) {
       ]);
 
       await expect(chosen).toHaveCount(2);
-      await expect(page.getByRole("status").first()).toBeAttached();
-      await expect(page.getByText(/^Archivos elegidos: 2/)).toBeVisible();
+      const status = page.locator('[id$="-status"][role="status"]');
+      await expect(status).toContainText("Archivos elegidos: 2");
       await expectNoOverflowingText(page);
       const height = await page.evaluate(
         () => document.documentElement.scrollHeight,
@@ -492,9 +492,14 @@ for (const viewport of VIEWPORTS) {
 
       await expect(chosen).toHaveCount(1);
       await expect(field).toBeFocused();
+      await expect(status).toContainText("Archivos elegidos: 1");
       expect(
         await field.evaluate((input: HTMLInputElement) => input.files?.length),
       ).toBe(1);
+
+      await pressOn(chosen.getByRole("button"));
+
+      await expect(status).toHaveText("No hay archivos elegidos.");
     });
 
     test("un archivo de otro tipo se dice y no deja enviar", async ({
@@ -504,7 +509,10 @@ for (const viewport of VIEWPORTS) {
       await waitForSettledPage(page);
       await page.getByLabel("Texto").fill("Va el archivo.");
 
-      await page.getByLabel("Archivos adjuntos").setInputFiles(file("a.docx"));
+      await page.getByLabel("Archivos adjuntos").setInputFiles({
+        ...file("a.docx"),
+        mimeType: "application/msword",
+      });
       await page.getByRole("button", { name: "Enviar respuesta" }).click();
 
       await expect(
@@ -518,6 +526,34 @@ for (const viewport of VIEWPORTS) {
 }
 
 test.describe("bandeja real", () => {
+  test("si el envío no llega, conserva el texto y pide elegir los archivos", async ({
+    page,
+    signInToPanel,
+    inbox,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await page.goto(`/admin/mensajes/${inbox.orderId}`);
+    await page.waitForLoadState("networkidle");
+    await page.route("**/respuesta*", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
+    const body = page.getByLabel("Texto");
+    const send = page.getByRole("button", { name: "Enviar respuesta" });
+    const lost = page.getByText(/Los archivos no se enviaron/);
+    await body.fill("Va el PDF.");
+
+    for (const attempt of ["primero", "segundo"]) {
+      await page
+        .getByLabel("Archivos adjuntos")
+        .setInputFiles(file(`${attempt}.pdf`));
+      await send.click();
+
+      await expect(lost).toBeVisible();
+      await expect(page.locator("[data-chosen-files]")).toHaveCount(0);
+      await expect(body).toHaveValue("Va el PDF.");
+    }
+  });
+
   test("responde con un adjunto, lo lista y lo descarga", async ({
     page,
     signInToPanel,

@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ATTACHMENTS_BUCKET } from "../email/reply-attachment-files.server";
+import { withStorageTimeout } from "../email/storage-timeout.server";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import type { PreparedAttachment } from "./attachment-files.server";
 
@@ -19,18 +20,50 @@ export type UploadedAttachment = {
 
 /** No lanza: un archivo suelto en un bucket privado no lo ve nadie de fuera,
  * y quien responde necesita saber qué pasó con su respuesta. */
-export async function removeUploads(
+async function removePaths(
   client: TypedSupabaseClient,
-  uploads: readonly UploadedAttachment[],
+  paths: readonly string[],
 ): Promise<void> {
-  if (uploads.length === 0) return;
-  const paths = uploads.map(({ path }) => path);
-  const { error } = await client.storage.from(ATTACHMENTS_BUCKET).remove(paths);
-  if (error !== null) {
+  if (paths.length === 0) return;
+  try {
+    const { error } = await withStorageTimeout(
+      client.storage.from(ATTACHMENTS_BUCKET).remove([...paths]),
+    );
+    if (error !== null) throw error;
+  } catch (error) {
     console.error(
       `Quedaron adjuntos sin respuesta: ${paths.join(", ")}`,
       error,
     );
+  }
+}
+
+export function removeUploads(
+  client: TypedSupabaseClient,
+  uploads: readonly UploadedAttachment[],
+): Promise<void> {
+  return removePaths(
+    client,
+    uploads.map(({ path }) => path),
+  );
+}
+
+/** Por qué no subió, o `null` si subió. */
+async function uploadFile(
+  client: TypedSupabaseClient,
+  path: string,
+  { file, contentType }: PreparedAttachment,
+): Promise<unknown> {
+  try {
+    const bytes = await file.arrayBuffer();
+    const { error } = await withStorageTimeout(
+      client.storage
+        .from(ATTACHMENTS_BUCKET)
+        .upload(path, bytes, { contentType }),
+    );
+    return error;
+  } catch (error) {
+    return error;
   }
 }
 
@@ -42,14 +75,14 @@ export async function uploadAttachments(
   files: readonly PreparedAttachment[],
 ): Promise<readonly UploadedAttachment[] | null> {
   const uploaded: UploadedAttachment[] = [];
-  for (const { file, contentType, storedName, originalName, size } of files) {
+  for (const attachment of files) {
+    const { contentType, storedName, originalName, size } = attachment;
     const path = `${messageId}/${randomUUID()}/${storedName}`;
-    const { error } = await client.storage
-      .from(ATTACHMENTS_BUCKET)
-      .upload(path, await file.arrayBuffer(), { contentType });
-    if (error !== null) {
-      console.error(`No se pudo guardar un adjunto de ${messageId}`, error);
-      await removeUploads(client, uploaded);
+    const failure = await uploadFile(client, path, attachment);
+    if (failure !== null) {
+      console.error(`No se pudo guardar un adjunto de ${messageId}`, failure);
+      // También el que falló: pudo llegar a guardarse sin que lo dijera.
+      await removePaths(client, [...uploaded.map((item) => item.path), path]);
       return null;
     }
     uploaded.push({

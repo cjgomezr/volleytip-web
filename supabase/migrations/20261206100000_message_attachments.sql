@@ -23,12 +23,6 @@ create policy message_attachments_objects_insert on storage.objects
   to authenticated
   with check (bucket_id = 'message-attachments' and (select public.is_admin()));
 
--- Para retirar lo que se subió de una respuesta que no quedó guardada.
-create policy message_attachments_objects_delete on storage.objects
-  for delete
-  to authenticated
-  using (bucket_id = 'message-attachments' and (select public.is_admin()));
-
 create table public.message_attachments (
   id uuid primary key default gen_random_uuid(),
   reply_id uuid not null
@@ -82,6 +76,20 @@ create policy message_attachments_insert on public.message_attachments
   for insert
   to authenticated
   with check ((select public.is_admin()));
+
+-- Para retirar lo que se subió de una respuesta que no quedó guardada. El
+-- archivo de un adjunto guardado no se borra.
+create policy message_attachments_objects_delete on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'message-attachments'
+    and (select public.is_admin())
+    and not exists (
+      select 1 from public.message_attachments as saved
+      where saved.path = storage.objects.name
+    )
+  );
 
 -- La respuesta y sus adjuntos se guardan juntos: o quedan los dos o ninguno.
 drop function public.create_message_reply(uuid, uuid, text, text);

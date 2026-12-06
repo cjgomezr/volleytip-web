@@ -56,10 +56,19 @@ function hasAllowedExtension(name: string): boolean {
 /** Lo que se puede decir en el navegador, antes de enviar. El tipo de verdad
  * lo comprueba el servidor con el contenido. */
 export function findDeclaredProblems(
-  files: readonly { readonly name: string; readonly size: number }[],
+  files: readonly {
+    readonly name: string;
+    readonly size: number;
+    /** El que dice el navegador. */
+    readonly type?: string;
+  }[],
 ): readonly AttachmentProblem[] {
-  const perFile = files.flatMap(({ name, size }): AttachmentProblem[] => {
-    if (!hasAllowedExtension(name)) return [{ reason: "type", name }];
+  const perFile = files.flatMap(({ name, size, type }): AttachmentProblem[] => {
+    // Basta la extensión o el tipo: no se corta lo que el servidor aceptaría.
+    const isDeclared =
+      hasAllowedExtension(name) ||
+      Object.hasOwn(ATTACHMENT_EXTENSIONS, type ?? "");
+    if (!isDeclared) return [{ reason: "type", name }];
     return size === 0 ? [{ reason: "empty", name }] : [];
   });
   return [...perFile, ...findLimitProblems(files)];
