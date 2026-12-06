@@ -261,6 +261,7 @@ const REPLY: ReplyView = {
   delivery: "delivered",
   error: null,
   willRetry: false,
+  attachments: [],
 };
 
 describe("respuesta: formulario en pantalla", () => {
@@ -371,5 +372,34 @@ describe("respuesta: archivado en pantalla", () => {
     expect(html).toContain("Ya salió.");
     expect(html).not.toContain("<textarea");
     expect(html).toContain(`action="/admin/mensajes/${ID}/reabrir"`);
+  });
+});
+
+describe("adjuntos: lo que dice la pantalla", () => {
+  it.each([
+    ["storage", "La respuesta no salió: vuelve a elegirlos"],
+    ["tooLarge", "El límite es de 10 MB en total."],
+  ] as const)("dice el rechazo %s", (formError, text) => {
+    const html = render(
+      <MessageScreen
+        {...MESSAGE}
+        initialOutcome={{
+          status: "invalid",
+          values: {},
+          fieldErrors: {},
+          formError,
+        }}
+      />,
+    );
+
+    expect(html).toContain(text);
+  });
+
+  it("dice los límites junto al campo y admite solo esos tipos", () => {
+    const html = render(<MessageScreen {...MESSAGE} />);
+
+    expect(html).toContain("Hasta 5 archivos PDF, JPG, PNG o WebP");
+    expect(html).toContain('type="file"');
+    expect(html).toContain('encType="multipart/form-data"');
   });
 });

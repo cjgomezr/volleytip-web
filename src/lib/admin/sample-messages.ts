@@ -15,6 +15,9 @@ export const SAMPLE_MESSAGES_STATES = [
   "detalle-no-enviada",
   "detalle-errores",
   "detalle-archivado",
+  "detalle-adjuntos",
+  "detalle-error-tipo",
+  "detalle-error-tamano",
 ] as const;
 
 export type SampleMessagesState = (typeof SAMPLE_MESSAGES_STATES)[number];
@@ -205,6 +208,7 @@ function buildReply(
     delivery: "delivered",
     error: null,
     willRetry: false,
+    attachments: [],
     ...overrides,
   };
 }
@@ -215,6 +219,31 @@ const INVALID_REPLY: ReplyOutcome = {
   fieldErrors: { subject: "required", body: "required" },
   formError: null,
 };
+
+const SAMPLE_ATTACHMENTS: ReplyView["attachments"] = [
+  { id: "a1", name: "Guía del camp.pdf", size: "820 kB", href: "#" },
+  {
+    id: "a2",
+    name: "foto-de-la-cancha-donde-se-hace-el-ca….jpg",
+    size: "1,4 MB",
+    href: "#",
+  },
+];
+
+function buildRejectedFiles(
+  attachmentProblems: Extract<
+    ReplyOutcome,
+    { status: "invalid" }
+  >["attachmentProblems"],
+): ReplyOutcome {
+  return {
+    status: "invalid",
+    values: { subject: "Re: Un pedido", body: "Hola Laura, va el archivo." },
+    fieldErrors: {},
+    formError: null,
+    attachmentProblems,
+  };
+}
 
 /** Un estado de la muestra. `detailHref` es a donde llevan sus enlaces. */
 export function buildSampleMessages(
@@ -258,6 +287,21 @@ export function buildSampleMessages(
       });
     case "detalle-errores":
       return buildDetail(language, { initialOutcome: INVALID_REPLY });
+    case "detalle-adjuntos":
+      return buildDetail(language, {
+        status: "answered",
+        replies: [buildReply(language, { attachments: SAMPLE_ATTACHMENTS })],
+      });
+    case "detalle-error-tipo":
+      return buildDetail(language, {
+        initialOutcome: buildRejectedFiles([
+          { reason: "type", name: "presupuesto.docx" },
+        ]),
+      });
+    case "detalle-error-tamano":
+      return buildDetail(language, {
+        initialOutcome: buildRejectedFiles([{ reason: "size" }]),
+      });
     case "detalle-archivado":
       return buildDetail(language, {
         status: "archived",

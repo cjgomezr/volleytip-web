@@ -459,3 +459,27 @@ describe("correo: plantilla común", () => {
     },
   );
 });
+
+describe("adjuntos: envío", () => {
+  const ATTACHMENT = {
+    filename: "guia.pdf",
+    contentType: "application/pdf",
+    content: Buffer.from("%PDF-"),
+  };
+
+  it("el correo lleva los archivos de la respuesta", async () => {
+    const loadAttachments = vi.fn(() => Promise.resolve([ATTACHMENT]));
+
+    await sendEmail(
+      {
+        ...REQUEST,
+        template: "reply",
+        data: { subject: "Re", body: "Hola", attachmentsOf: "r1" },
+      },
+      buildDependencies({ loadAttachments }),
+    );
+
+    expect(loadAttachments).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(delivered[0]?.attachments).toEqual([ATTACHMENT]);
+  });
+});

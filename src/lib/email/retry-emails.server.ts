@@ -15,12 +15,14 @@ import {
 } from "./email-retry-store.server";
 import type { DeliveryFailure, DeliveryResult } from "./email-transport";
 import { openEmailTransport } from "./open-email-transport.server";
+import { loadReplyAttachments } from "./reply-attachment-files.server";
 import { planFailure } from "./retry-policy";
 import { isEmailTemplateName, type EmailMessage } from "./templates.server";
 
 export const EMAILS_PER_RUN = 20;
-/** Más de lo que tarda una corrida llena (5 segundos por correo). */
-const CLAIM_LEASE_SECONDS = 600;
+/** Más de lo que tarda una corrida llena: con adjuntos, cada correo puede
+ * esperar al almacenamiento (15 s) y al proveedor (20 s). */
+const CLAIM_LEASE_SECONDS = 900;
 const TEMPLATE_DATA_RETENTION_DAYS = 90;
 const MS_PER_DAY = 86_400_000;
 
@@ -39,8 +41,10 @@ export interface RetrySummary {
 type Outcome = "sent" | "requeued" | "failed";
 
 function openDependencies(): RetryDependencies {
+  const client = createServiceSupabaseClient();
   return {
-    store: createEmailRetryStore(createServiceSupabaseClient()),
+    loadAttachments: (replyId) => loadReplyAttachments(client, replyId),
+    store: createEmailRetryStore(client),
     transport: openEmailTransport(serverEnv),
     now: () => new Date(),
     siteOrigin: serverEnv.siteOrigin,

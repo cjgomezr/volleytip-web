@@ -51,6 +51,9 @@ const STATES = [
   "detalle-no-enviada",
   "detalle-errores",
   "detalle-archivado",
+  "detalle-adjuntos",
+  "detalle-error-tipo",
+  "detalle-error-tamano",
 ] as const;
 
 interface Inbox {
@@ -448,7 +451,147 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+const PDF = Buffer.from("%PDF-1.7\n%%EOF\n");
+
+function file(
+  name: string,
+  buffer: Buffer = PDF,
+): { name: string; mimeType: string; buffer: Buffer } {
+  return { name, mimeType: "application/pdf", buffer };
+}
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`archivos elegidos @ ${viewport.width}`, () => {
+    test.use({ viewport });
+
+    test("se ven, se anuncian, se quitan con el teclado y pasan axe", async ({
+      page,
+    }) => {
+      await page.goto("/dev/mensajes?estado=detalle-pedido");
+      await waitForSettledPage(page);
+      const field = page.getByLabel("Archivos adjuntos");
+      const chosen = page.locator("[data-chosen-files] li");
+
+      await field.setInputFiles([
+        file("a.pdf"),
+        file(`${"nombre-muy-largo-".repeat(12)}.pdf`),
+      ]);
+
+      await expect(chosen).toHaveCount(2);
+      const status = page.locator('[id$="-status"][role="status"]');
+      await expect(status).toContainText("Archivos elegidos: 2");
+      await expectNoOverflowingText(page);
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      await page.setViewportSize({ width: viewport.width, height });
+      await expectAccessibleWithoutOverflow(page);
+      await expectTouchHeight(chosen.getByRole("button"));
+
+      await pressOn(page.getByRole("button", { name: "Quitar a.pdf" }));
+
+      await expect(chosen).toHaveCount(1);
+      await expect(field).toBeFocused();
+      await expect(status).toContainText("Archivos elegidos: 1");
+      expect(
+        await field.evaluate((input: HTMLInputElement) => input.files?.length),
+      ).toBe(1);
+
+      await pressOn(chosen.getByRole("button"));
+
+      await expect(status).toHaveText("No hay archivos elegidos.");
+    });
+
+    test("un archivo de otro tipo se dice y no deja enviar", async ({
+      page,
+    }) => {
+      await page.goto("/dev/mensajes?estado=detalle-pedido");
+      await waitForSettledPage(page);
+      await page.getByLabel("Texto").fill("Va el archivo.");
+
+      await page.getByLabel("Archivos adjuntos").setInputFiles({
+        ...file("a.docx"),
+        mimeType: "application/msword",
+      });
+      await page.getByRole("button", { name: "Enviar respuesta" }).click();
+
+      await expect(
+        page.getByText("a.docx no es un archivo PDF, JPG, PNG ni WebP."),
+      ).toBeVisible();
+      await expect(page).toHaveURL("/dev/mensajes?estado=detalle-pedido");
+      await expect(page.getByLabel("Texto")).toHaveValue("Va el archivo.");
+      await expectAccessibleWithoutOverflow(page);
+    });
+  });
+}
+
 test.describe("bandeja real", () => {
+  test("si el envío no llega, conserva el texto y pide elegir los archivos", async ({
+    page,
+    signInToPanel,
+    inbox,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await page.goto(`/admin/mensajes/${inbox.orderId}`);
+    await page.waitForLoadState("networkidle");
+    await page.route("**/respuesta*", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
+    const body = page.getByLabel("Texto");
+    const send = page.getByRole("button", { name: "Enviar respuesta" });
+    const lost = page.getByText(/Los archivos no se enviaron/);
+    await body.fill("Va el PDF.");
+
+    for (const attempt of ["primero", "segundo"]) {
+      await page
+        .getByLabel("Archivos adjuntos")
+        .setInputFiles(file(`${attempt}.pdf`));
+      await send.click();
+
+      await expect(lost).toBeVisible();
+      await expect(page.locator("[data-chosen-files]")).toHaveCount(0);
+      await expect(body).toHaveValue("Va el PDF.");
+    }
+  });
+
+  test("responde con un adjunto, lo lista y lo descarga", async ({
+    page,
+    signInToPanel,
+    inbox,
+  }) => {
+    await signInToPanel({ role: "admin" });
+    await page.goto(`/admin/mensajes/${inbox.orderId}`);
+    await page.waitForLoadState("networkidle");
+    const field = page.getByLabel("Archivos adjuntos");
+    const send = page.getByRole("button", { name: "Enviar respuesta" });
+    await page.getByLabel("Texto").fill("Va el PDF.");
+
+    await field.setInputFiles(file("falso.pdf", Buffer.from("MZ no es")));
+    await send.click();
+    await expect(
+      page.getByText("falso.pdf no es un archivo PDF, JPG, PNG ni WebP."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Texto")).toHaveValue("Va el PDF.");
+
+    await pressOn(page.getByRole("button", { name: "Quitar falso.pdf" }));
+    // Pasa de 4 MB, el doble de lo que muchos servidores aceptan de fábrica.
+    const big = Buffer.concat([PDF, Buffer.alloc(9 * 1024 * 1024)]);
+    await field.setInputFiles(file("Guía del camp.pdf", big));
+    await send.click();
+
+    const link = page.getByRole("link", { name: /Guía del camp\.pdf/ });
+    await expect(link).toContainText("9 MB");
+    await expect(page.locator("[data-reply]")).toHaveAttribute(
+      "data-reply",
+      "sent",
+    );
+    await expect(page.locator("[data-chosen-files]")).toHaveCount(0);
+    const downloading = page.waitForEvent("download");
+    await link.click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe("Guia-del-camp.pdf");
+  });
+
   test("elige una plantilla, confirma antes de reemplazar y envía una sola vez", async ({
     page,
     signInToPanel,

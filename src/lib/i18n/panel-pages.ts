@@ -95,6 +95,15 @@ export const PANEL_ADMIN_PAGES = [
       en: "admin/messages/:messageId/reply",
     },
   },
+  // La descarga de un adjunto: redirige a un enlace que vence.
+  {
+    id: "adminMessageAttachment",
+    file: "routes/panel/message-attachment.ts",
+    path: {
+      es: "admin/mensajes/:messageId/adjuntos/:attachmentId",
+      en: "admin/messages/:messageId/attachments/:attachmentId",
+    },
+  },
   {
     id: "adminMessageArchive",
     file: "routes/panel/message-archive.tsx",

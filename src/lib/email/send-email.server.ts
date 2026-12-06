@@ -15,7 +15,7 @@ import {
   type Language,
 } from "../i18n/languages";
 import { createServiceSupabaseClient } from "../supabase/service-client.server";
-import { deliverEmail } from "./deliver-email.server";
+import { deliverEmail, type DeliveryContext } from "./deliver-email.server";
 import { describeError } from "./describe-error";
 import {
   createEmailLog,
@@ -27,6 +27,7 @@ import {
 } from "./email-log.server";
 import type { DeliveryResult, EmailTransport } from "./email-transport";
 import { openEmailTransport } from "./open-email-transport.server";
+import { loadReplyAttachments } from "./reply-attachment-files.server";
 import { planFailure } from "./retry-policy";
 import type { EmailMessage } from "./templates.server";
 
@@ -63,6 +64,7 @@ export interface EmailDependencies {
   readonly now: () => Date;
   /** El dominio público (`SITE_ORIGIN`) que llevan los correos. */
   readonly siteOrigin: string;
+  readonly loadAttachments?: DeliveryContext["loadAttachments"];
 }
 
 const UNDELIVERED = "El correo no se pudo entregar.";
@@ -71,8 +73,10 @@ const REUSED_KEY =
   "La llave de idempotencia ya es de un envío con otro destinatario u otra plantilla.";
 
 function openDependencies(): EmailDependencies {
+  const client = createServiceSupabaseClient();
   return {
-    log: createEmailLog(createServiceSupabaseClient()),
+    loadAttachments: (replyId) => loadReplyAttachments(client, replyId),
+    log: createEmailLog(client),
     transport: openEmailTransport(serverEnv),
     loadActiveLanguages: () => loadActiveLanguages(),
     now: () => new Date(),

@@ -372,6 +372,9 @@ El PRD de W11a (`docs/prd/w11a-correos-base.md`) agrega además: las respuestas 
 ### `message_replies`
 `id`, `message_id`, `direction` (`outbound`, `inbound`; la entrante la usará #171), `author_id`, `subject` (hasta 150), `body` (texto con saltos de línea, hasta 5.000), `submission_key` (única: enviar dos veces el formulario deja una sola respuesta), `email_log_id`, `status` (`pending`, `sent`, `unsent`, `bounced`), `error`, `created_at`, `sent_at` (FR-064). Solo un admin la lee y la escribe; una sesión no cambia lo escrito ni la borra. Se crea con `create_message_reply` y su resultado lo anota `settle_message_reply`, que además mueve el estado del mensaje: al salir pasa a `answered` y al rebotar vuelve a `new`. Un disparador de `email_log` la llama con los reintentos y los avisos de Resend.
 
+### `message_attachments`
+`id`, `reply_id`, `position` (1 a 5, única por respuesta), `original_name` (hasta 255), `stored_name` (limpio: el que lleva el correo y la descarga), `content_type` (PDF, JPEG, PNG o WebP, decidido por el contenido), `size_bytes`, `path`, `created_at` (FR-064). Los archivos viven en el bucket privado `message-attachments`; se descargan con un enlace firmado de 2 minutos. Solo un admin lee y escribe la tabla y el bucket; no se editan. `create_message_reply` guarda la respuesta y sus adjuntos en una transacción. Los 10 MB del total los comprueba el servidor. `email_log` solo guarda de qué respuesta son (`attachmentsOf` en `template_data`): cada envío y reintento los lee del almacenamiento.
+
 ## 12. Funciones de base de datos
 
 Las operaciones que no admiten carrera son funciones de Postgres. Cada una corre en una transacción, bloquea las filas que toca y la aplicación no las reemplaza con "leer y luego escribir".

@@ -9,7 +9,11 @@ import { useTranslate } from "~/lib/i18n/translations-context";
 
 import { FieldErrorIcon } from "../../field-error-icon";
 import { BADGE_STYLES } from "./message-badges";
-import { CARD_STYLES, CARD_TITLE_STYLES } from "./message-styles";
+import {
+  CARD_STYLES,
+  CARD_TITLE_STYLES,
+  TEXT_LINK_STYLES,
+} from "./message-styles";
 
 // El color acompaña al texto, que es el que dice el estado.
 const DELIVERY_STYLES: Record<ReplyDelivery, string> = {
@@ -19,6 +23,33 @@ const DELIVERY_STYLES: Record<ReplyDelivery, string> = {
   unsent: "bg-brand-red text-brand-night",
   pending: "bg-brand-mist text-brand-night",
 };
+
+// Enlaces de verdad y no `<Link>`: la descarga sale del sitio.
+function Attachments({
+  attachments,
+}: {
+  readonly attachments: ReplyView["attachments"];
+}): ReactElement | null {
+  const translate = useTranslate();
+  if (attachments.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="m-0 text-[13px] leading-[1.4] text-ink-subtle">
+        {translate("panel.messages.reply.attachments.list")}
+      </p>
+      <ul data-reply-attachments className="m-0 flex list-none flex-col p-0">
+        {attachments.map(({ id, name, size, href }) => (
+          <li key={id}>
+            <a href={href} className={`${TEXT_LINK_STYLES} gap-2`}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+              <span className="shrink-0 font-normal">{size}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function Reply(reply: ReplyView): ReactElement {
   const translate = useTranslate();
@@ -47,6 +78,7 @@ function Reply(reply: ReplyView): ReactElement {
       >
         {reply.body}
       </p>
+      <Attachments attachments={reply.attachments} />
       {error === null && !willRetry ? null : (
         <p
           data-reply-error

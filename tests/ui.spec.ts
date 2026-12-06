@@ -1962,6 +1962,9 @@ const MESSAGES_STATES = [
   "detalle-no-enviada",
   "detalle-errores",
   "detalle-archivado",
+  "detalle-adjuntos",
+  "detalle-error-tipo",
+  "detalle-error-tamano",
 ] as const;
 
 const MESSAGES_VARIANTS: readonly PanelVariant[] = MESSAGES_STATES.flatMap(
@@ -1977,6 +1980,36 @@ const MESSAGES_VARIANTS: readonly PanelVariant[] = MESSAGES_STATES.flatMap(
       needsHydration: true,
     })),
 );
+
+// El formulario de respuesta con archivos ya elegidos (#170): solo se llega
+// ahí eligiéndolos.
+for (const vp of viewports) {
+  test.describe(`mensajes con archivos elegidos @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("coincide con la línea base aprobada", async ({ page }) => {
+      await page.goto(`${APP_URL}/dev/mensajes?estado=detalle-pedido`);
+      await waitForSettledPage(page);
+      await page.getByLabel("Archivos adjuntos").setInputFiles(
+        ["Guía del camp.pdf", "cancha.jpg"].map((name) => ({
+          name,
+          mimeType: "application/octet-stream",
+          buffer: Buffer.alloc(300_000, 1),
+        })),
+      );
+      await expect(page.locator("[data-chosen-files] li")).toHaveCount(2);
+      const name = `panel-mensajes-archivos-elegidos-${vp.name}.png`;
+      await createMissingLocalBaseline(name, () =>
+        page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+      );
+      await expect(page).toHaveScreenshot(name, {
+        ...SCREENSHOT_OPTIONS,
+        fullPage: true,
+        maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
+      });
+    });
+  });
+}
 
 // La bitácora (#131): la lista con entradas, vacía y el detalle, en los dos
 // idiomas. La muestra no usa la base.

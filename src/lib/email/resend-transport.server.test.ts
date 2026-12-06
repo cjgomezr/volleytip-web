@@ -168,3 +168,51 @@ describe("reintentos: clasificación de Resend", () => {
     await expect(deliver()).resolves.toMatchObject({ kind: "transient" });
   });
 });
+
+describe("transporte de Resend con adjuntos", () => {
+  const WITH_FILE: OutgoingEmail = {
+    ...EMAIL,
+    attachments: [
+      {
+        filename: "guia.pdf",
+        contentType: "application/pdf",
+        content: Buffer.from("%PDF-"),
+      },
+    ],
+  };
+
+  it("los manda en Base64 con su nombre y su tipo", async () => {
+    const requests = simulateResend(() => Response.json({ id: "abc" }));
+
+    await createResendTransport("re_prueba").deliver(WITH_FILE);
+
+    expect(requests[0]?.body).toMatchObject({
+      attachments: [
+        {
+          filename: "guia.pdf",
+          content_type: "application/pdf",
+          content: Buffer.from("%PDF-").toString("base64"),
+        },
+      ],
+    });
+  });
+
+  it("espera 20 segundos antes de rendirse", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("x")));
+        }),
+    );
+
+    const result = createResendTransport("re_prueba").deliver(WITH_FILE);
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    await expect(result).resolves.toMatchObject({
+      error: "Resend no respondió en 20 segundos.",
+    });
+    vi.useRealTimers();
+  });
+});
