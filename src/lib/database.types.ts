@@ -322,6 +322,51 @@ export type Database = {
           },
         ];
       };
+      message_attachments: {
+        Row: {
+          content_type: string;
+          created_at: string;
+          id: string;
+          original_name: string;
+          path: string;
+          position: number;
+          reply_id: string;
+          size_bytes: number;
+          stored_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          original_name: string;
+          path: string;
+          position: number;
+          reply_id: string;
+          size_bytes: number;
+          stored_name: string;
+        };
+        Update: {
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          original_name?: string;
+          path?: string;
+          position?: number;
+          reply_id?: string;
+          size_bytes?: number;
+          stored_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_attachments_reply_id_fkey";
+            columns: ["reply_id"];
+            isOneToOne: false;
+            referencedRelation: "message_replies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       message_replies: {
         Row: {
           author_id: string | null;
@@ -964,6 +1009,7 @@ export type Database = {
       create_faq: { Args: { p_translations: Json }; Returns: Json };
       create_message_reply: {
         Args: {
+          p_attachments?: Json;
           p_body: string;
           p_message_id: string;
           p_subject: string;
