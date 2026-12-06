@@ -261,6 +261,7 @@ const REPLY: ReplyView = {
   delivery: "delivered",
   error: null,
   willRetry: false,
+  attachments: [],
 };
 
 describe("respuesta: formulario en pantalla", () => {

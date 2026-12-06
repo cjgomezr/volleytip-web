@@ -2,6 +2,7 @@
 // Llega al navegador: no importa nada de `.server`.
 
 import type { MessageKey } from "../i18n/translate";
+import type { AttachmentProblem } from "./reply-attachments";
 import type { ReplyTemplateFieldError } from "./reply-templates";
 
 export type ReplyDelivery =
@@ -21,6 +22,16 @@ export interface ReplyView {
   readonly error: string | null;
   /** La tarea de correos la volverá a intentar. */
   readonly willRetry: boolean;
+  readonly attachments: readonly ReplyAttachmentView[];
+}
+
+export interface ReplyAttachmentView {
+  readonly id: string;
+  /** El nombre original, recortado. */
+  readonly name: string;
+  readonly size: string;
+  /** La descarga: pide sesión de admin y da un enlace que vence. */
+  readonly href: string;
 }
 
 /** Una plantilla lista para usarse en este mensaje. */
@@ -57,7 +68,8 @@ export const REPLY_KEY_FIELD = "key";
 
 export type ReplyField = "subject" | "body";
 
-export type ReplyFormError = "malformed" | "stale" | "archived";
+export type ReplyFormError =
+  "malformed" | "stale" | "archived" | "storage" | "tooLarge";
 
 export type ReplyOutcome =
   | {
@@ -73,6 +85,8 @@ export type ReplyOutcome =
         Partial<Record<ReplyField, ReplyTemplateFieldError>>
       >;
       readonly formError: ReplyFormError | null;
+      /** Los archivos que no se aceptaron y por qué. */
+      readonly attachmentProblems?: readonly AttachmentProblem[];
       /** Con `stale`: la llave para enviar lo escrito como otra respuesta. */
       readonly nextKey?: string;
     };
@@ -83,6 +97,8 @@ export const REPLY_FORM_ERROR_KEYS: Readonly<
   malformed: "panel.messages.reply.error.malformed",
   stale: "panel.messages.reply.error.stale",
   archived: "panel.messages.reply.error.archived",
+  storage: "panel.messages.reply.error.storage",
+  tooLarge: "panel.messages.reply.error.tooLarge",
 };
 
 export const REPLY_DELIVERY_LABEL_KEYS: Readonly<

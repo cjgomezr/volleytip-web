@@ -98,6 +98,7 @@ function stub({
       message_id: ID,
       subject: existing?.subject ?? body.p_subject,
       body: existing?.body ?? body.p_body,
+      attachments: [],
       is_new: existing === undefined,
     });
   }
@@ -429,6 +430,7 @@ describe("respuesta: estado de entrega y rebote", () => {
     created_at: "2026-11-27T15:30:00Z",
     author: { full_name: "Camilo", email: "camilo@prueba.volleytip.test" },
     email: { status: "sent", next_attempt_at: null },
+    attachments: [],
   };
 
   it.each([

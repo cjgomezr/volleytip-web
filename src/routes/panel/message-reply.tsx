@@ -16,7 +16,7 @@ export { loadMessageView as loader } from "~/lib/panel/load-message-view.server"
 
 export const action = defineAdminAction({
   name: "message.reply",
-  auditedFields: ["reply_id"],
+  auditedFields: ["reply_id", "attachment_count"],
   run: (args: Route.ActionArgs) => replyToMessage(args),
 });
 

@@ -208,6 +208,26 @@ export const panelEn = {
   "panel.messages.reply.delivery.pending": "Unconfirmed",
   "panel.messages.reply.willRetry": "It will be retried automatically.",
   "panel.messages.reply.noAuthor": "Team",
+  "panel.messages.reply.error.storage":
+    "The files could not be saved. The reply was not sent: choose them again and send it.",
+  "panel.messages.reply.error.tooLarge":
+    "The files are too big and the reply was not sent. The limit is {size} MB in total.",
+  "panel.messages.reply.attachments.label": "Attachments",
+  "panel.messages.reply.attachments.hint":
+    "Up to {files} PDF, JPG, PNG or WebP files, {size} MB in total.",
+  "panel.messages.reply.attachments.chosen": "Chosen files: {count} ({size}).",
+  "panel.messages.reply.attachments.remove": "Remove",
+  "panel.messages.reply.attachments.removeFile": "Remove {name}",
+  "panel.messages.reply.attachments.error.type":
+    "{name} is not a PDF, JPG, PNG or WebP file.",
+  "panel.messages.reply.attachments.error.empty": "{name} is empty.",
+  "panel.messages.reply.attachments.error.count":
+    "Choose at most {files} files.",
+  "panel.messages.reply.attachments.error.size":
+    "Together the files are over {size} MB.",
+  "panel.messages.reply.attachments.lost":
+    "The files were not sent: choose them again before sending.",
+  "panel.messages.reply.attachments.list": "Attached files",
   "panel.messages.action.answer": "Mark as answered",
   "panel.messages.action.archive": "Archive",
   "panel.messages.action.reopen": "Reopen",

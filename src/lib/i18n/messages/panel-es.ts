@@ -210,6 +210,27 @@ export const panelEs = {
   "panel.messages.reply.delivery.pending": "Sin confirmar",
   "panel.messages.reply.willRetry": "Se volverá a intentar sola.",
   "panel.messages.reply.noAuthor": "Equipo",
+  "panel.messages.reply.error.storage":
+    "No se pudieron guardar los archivos. La respuesta no salió: vuelve a elegirlos y envíala.",
+  "panel.messages.reply.error.tooLarge":
+    "Los archivos pesan demasiado y la respuesta no salió. El límite es de {size} MB en total.",
+  "panel.messages.reply.attachments.label": "Archivos adjuntos",
+  "panel.messages.reply.attachments.hint":
+    "Hasta {files} archivos PDF, JPG, PNG o WebP, con un total de {size} MB.",
+  "panel.messages.reply.attachments.chosen":
+    "Archivos elegidos: {count} ({size}).",
+  "panel.messages.reply.attachments.remove": "Quitar",
+  "panel.messages.reply.attachments.removeFile": "Quitar {name}",
+  "panel.messages.reply.attachments.error.type":
+    "{name} no es un archivo PDF, JPG, PNG ni WebP.",
+  "panel.messages.reply.attachments.error.empty": "{name} está vacío.",
+  "panel.messages.reply.attachments.error.count":
+    "Elige máximo {files} archivos.",
+  "panel.messages.reply.attachments.error.size":
+    "Los archivos juntos pasan de {size} MB.",
+  "panel.messages.reply.attachments.lost":
+    "Los archivos no se enviaron: vuelve a elegirlos antes de enviar otra vez.",
+  "panel.messages.reply.attachments.list": "Adjuntos",
   "panel.messages.action.answer": "Marcar respondido",
   "panel.messages.action.archive": "Archivar",
   "panel.messages.action.reopen": "Reabrir",

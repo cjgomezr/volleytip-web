@@ -21,7 +21,12 @@ export type EmailTemplateData = {
   /** Un correo de prueba, con todas las partes del esqueleto. */
   readonly sample: { readonly name: string };
   /** La respuesta del equipo a un mensaje. Texto de una persona. */
-  readonly reply: { readonly subject: string; readonly body: string };
+  readonly reply: {
+    readonly subject: string;
+    readonly body: string;
+    /** La respuesta cuyos archivos lleva el correo, si tiene. */
+    readonly attachmentsOf?: string;
+  };
 };
 
 export type EmailTemplateName = keyof EmailTemplateData;

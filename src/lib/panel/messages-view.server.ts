@@ -16,6 +16,7 @@ import {
   type ReplyTemplateChoice,
   type ReplyView,
 } from "../admin/message-replies";
+import { formatFileSize, shortenFileName } from "../admin/reply-attachments";
 import { applyReplyTemplate } from "../admin/reply-templates";
 import type { Json } from "../database.types";
 import { formatDate } from "../i18n/format";
@@ -194,7 +195,29 @@ function readDelivery({ status, email }: StoredReply): ReplyView["delivery"] {
   return status === "sent" && hasArrived ? "delivered" : status;
 }
 
-function buildReply(reply: StoredReply, language: Language): ReplyView {
+function buildAttachments(
+  { attachments }: StoredReply,
+  messageId: string,
+  language: Language,
+): ReplyView["attachments"] {
+  return [...attachments]
+    .sort((first, second) => first.position - second.position)
+    .map(({ id, original_name, size_bytes }) => ({
+      id,
+      name: shortenFileName(original_name),
+      size: formatFileSize(size_bytes, language),
+      href: getPanelPath("adminMessageAttachment", language, {
+        messageId,
+        attachmentId: id,
+      }),
+    }));
+}
+
+function buildReply(
+  reply: StoredReply,
+  messageId: string,
+  language: Language,
+): ReplyView {
   const { author, email, created_at: createdAt } = reply;
   return {
     id: reply.id,
@@ -206,6 +229,7 @@ function buildReply(reply: StoredReply, language: Language): ReplyView {
     delivery: readDelivery(reply),
     error: reply.error,
     willRetry: email?.status === "queued" && email.next_attempt_at !== null,
+    attachments: buildAttachments(reply, messageId, language),
   };
 }
 
@@ -229,7 +253,7 @@ export function buildMessageView(
     body: message.body,
     privacyVersion: message.privacy_version,
     whatsapp: buildWhatsapp(message.whatsapp),
-    replies: replies.map((reply) => buildReply(reply, language)),
+    replies: replies.map((reply) => buildReply(reply, message.id, language)),
     replyForm: buildReplyForm(message, options),
     answer: buildAnswer(message, language),
     notice: readNotice(notice, message.status),

@@ -8,6 +8,7 @@ import { describeError } from "./describe-error";
 import {
   EMAIL_SENDER,
   type DeliveryResult,
+  type EmailAttachment,
   type EmailTransport,
   type OutgoingEmail,
 } from "./email-transport";
@@ -25,6 +26,11 @@ export interface DeliveryContext {
   readonly transport: EmailTransport;
   /** El dominio público (`SITE_ORIGIN`) que llevan los correos. */
   readonly siteOrigin: string;
+  /** Los archivos de una respuesta, leídos del almacenamiento en cada
+   * intento: `email_log` solo guarda de cuál respuesta son. */
+  readonly loadAttachments?: (
+    replyId: string,
+  ) => Promise<readonly EmailAttachment[]>;
 }
 
 function buildEmail(
@@ -39,10 +45,25 @@ function buildEmail(
   };
 }
 
+async function attachFiles(
+  email: OutgoingEmail,
+  { message }: PendingEmail,
+  { loadAttachments }: DeliveryContext,
+): Promise<OutgoingEmail> {
+  if (message.template !== "reply") return email;
+  const replyId = message.data.attachmentsOf;
+  if (replyId === undefined) return email;
+  if (loadAttachments === undefined) {
+    throw new Error("No hay de dónde leer los adjuntos.");
+  }
+  return { ...email, attachments: [...(await loadAttachments(replyId))] };
+}
+
 export async function deliverEmail(
   pending: PendingEmail,
-  { transport, siteOrigin }: DeliveryContext,
+  context: DeliveryContext,
 ): Promise<DeliveryResult> {
+  const { transport, siteOrigin } = context;
   let email: OutgoingEmail;
   try {
     email = buildEmail(pending, siteOrigin);
@@ -54,8 +75,9 @@ export async function deliverEmail(
       error: `No se pudo armar el correo: ${describeError(error)}`,
     };
   }
+  // Un almacenamiento que no responde es pasajero, como la red.
   try {
-    return await transport.deliver(email);
+    return await transport.deliver(await attachFiles(email, pending, context));
   } catch (error) {
     return {
       ok: false,

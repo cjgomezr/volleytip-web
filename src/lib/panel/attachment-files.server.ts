@@ -122,6 +122,12 @@ function readChosenFiles(formData: FormData): readonly File[] {
     );
 }
 
+function isProblem(
+  item: PreparedAttachment | AttachmentProblem,
+): item is AttachmentProblem {
+  return "reason" in item;
+}
+
 export async function readAttachments(
   formData: FormData,
 ): Promise<AttachmentsRead> {
@@ -132,11 +138,13 @@ export async function readAttachments(
     return { status: "invalid", problems: limitProblems };
   }
   const prepared = await Promise.all(files.map(prepare));
-  const problems = prepared.filter((item) => "reason" in item);
+  const problems = prepared.filter(isProblem);
   return problems.length > 0
     ? { status: "invalid", problems }
     : {
         status: "accepted",
-        files: prepared.filter((item) => !("reason" in item)),
+        files: prepared.filter(
+          (item): item is PreparedAttachment => !isProblem(item),
+        ),
       };
 }

@@ -6,7 +6,7 @@ import type { Database } from "../database.types";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 
 const REPLY_COLUMNS =
-  "id, subject, body, status, error, created_at, author:profiles(full_name, email), email:email_log(status, next_attempt_at)";
+  "id, subject, body, status, error, created_at, author:profiles(full_name, email), email:email_log(status, next_attempt_at), attachments:message_attachments(id, position, original_name, size_bytes)";
 
 type Enums = Database["public"]["Enums"];
 
@@ -26,6 +26,12 @@ export interface StoredReply {
     readonly status: Enums["email_status"];
     readonly next_attempt_at: string | null;
   } | null;
+  readonly attachments: readonly {
+    readonly id: string;
+    readonly position: number;
+    readonly original_name: string;
+    readonly size_bytes: number;
+  }[];
 }
 
 /** Las respuestas del equipo, de la más antigua a la más nueva. */

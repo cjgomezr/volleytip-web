@@ -15,6 +15,7 @@ import {
 } from "./email-retry-store.server";
 import type { DeliveryFailure, DeliveryResult } from "./email-transport";
 import { openEmailTransport } from "./open-email-transport.server";
+import { loadReplyAttachments } from "./reply-attachment-files.server";
 import { planFailure } from "./retry-policy";
 import { isEmailTemplateName, type EmailMessage } from "./templates.server";
 
@@ -39,8 +40,10 @@ export interface RetrySummary {
 type Outcome = "sent" | "requeued" | "failed";
 
 function openDependencies(): RetryDependencies {
+  const client = createServiceSupabaseClient();
   return {
-    store: createEmailRetryStore(createServiceSupabaseClient()),
+    loadAttachments: (replyId) => loadReplyAttachments(client, replyId),
+    store: createEmailRetryStore(client),
     transport: openEmailTransport(serverEnv),
     now: () => new Date(),
     siteOrigin: serverEnv.siteOrigin,

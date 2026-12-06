@@ -8,6 +8,12 @@
  * https://resend.com/docs/api-reference/errors
  * y, para los reintentos, el 5 de diciembre de 2026:
  * https://resend.com/docs/api-reference/rate-limit
+ * y, para los adjuntos, el 6 de diciembre de 2026:
+ * https://resend.com/docs/dashboard/emails/attachments
+ * https://resend.com/docs/knowledge-base/what-attachment-types-are-not-supported
+ * Van en `attachments` con `filename` y `content` (el cliente pasa un Buffer a
+ * Base64). Un correo no pasa de 40 MB ya codificado: 10 MB quedan en unos 14.
+ * PDF, JPG, PNG y WebP no están entre las extensiones prohibidas.
  */
 
 import { Resend, type ErrorResponse } from "resend";
@@ -19,8 +25,13 @@ import type {
 } from "./email-transport";
 
 const REQUEST_TIMEOUT_MS = 5_000;
+// Subir hasta 10 MB (unos 14 en Base64) pide más que un correo de texto.
+const ATTACHMENT_TIMEOUT_MS = 20_000;
 const MS_PER_SECOND = 1_000;
-const TIMEOUT_ERROR = `Resend no respondió en ${String(REQUEST_TIMEOUT_MS / MS_PER_SECOND)} segundos.`;
+
+function describeTimeout(timeoutMs: number): string {
+  return `Resend no respondió en ${String(timeoutMs / MS_PER_SECOND)} segundos.`;
+}
 
 // La cuota del mes también espera al día siguiente: no gasta intentos.
 const QUOTA_ERRORS: readonly string[] = [
@@ -103,9 +114,12 @@ export function createResendTransport(apiKey: string): EmailTransport {
     async deliver({ idempotencyKey, ...email }): Promise<DeliveryResult> {
       // El cliente no trae tiempo límite; la señal corta la petición.
       const abort = new AbortController();
+      const timeoutMs = email.attachments
+        ? ATTACHMENT_TIMEOUT_MS
+        : REQUEST_TIMEOUT_MS;
       const timer = setTimeout(() => {
         abort.abort();
-      }, REQUEST_TIMEOUT_MS);
+      }, timeoutMs);
       try {
         const { data, error, headers } = await resend.emails.send(email, {
           idempotencyKey,
@@ -114,7 +128,11 @@ export function createResendTransport(apiKey: string): EmailTransport {
         if (error !== null) {
           // Cortada por tiempo, el cliente solo dice que no pudo pedir.
           return abort.signal.aborted
-            ? { ok: false, kind: "transient", error: TIMEOUT_ERROR }
+            ? {
+                ok: false,
+                kind: "transient",
+                error: describeTimeout(timeoutMs),
+              }
             : buildRejection(error, headers);
         }
         if (typeof data.id !== "string") {

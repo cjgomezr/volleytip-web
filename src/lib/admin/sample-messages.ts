@@ -205,6 +205,7 @@ function buildReply(
     delivery: "delivered",
     error: null,
     willRetry: false,
+    attachments: [],
     ...overrides,
   };
 }

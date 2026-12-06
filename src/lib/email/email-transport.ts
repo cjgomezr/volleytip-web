@@ -1,6 +1,13 @@
 /** El remitente de todos los correos del sitio (FR-068). */
 export const EMAIL_SENDER = "VolleyTip <team@volleytip.com>";
 
+/** Un archivo que viaja con el correo. */
+export interface EmailAttachment {
+  readonly filename: string;
+  readonly contentType: string;
+  readonly content: Buffer;
+}
+
 /** Un correo ya armado, listo para salir. */
 export interface OutgoingEmail {
   readonly from: string;
@@ -8,6 +15,7 @@ export interface OutgoingEmail {
   readonly subject: string;
   readonly html: string;
   readonly text: string;
+  readonly attachments?: EmailAttachment[];
   /** El proveedor no envía dos veces la misma llave. */
   readonly idempotencyKey: string;
 }

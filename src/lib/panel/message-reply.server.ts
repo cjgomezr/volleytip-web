@@ -1,5 +1,6 @@
 // Responder un mensaje (FR-064). La respuesta se guarda antes de enviarla; el
 // envío usa una llave derivada de ella, así un doble clic no saca dos correos.
+// Sus archivos se suben primero y quedan guardados con ella, o no queda nada.
 
 import { randomUUID } from "node:crypto";
 
@@ -18,12 +19,24 @@ import { sendEmail, type SendEmailResult } from "../email/send-email.server";
 import { isUuid } from "../is-uuid";
 import type { TypedSupabaseClient } from "../supabase/typed-client";
 import type { AdminActionOutcome } from "./admin-action.server";
+import {
+  readAttachments,
+  type PreparedAttachment,
+} from "./attachment-files.server";
 import { readMessage, type StoredMessage } from "./messages-inbox.server";
 import { panelSessionContext } from "./panel-middleware.server";
+import {
+  removeUploads,
+  uploadAttachments,
+  type UploadedAttachment,
+} from "./reply-attachment-uploads.server";
+import { readReplyFormData } from "./reply-request.server";
 import { findFieldError } from "./reply-template-input.server";
 
 const BAD_REQUEST_STATUS = 400;
 const NOT_FOUND_STATUS = 404;
+const TOO_LARGE_STATUS = 413;
+const SERVER_ERROR_STATUS = 500;
 const ARCHIVED_RULE = "message_replies_archived_check";
 const FOREIGN_KEY_RULE = "message_replies_foreign_key_check";
 
@@ -35,18 +48,25 @@ interface Submission {
   readonly subject: string;
   readonly body: string;
   readonly values: Readonly<Record<string, string>>;
+  readonly files: readonly PreparedAttachment[];
 }
+
+type SavedAttachment = Pick<UploadedAttachment, "original_name" | "size_bytes">;
 
 interface SavedReply {
   readonly id: string;
   readonly subject: string;
   readonly body: string;
+  readonly attachments: readonly SavedAttachment[];
   readonly is_new: boolean;
 }
 
 type ReplyResult = ReturnType<typeof data<ReplyOutcome>>;
 
-type ReplyActionOutcome = AdminActionOutcome<ReplyResult, "reply_id">;
+type ReplyActionOutcome = AdminActionOutcome<
+  ReplyResult,
+  "reply_id" | "attachment_count"
+>;
 
 function reject(
   values: Rejection["values"],
@@ -56,7 +76,9 @@ function reject(
   return { status: "invalid", values, fieldErrors, formError };
 }
 
-function readSubmission(formData: FormData): Submission | Rejection {
+async function readSubmission(
+  formData: FormData,
+): Promise<Submission | Rejection> {
   const names = [REPLY_KEY_FIELD, REPLY_SUBJECT_FIELD, REPLY_BODY_FIELD];
   const values = Object.fromEntries(
     names.map((name) => {
@@ -76,27 +98,40 @@ function readSubmission(formData: FormData): Submission | Rejection {
   );
   const subjectError = findFieldError(subject, "subject");
   const bodyError = findFieldError(body, "body");
-  if (subjectError !== undefined || bodyError !== undefined) {
-    return reject(values, null, {
-      ...(subjectError && { subject: subjectError }),
-      ...(bodyError && { body: bodyError }),
-    });
+  const attachments = await readAttachments(formData);
+  const fieldErrors = {
+    ...(subjectError && { subject: subjectError }),
+    ...(bodyError && { body: bodyError }),
+  };
+  if (attachments.status === "invalid") {
+    const rejection = reject(values, null, fieldErrors);
+    return { ...rejection, attachmentProblems: attachments.problems };
   }
-  return { status: "accepted", key, subject, body, values };
+  if (subjectError !== undefined || bodyError !== undefined) {
+    return reject(values, null, fieldErrors);
+  }
+  const { files } = attachments;
+  return { status: "accepted", key, subject, body, values, files };
 }
 
 async function saveReply(
   client: TypedSupabaseClient,
   messageId: string,
   { key, subject, body }: Submission,
+  uploads: readonly UploadedAttachment[],
 ): Promise<SavedReply | "archived" | "malformed"> {
   const { data: saved, error } = await client.rpc("create_message_reply", {
     p_message_id: messageId,
     p_submission_key: key,
     p_subject: subject,
     p_body: body,
+    // Sin archivos no se manda: la base pone la lista vacía.
+    ...(uploads.length > 0 && { p_attachments: [...uploads] }),
   });
   if (error !== null) {
+    // Con código, la base deshizo todo. Sin él la respuesta pudo quedar
+    // guardada, y sus archivos hacen falta.
+    if (error.code) await removeUploads(client, uploads);
     if (error.message.includes(ARCHIVED_RULE)) return "archived";
     if (error.message.includes(FOREIGN_KEY_RULE)) return "malformed";
     throw new Error(
@@ -111,12 +146,16 @@ async function saveReply(
 // registrarlo: la respuesta ya está guardada y tiene que quedar con su error.
 async function deliverReply(
   message: StoredMessage,
-  { id, subject, body }: SavedReply,
+  { id, subject, body, attachments }: SavedReply,
 ): Promise<SendEmailResult> {
   try {
     return await sendEmail({
       template: "reply",
-      data: { subject, body },
+      data: {
+        subject,
+        body,
+        ...(attachments.length > 0 && { attachmentsOf: id }),
+      },
       to: message.email,
       language: message.locale,
       idempotencyKey: `message-reply:${id}`,
@@ -160,11 +199,50 @@ async function sendSavedReply(
   return result.ok ? "sent" : "unsent";
 }
 
-function refuse(rejection: Rejection): ReplyActionOutcome {
+function refuse(
+  rejection: Rejection,
+  status: number = BAD_REQUEST_STATUS,
+): ReplyActionOutcome {
   return {
-    result: data<ReplyOutcome>(rejection, { status: BAD_REQUEST_STATUS }),
+    result: data<ReplyOutcome>(rejection, { status }),
     change: null,
   };
+}
+
+function describeFiles(files: readonly SavedAttachment[]): string {
+  return JSON.stringify(
+    files.map((file) => [file.original_name, file.size_bytes]),
+  );
+}
+
+// La llave ya era de otro texto o de otros archivos: enviarlo en silencio
+// perdería lo nuevo.
+function isStale(reply: SavedReply, submission: Submission): boolean {
+  const sent = submission.files.map((file) => ({
+    original_name: file.originalName,
+    size_bytes: file.size,
+  }));
+  return (
+    reply.subject !== submission.subject ||
+    reply.body !== submission.body ||
+    describeFiles(reply.attachments) !== describeFiles(sent)
+  );
+}
+
+/** Sube los archivos y guarda la respuesta con ellos, o dice por qué no. */
+async function storeReply(
+  client: TypedSupabaseClient,
+  messageId: string,
+  submission: Submission,
+): Promise<SavedReply | "archived" | "malformed" | "storage"> {
+  const uploads = await uploadAttachments(client, messageId, submission.files);
+  if (uploads === null) return "storage";
+  const reply = await saveReply(client, messageId, submission, uploads);
+  // La respuesta ya existía con sus archivos: estos sobran.
+  if (typeof reply !== "string" && !reply.is_new) {
+    await removeUploads(client, uploads);
+  }
+  return reply;
 }
 
 /** El `run` de la acción `message.reply`. */
@@ -176,23 +254,35 @@ export async function replyToMessage({
   const { client } = context.get(panelSessionContext);
   const message = await readMessage(client, params.messageId ?? "");
   if (message === null) throw data(null, { status: NOT_FOUND_STATUS });
-  const submission = readSubmission(await request.formData());
-  if (submission.status === "invalid") return refuse(submission);
-  const reply = await saveReply(client, message.id, submission);
-  if (typeof reply === "string") {
-    return refuse(reject(submission.values, reply));
+  const formData = await readReplyFormData(request);
+  if (formData === null) {
+    return refuse(reject({}, "tooLarge"), TOO_LARGE_STATUS);
   }
-  // La llave ya era de otro texto: enviarlo en silencio perdería el nuevo.
-  if (reply.subject !== submission.subject || reply.body !== submission.body) {
+  const submission = await readSubmission(formData);
+  if (submission.status === "invalid") return refuse(submission);
+  const reply = await storeReply(client, message.id, submission);
+  if (typeof reply === "string") {
+    const status = reply === "storage" ? SERVER_ERROR_STATUS : undefined;
+    return refuse(reject(submission.values, reply), status);
+  }
+  if (isStale(reply, submission)) {
     const rejection = reject(submission.values, "stale");
     return refuse({ ...rejection, nextKey: randomUUID() });
   }
   const status = await sendSavedReply(client, message, reply);
   return {
     result: data<ReplyOutcome>({ status, nextKey: randomUUID() }),
-    // Sin asunto ni cuerpo: la bitácora no se puede borrar.
+    // Sin asunto, cuerpo ni nombres de archivo: la bitácora no se puede
+    // borrar.
     change: reply.is_new
-      ? { entityId: message.id, before: null, after: { reply_id: reply.id } }
+      ? {
+          entityId: message.id,
+          before: null,
+          after: {
+            reply_id: reply.id,
+            attachment_count: reply.attachments.length,
+          },
+        }
       : null,
   };
 }
